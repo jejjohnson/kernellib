@@ -190,7 +190,7 @@ Each card below says what a library under this skill guarantees.
 A card is enough to call it.
 Load a skill only when its card's last line applies.
 
-### functax · base dependency · 1 of 8 units
+### functax · base dependency · 1 of 9 units
 
 #### Bases · ① · skill `functax:bases-quadrature-and-transforms`
 
