@@ -22,7 +22,7 @@ from jax.scipy.special import erf
 from jax.typing import DTypeLike
 from jaxtyping import Array, Float, PRNGKeyArray
 
-from kernellib._einx import rearrange
+from kernellib._einx import einsum, rearrange, reduce
 from kernellib._kernels._base import (
     AbstractPointwiseKernel,
     AbstractStationaryKernel,
@@ -265,7 +265,7 @@ class RBF(AbstractStationaryKernel):
         # (D + Σ)⁻¹ (x_n − μ)
         solved = jax.vmap(lambda diff: gaussx.solve(operator, diff))(diffs)
         # (x_n − μ)ᵀ (D + Σ)⁻¹ (x_n − μ)
-        quadratic = einx.dot("n d, n d -> n", diffs, solved)
+        quadratic = einsum(diffs, solved, "n d, n d -> n")
         return self.variance * jnp.exp(-0.5 * (log_ratio + quadratic))
 
     def gaussian_initial_error(
@@ -342,7 +342,7 @@ class RBF(AbstractStationaryKernel):
         factors = einx.multiply(
             "d, n d -> n d", prefactor, erf(upper_arg) - erf(lower_arg)
         )
-        return self.variance * einx.prod("n [d]", factors)
+        return self.variance * reduce(factors, "n d -> n", "prod")
 
     def box_initial_error(
         self, lower: Float[Array, " D"], upper: Float[Array, " D"]
