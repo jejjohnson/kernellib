@@ -17,6 +17,7 @@ import gaussx
 import jax
 import jax.numpy as jnp
 import lineax as lx
+import numpy as np
 from jax.scipy.special import erf
 from jax.typing import DTypeLike
 from jaxtyping import Array, Float, PRNGKeyArray
@@ -127,6 +128,52 @@ def _matern_second_moment(nu: float, t: Float[Array, ...]) -> Float[Array, ...]:
     if nu == 1.5:
         return 3.0 - (t * t + 3.0 * t + 3.0) * decay
     return 5.0 - (t * t * t / 3.0 + 2.0 * t * t + 5.0 * t + 5.0) * decay
+
+
+# Below this argument the Matérn ratios use their Taylor series: the exact
+# forms subtract nearly equal terms there (a huge lengthscale on a short
+# interval), and the series is accurate to far below float64 at x < 1.
+_SERIES_BELOW = 1.0
+_SERIES_TERMS = 20
+
+
+def _matern_taylor(nu: float) -> np.ndarray:
+    """The Taylor coefficients a_k of p_ν(s) e⁻ˢ = ∑_k a_k sᵏ, k < 20."""
+    poly = {0.5: [1.0], 1.5: [1.0, 1.0], 2.5: [1.0, 1.0, 1.0 / 3.0]}[nu]
+    decay = [(-1.0) ** j / math.factorial(j) for j in range(_SERIES_TERMS)]
+    return np.convolve(poly, decay)[:_SERIES_TERMS]
+
+
+def _series(coefficients: np.ndarray, x: Float[Array, ...]) -> Float[Array, ...]:
+    """∑_k c_k xᵏ by Horner's rule."""
+    total = jnp.zeros_like(x)
+    for coefficient in coefficients[::-1]:
+        total = total * x + coefficient
+    return total
+
+
+def _matern_mean_ratio(nu: float, x: Float[Array, ...]) -> Float[Array, ...]:
+    """R(x) = (1/x) ∫₀ˣ p_ν(s) e⁻ˢ ds, with R(0) = 1, for x ≥ 0."""
+    small = x < _SERIES_BELOW
+    safe = jnp.where(small, 1.0, x)
+    # R(x) = ∑_k a_k xᵏ / (k + 1)
+    coefficients = _matern_taylor(nu) / np.arange(1, _SERIES_TERMS + 1)
+    series = _series(coefficients, jnp.where(small, x, 0.0))
+    return jnp.where(small, series, _matern_first_moment(nu, safe) / safe)
+
+
+def _matern_double_ratio(nu: float, t: Float[Array, ...]) -> Float[Array, ...]:
+    """Q(t) = (2/t²) ∫₀ᵗ (t − s) p_ν(s) e⁻ˢ ds, with Q(0) = 1, for t ≥ 0."""
+    small = t < _SERIES_BELOW
+    safe = jnp.where(small, 1.0, t)
+    # Q(t) = 2 ∑_k a_k tᵏ / ((k + 1)(k + 2))
+    k = np.arange(_SERIES_TERMS)
+    coefficients = 2.0 * _matern_taylor(nu) / ((k + 1) * (k + 2))
+    series = _series(coefficients, jnp.where(small, t, 0.0))
+    first = _matern_first_moment(nu, safe)
+    second = _matern_second_moment(nu, safe)
+    exact = 2.0 * (safe * first - second) / (safe * safe)
+    return jnp.where(small, series, exact)
 
 
 class RBF(AbstractStationaryKernel):
@@ -335,7 +382,7 @@ class RBF(AbstractStationaryKernel):
         # 2 ∫₀ʷ (w − r) exp(−r²/2ℓ²) dr, per dimension
         doubled = 2.0 * (
             width * ell * jnp.sqrt(jnp.pi / 2.0) * erf(ratio)
-            - ell * ell * (1.0 - jnp.exp(-ratio * ratio))
+            + ell * ell * jnp.expm1(-ratio * ratio)
         )
         return self.variance * jnp.prod(doubled / (width * width))
 
@@ -457,7 +504,8 @@ class Matern(AbstractStationaryKernel):
                 "Matern has closed-form box integrals only in one dimension: "
                 "the kernel is not a product over dimensions"
             )
-        return jnp.sqrt(2.0 * self.nu) / jnp.reshape(self.lengthscale, ())
+        lengthscale = rearrange(jnp.atleast_1d(self.lengthscale), "1 -> ")
+        return jnp.sqrt(2.0 * self.nu) / lengthscale
 
     def box_kernel_mean(
         self,
@@ -505,10 +553,9 @@ class Matern(AbstractStationaryKernel):
         rate = self._interval_scale(lower)
         points = rearrange(nodes, "n 1 -> n")
 
-        # G(t) = sign(t) F(|t|), F(a) = (1/c) ∫₀^{ca} p(s) e⁻ˢ ds
+        # G(t) = ∫₀ᵗ k(|r|) dr / σ² = t R(c |t|): odd, with G′(0) = 1 under autodiff
         def antiderivative(t: Float[Array, " N"]) -> Float[Array, " N"]:
-            moment = _matern_first_moment(self.nu, rate * jnp.abs(t))
-            return jnp.sign(t) * moment / rate
+            return t * _matern_mean_ratio(self.nu, rate * jnp.abs(t))
 
         width = upper[0] - lower[0]
         integral = antiderivative(upper[0] - points) - antiderivative(lower[0] - points)
@@ -552,11 +599,8 @@ class Matern(AbstractStationaryKernel):
         _check_box(lower, upper)
         rate = self._interval_scale(lower)
         width = upper[0] - lower[0]
-        scaled = rate * width
-        # w F(w) and H(w), each from the moments in s = c r
-        first = width * _matern_first_moment(self.nu, scaled) / rate
-        second = _matern_second_moment(self.nu, scaled) / (rate * rate)
-        return self.variance * 2.0 * (first - second) / (width * width)
+        # (2/w²) ∫₀ʷ (w − r) k(r) dr = σ² Q(c w)
+        return self.variance * _matern_double_ratio(self.nu, rate * width)
 
 
 class RationalQuadratic(AbstractStationaryKernel):

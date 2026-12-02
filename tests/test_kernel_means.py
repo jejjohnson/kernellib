@@ -15,8 +15,11 @@ import pytest
 from scipy import integrate, stats
 
 import kernellib as kl
+from kernellib._einx import rearrange
 from kernellib._kernels._stationary import (
+    _matern_double_ratio,
     _matern_first_moment,
+    _matern_mean_ratio,
     _matern_second_moment,
 )
 
@@ -283,3 +286,73 @@ def test_gradients_match_finite_differences(kernel_cls, nu):
             shift = step * jnp.eye(2)[index]
             fd = (fn(params + shift) - fn(params - shift)) / (2 * step)
             assert jnp.allclose(grad[index], fd, rtol=1e-6, atol=1e-9), name
+
+
+# --- numerical edges (review of #322) ---
+
+
+@pytest.mark.parametrize(
+    "kernel",
+    [kl.RBF(lengthscale=1e8), *(kl.Matern(lengthscale=1e8, nu=nu) for nu in _NUS)],
+    ids=["rbf", "matern12", "matern32", "matern52"],
+)
+def test_huge_lengthscale_is_the_constant_kernel(kernel):
+    """ℓ → ∞ makes k constant, so both integrals tend to σ² = 1."""
+    lower, upper = jnp.zeros(1), jnp.ones(1)
+    initial = kernel.box_initial_error(lower, upper)
+    means = kernel.box_kernel_mean(lower, upper, jnp.array([[0.0], [0.4], [3.0]]))
+    assert 0.0 < float(initial) <= 1.0
+    assert jnp.allclose(initial, 1.0, atol=1e-12)
+    assert jnp.allclose(means, 1.0, atol=1e-7)
+
+
+@pytest.mark.parametrize("nu", _NUS)
+def test_matern_node_gradient_at_an_endpoint(nu):
+    """dz/dx at x = l is (k(0) − k(u − l)) / w: G′(0) = 1, not 0."""
+    ell = 0.8
+    kernel = kl.Matern(lengthscale=ell, nu=nu)
+    lower, upper = jnp.zeros(1), jnp.ones(1)
+
+    def mean_at(x):
+        return kernel.box_kernel_mean(lower, upper, rearrange(x, " -> 1 1"))[0]
+
+    expected = 1.0 - _matern_profile(nu, ell, 1.0, 1.0)
+    assert jnp.allclose(jax.grad(mean_at)(jnp.asarray(0.0)), expected, rtol=1e-12)
+    assert jnp.allclose(jax.grad(mean_at)(jnp.asarray(1.0)), -expected, rtol=1e-12)
+
+
+@pytest.mark.parametrize("nu", _NUS)
+def test_matern_series_meets_exact_form(nu):
+    """The Taylor branch and the exact branch agree where they switch, x = 1."""
+    below, above = jnp.asarray(1.0 - 1e-12), jnp.asarray(1.0)
+    for ratio in (_matern_mean_ratio, _matern_double_ratio):
+        assert jnp.allclose(ratio(nu, below), ratio(nu, above), rtol=1e-11)
+
+
+@pytest.mark.slow
+@pytest.mark.parametrize("nu", _NUS)
+def test_matern_box_series_regime(nu):
+    """A lengthscale long against the interval takes the series branch."""
+    ell, var = 3.0, 1.3
+    kernel = kl.Matern(lengthscale=ell, variance=var, nu=nu)
+    lower, upper = -0.1, 0.2
+    nodes = jnp.array([[-0.05], [0.15], [0.4]])
+    got = kernel.box_kernel_mean(jnp.array([lower]), jnp.array([upper]), nodes)
+    for value, node in zip(got, nodes[:, 0], strict=True):
+        node = float(node)
+        ref = _quad(
+            lambda x, node=node: _matern_profile(nu, ell, var, x - node),
+            lower,
+            upper,
+            node,
+        )
+        assert abs(float(value) - ref / (upper - lower)) < _TOL
+    width = upper - lower
+    ref = _quad(
+        lambda r: _matern_profile(nu, ell, var, r) * (width - abs(r)) / width**2,
+        -width,
+        width,
+        0.0,
+    )
+    got = kernel.box_initial_error(jnp.array([lower]), jnp.array([upper]))
+    assert abs(float(got) - ref) < _TOL
