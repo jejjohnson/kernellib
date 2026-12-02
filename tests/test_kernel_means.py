@@ -5,6 +5,7 @@ one and two dimensions with ARD lengthscales, and its gradients with central
 differences. The Matérn antiderivatives are also checked symbolically.
 """
 
+import itertools
 import math
 
 import jax
@@ -29,7 +30,7 @@ def _quad(fn, lower, upper, *breaks):
     points = sorted({lower, upper, *(min(max(b, lower), upper) for b in breaks)})
     return sum(
         integrate.quad(fn, a, b, epsabs=1e-15, epsrel=1e-14, limit=200)[0]
-        for a, b in zip(points[:-1], points[1:], strict=True)
+        for a, b in itertools.pairwise(points)
     )
 
 
@@ -179,7 +180,9 @@ def test_rbf_box_2d_ard():
     for d in range(2):
         width = upper[d] - lower[d]
         ref *= _dblquad(
-            lambda x, y, d=d: math.exp(-0.5 * (x - y) ** 2 / ell[d] ** 2) / width**2,
+            lambda x, y, d=d, width=width: (
+                math.exp(-0.5 * (x - y) ** 2 / ell[d] ** 2) / width**2
+            ),
             ranges[d],
             ranges[d],
         )
@@ -190,6 +193,7 @@ def test_rbf_box_2d_ard():
 # --- Matern on an interval ---
 
 
+@pytest.mark.slow
 @pytest.mark.parametrize("nu", _NUS)
 def test_matern_box_1d(nu):
     ell, var = 0.7, 1.3
@@ -264,6 +268,7 @@ def _methods(kernel_cls, nu=None):
     return fns
 
 
+@pytest.mark.slow
 @pytest.mark.parametrize(
     ("kernel_cls", "nu"),
     [(kl.RBF, None), *[(kl.Matern, nu) for nu in _NUS]],

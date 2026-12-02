@@ -50,6 +50,17 @@ page.
 
 ::: kernellib.Constant
 
+### Kernel means and initial errors
+
+Bayesian quadrature (`integrix.expect.bayes_quad`) needs the kernel means $z_n = \int k(x, x_n) \mathrm{d}\Pi(x)$ and the initial error $\iint k(x, x') \mathrm{d}\Pi(x) \mathrm{d}\Pi(x')$ of a probability measure $\Pi$. Two kernels supply them in closed form, as methods on plain arrays that integrix looks up by name; kernellib imports nothing for them, and a kernel without a method is integrated numerically in integrix.
+
+| Kernel | Gaussian $\mathcal{N}(\mu, \Sigma)$ | Uniform on a box $[l, u]$ |
+|---|---|---|
+| `RBF` (isotropic or ARD) | `gaussian_kernel_mean`, `gaussian_initial_error`, any dimension | `box_kernel_mean`, `box_initial_error`, any dimension |
+| `Matern`, $\nu \in \{1/2, 3/2, 5/2\}$ | none | `box_kernel_mean`, `box_initial_error`, one dimension only |
+
+The box measure has unit mass, so its kernel means are averages, not volumes. The RBF forms factor over dimensions on a box and use $\det(I + D^{-1} \Sigma)$ with $D = \mathrm{diag}(\ell^2)$ for a Gaussian. Matérn's box forms are an exponential times a polynomial on an interval; in more dimensions the kernel is not a product over dimensions, so the methods raise `NotImplementedError` and integrix falls back to its numerical rule.
+
 ## Inner product
 
 ::: kernellib.Linear
