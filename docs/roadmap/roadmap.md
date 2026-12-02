@@ -170,10 +170,11 @@ them.
      objective is a pipekit `TrainTask` (`loss_fn(model, batch, key)`).
      pyrox's SVI examples may use pipekit's `numpyro-svi` adapter the same
      way.
-   - **Small full-batch fits: optax directly.** A few scalar
-     hyperparameters, or `jax.grad` through `fit`, use optax directly.
-     `TrainingLoop` is built for datasets and batches, and would hide the
-     point of such examples.
+   - **Full-batch fits: `pipekit-train` too.** A few scalar
+     hyperparameters, or `jax.grad` through `fit`, also train in
+     `TrainingLoop`: the dataset holds the points the loss is scored on,
+     and the batch is all of them, so the gradient through `fit` is still
+     the step. Until 2 December 2026 these used optax directly.
    - **Docs-only dependency.** pipekit is a dependency of each repo's
      **docs group only**, pinned by git tag (it is not on PyPI; 0.0.2 at
      the time of writing). Library code never imports it, and the import
@@ -266,6 +267,7 @@ pages.
 | 2026-09-30 | A fourth project, [dependence penalties](project-fairkl.md), from the keras-fairkl audit. It is kernellib-only (K12–K14) and has no cross-repo dependencies; its fast paths reuse gaussx's existing `LowRankUpdate` Woodbury solve. Bugs found are filed as kernellib#93, #94 and keras-fairkl#15–#19 |
 | 2026-09-30 | Cross-cutting decision 7: examples that train networks use pipekit-train's `TrainingLoop` (a docs-only dependency, git-pinned); small full-batch fits use optax directly |
 | 2026-09-30 | city2graph reviewed. Not a dependency; it becomes the docs-only data source for real spatial examples (decision 7). kernellib gains `graph_from_edges`, distance-to-weight conversion and `knn_graph(ensure_connected=)` in K2, and proximity graphs as K15. Gallery example 13 (OD flows) added |
+| 2026-12-02 | Decision 7 revised: full-batch fits (hyperparameters, `jax.grad` through `fit`) also train with pipekit-train's `TrainingLoop`, so every training loop in the stack's examples is the same loop |
 | 2026-09-30 | The waves are recomputed as earliest-start levels from the "Needs" columns (G7, K5, M1, M3–M5 and P4 move earlier), and the [implementation plan](roadmap-implementation.md) is added |
 | 2026-10-05 | Implementation findings from gaussx G4–G10, G13 and pyrox-lgm P6–P7 are folded back into the repo pages (kernellib#122): odd-`n` `rw2_structure` padding (use `n + 1` nodes and a row-selection projector); `pseudo_logdet(structure="laplacian")`; `laplace_mode` and `vb_mean_correction` take no `y` (the likelihood holds it), `BinomialLikelihood(y, n_trials)`, NB `concentration`; `theta_design(method=None)` and its derived CCD weights; lower-triangle sparse storage, `cholesky(SparseOperator)` → `SparseCholeskyFactor`, reverse-over-reverse Hessians; matrix-free conditioning of a spectral prior; `randomized_eigh(n_power_iter=0)` is more accurate than the old Rayleigh–Ritz, and there is no lazy Nyström path; `BYM2GMRF` (gaussx#508); pyrox-lgm's pins, `PCAR1Rho` on \|ρ\|, `PCBYM2Phi`'s null space and deflated SLQ, `BYM2`'s `(tau, phi)`, `SPDE`'s `range_sigma`, `Kronecker`'s fixed group τ, the NUTS soft-constraint scale and odd-`n` `RW2`. K5 and K15 are recorded as built, and the implementation plan gains a status section |
 | 2026-10-08 | Status refresh. kernellib v0.0.17 ships K11 and post-phase fixes that changed APIs, recorded as "As implemented" notes in [kernellib.md](roadmap-kernellib.md): `mesh_graph(on_negative="raise" \| "clip" \| "allow")`, with signed-weight graphs rejected where weights must be non-negative (kernellib#157); closed-form Kronecker eigenpairs (#156); residual-checked, restarting Lanczos eigenmaps (#159) and `eigen_solver="lobpcg"` (#91); KRR `tol` / `max_steps` / `throw`, fitted `n_iter` / `converged`, a true-residual check and a small-λ warning, and Falkon's dtype-aware `tol` (#160, #162); `laplacian_penalty` on sparse graphs (#153); centred KernelPCA pre-images (#154). gaussx G15–G17 are merged (gaussx#511) but unreleased after v0.6.4, and their "As built" notes are in [gaussx.md](roadmap-gaussx.md). gaussx#312 (gradients through preconditioned CG) was fixed in gaussx v0.6.1, so P4 has no external blocker. pyrox-gp 0.1.8 ships P1–P3 and P4's solver; P4's matrix-free path is pyrox#277 |
