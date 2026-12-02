@@ -356,3 +356,17 @@ def test_matern_box_series_regime(nu):
     )
     got = kernel.box_initial_error(jnp.array([lower]), jnp.array([upper]))
     assert abs(float(got) - ref) < _TOL
+
+
+@pytest.mark.parametrize("nu", _NUS)
+def test_float32_stays_float32(nu):
+    """Under x64, float32 parameters and inputs give float32 results."""
+    f32 = jnp.float32
+    lower, upper = jnp.array([-0.1], f32), jnp.array([0.2], f32)
+    nodes = jnp.array([[-0.05], [0.15], [0.4]], f32)
+    matern = kl.Matern(lengthscale=f32(3.0), variance=f32(1.3), nu=nu)
+    assert matern.box_kernel_mean(lower, upper, nodes).dtype == f32
+    assert matern.box_initial_error(lower, upper).dtype == f32
+    rbf = kl.RBF(lengthscale=f32(0.7), variance=f32(1.3))
+    assert rbf.box_kernel_mean(lower, upper, nodes).dtype == f32
+    assert rbf.box_initial_error(lower, upper).dtype == f32

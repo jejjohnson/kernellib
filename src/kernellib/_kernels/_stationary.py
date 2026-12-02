@@ -145,10 +145,11 @@ def _matern_taylor(nu: float) -> np.ndarray:
 
 
 def _series(coefficients: np.ndarray, x: Float[Array, ...]) -> Float[Array, ...]:
-    """∑_k c_k xᵏ by Horner's rule."""
+    """∑_k c_k xᵏ by Horner's rule, in the dtype of x."""
     total = jnp.zeros_like(x)
     for coefficient in coefficients[::-1]:
-        total = total * x + coefficient
+        # A Python float is weakly typed, so a float32 x stays float32.
+        total = total * x + float(coefficient)
     return total
 
 
