@@ -74,9 +74,10 @@ docs = [
     "nbconvert>=7.16.6",
     "matplotlib>=3.11.1",
     "watermark>=2.6.0",
-    # Training loops in the notebooks (roadmap decision 7): small full-batch fits
-    # use optax directly; networks train with pipekit-train's equinox loop.
-    # Docs-only: nothing under src/ imports either (tests/test_imports.py).
+    # Training loops in the notebooks (roadmap decision 7): every fit, networks
+    # and full-batch hyperparameter fits alike, trains with pipekit-train's
+    # equinox loop. Docs-only: nothing under src/ imports either
+    # (tests/test_imports.py).
     "optax>=0.2.4",
     "pipekit-train[equinox]",
     # pygments 2.20.0 dropped the None -> '' coercion for HtmlFormatter(filename=...),
@@ -92,12 +93,12 @@ gaussx = { git = "https://github.com/jejjohnson/gaussx.git", tag = "v0.6.5" }
 # geophysix is a test-only dependency, pinned by release tag.
 geophysix = { git = "https://github.com/jejjohnson/geophysix.git", tag = "v0.0.3" }
 # pipekit is a docs-only dependency, pinned by release tag (roadmap decision 7).
-# Every pipekit source uses the one tag pipekit-ops-v0.2.1, which carries the
-# current release of each workspace package (train 0.2.0, ops 0.2.1): the
-# members point at each other at the same commit, so per-package tags make uv
-# report conflicting URLs for pipekit-ops. pipekit-train requires pipekit-ops.
-pipekit-train = { git = "https://github.com/jejjohnson/pipekit.git", tag = "pipekit-ops-v0.2.1", subdirectory = "packages/pipekit-train" }
-pipekit-ops = { git = "https://github.com/jejjohnson/pipekit.git", tag = "pipekit-ops-v0.2.1", subdirectory = "packages/pipekit-ops" }
+# Every pipekit source uses the one tag pipekit-train-v0.3.3, which carries
+# ArrayDataset and History: the members point at each other at the same
+# commit, so per-package tags make uv report conflicting URLs for pipekit-ops.
+# pipekit-train requires pipekit-ops.
+pipekit-train = { git = "https://github.com/jejjohnson/pipekit.git", tag = "pipekit-train-v0.3.3", subdirectory = "packages/pipekit-train" }
+pipekit-ops = { git = "https://github.com/jejjohnson/pipekit.git", tag = "pipekit-train-v0.3.3", subdirectory = "packages/pipekit-ops" }
 
 [build-system]
 requires = ["hatchling"]
