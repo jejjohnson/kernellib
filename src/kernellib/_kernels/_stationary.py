@@ -21,12 +21,12 @@ from jax.scipy.special import erf
 from jax.typing import DTypeLike
 from jaxtyping import Array, Float, PRNGKeyArray
 
+from kernellib._einx import rearrange
 from kernellib._kernels._base import (
     AbstractPointwiseKernel,
     AbstractStationaryKernel,
     GramParts,
 )
-from kernellib._einx import rearrange
 from kernellib.functional import _stationary as _f
 from kernellib.functional._special import log_bessel_kv
 
@@ -186,7 +186,7 @@ class RBF(AbstractStationaryKernel):
         cov: Float[Array, "D D"],
         nodes: Float[Array, "N D"],
     ) -> Float[Array, " N"]:
-        r"""Kernel means against a Gaussian, $z_n = \int k(x, x_n) \mathcal{N}(x; \mu, \Sigma) \mathrm{d}x$.
+        r"""Kernel means $z_n = \int k(x, x_n) \mathcal{N}(x; \mu, \Sigma) \mathrm{d}x$.
 
         $$
         z_n = \sigma^2 \det(I + D^{-1} \Sigma)^{-1/2}
@@ -223,10 +223,10 @@ class RBF(AbstractStationaryKernel):
     def gaussian_initial_error(
         self, mean: Float[Array, " D"], cov: Float[Array, "D D"]
     ) -> Float[Array, ""]:
-        r"""The double integral $\iint k(x, x') \mathrm{d}\Pi(x) \mathrm{d}\Pi(x')$ for $\Pi = \mathcal{N}(\mu, \Sigma)$.
+        r"""The initial error against a Gaussian $\Pi = \mathcal{N}(\mu, \Sigma)$.
 
         $$
-        \iint k \, \mathrm{d}\Pi \, \mathrm{d}\Pi = \sigma^2 \det(I + 2 D^{-1} \Sigma)^{-1/2}
+        \iint k \mathrm{d}\Pi \mathrm{d}\Pi = \sigma^2 \det(I + 2 D^{-1} \Sigma)^{-1/2}
         $$
 
         Args:
@@ -283,20 +283,26 @@ class RBF(AbstractStationaryKernel):
         """
         _check_box(lower, upper)
         scale = jnp.sqrt(2.0) * jnp.broadcast_to(self.lengthscale, lower.shape)
-        upper_arg = einx.divide("n d, d -> n d", einx.subtract("d, n d -> n d", upper, nodes), scale)
-        lower_arg = einx.divide("n d, d -> n d", einx.subtract("d, n d -> n d", lower, nodes), scale)
+        upper_arg = einx.divide(
+            "n d, d -> n d", einx.subtract("d, n d -> n d", upper, nodes), scale
+        )
+        lower_arg = einx.divide(
+            "n d, d -> n d", einx.subtract("d, n d -> n d", lower, nodes), scale
+        )
         # √(π/2) ℓ_d / (u_d − l_d), per dimension
         prefactor = jnp.sqrt(jnp.pi) * scale / (2.0 * (upper - lower))
-        factors = einx.multiply("d, n d -> n d", prefactor, erf(upper_arg) - erf(lower_arg))
+        factors = einx.multiply(
+            "d, n d -> n d", prefactor, erf(upper_arg) - erf(lower_arg)
+        )
         return self.variance * einx.prod("n [d]", factors)
 
     def box_initial_error(
         self, lower: Float[Array, " D"], upper: Float[Array, " D"]
     ) -> Float[Array, ""]:
-        r"""The double integral of $k$ against the uniform probability measure on a box.
+        r"""The initial error $\iint k \mathrm{d}\Pi \mathrm{d}\Pi$, uniform on a box.
 
         $$
-        \iint k \, \mathrm{d}\Pi \, \mathrm{d}\Pi = \sigma^2 \prod_d \frac{2}{w_d^2}
+        \iint k \mathrm{d}\Pi \mathrm{d}\Pi = \sigma^2 \prod_d \frac{2}{w_d^2}
         \left(w_d \ell_d \sqrt{\frac{\pi}{2}} \mathrm{erf}\frac{w_d}{\sqrt{2} \ell_d}
         - \ell_d^2 \left(1 - e^{-w_d^2 / 2 \ell_d^2}\right)\right)
         $$
@@ -316,7 +322,9 @@ class RBF(AbstractStationaryKernel):
         Examples:
             >>> import jax.numpy as jnp
             >>> import kernellib as kl
-            >>> c = kl.RBF(lengthscale=100.0).box_initial_error(jnp.zeros(1), jnp.ones(1))
+            >>> c = kl.RBF(lengthscale=100.0).box_initial_error(
+            ...     jnp.zeros(1), jnp.ones(1)
+            ... )
             >>> bool(jnp.allclose(c, 1.0, atol=1e-4))
             True
         """
@@ -509,10 +517,10 @@ class Matern(AbstractStationaryKernel):
     def box_initial_error(
         self, lower: Float[Array, " D"], upper: Float[Array, " D"]
     ) -> Float[Array, ""]:
-        r"""The double integral of $k$ against the uniform probability measure on an interval.
+        r"""The initial error $\iint k \mathrm{d}\Pi \mathrm{d}\Pi$ on an interval.
 
         $$
-        \iint k \, \mathrm{d}\Pi \, \mathrm{d}\Pi
+        \iint k \mathrm{d}\Pi \mathrm{d}\Pi
         = \frac{2}{w^2} \int_0^w (w - r) k(r) \mathrm{d}r
         = \frac{2}{w^2} \left(w F(w) - H(w)\right)
         $$
