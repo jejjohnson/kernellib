@@ -11,12 +11,18 @@ from __future__ import annotations
 import math
 from collections.abc import Callable
 
+import einx
 import equinox as eqx
+import gaussx
 import jax
 import jax.numpy as jnp
+import lineax as lx
+import numpy as np
+from jax.scipy.special import erf
 from jax.typing import DTypeLike
 from jaxtyping import Array, Float, PRNGKeyArray
 
+from kernellib._einx import einsum, rearrange, reduce
 from kernellib._kernels._base import (
     AbstractPointwiseKernel,
     AbstractStationaryKernel,
@@ -71,6 +77,106 @@ def _smooth_in_r2(
     return jnp.where(small, taylor(r2), exact(r))
 
 
+def _squared_lengthscales(
+    lengthscale: Float[Array, ""] | Float[Array, " D"], dim: int
+) -> Float[Array, " D"]:
+    """The lengthscales ℓ_d², one per input dimension."""
+    return jnp.broadcast_to(lengthscale**2, (dim,))
+
+
+def _check_box(lower: Float[Array, " D"], upper: Float[Array, " D"]) -> None:
+    """Check that the corners of a box are two vectors of one length."""
+    if lower.ndim != 1 or lower.shape != upper.shape:
+        raise ValueError(
+            "lower and upper must be vectors of one length, got shapes "
+            f"{lower.shape} and {upper.shape}"
+        )
+
+
+def _rbf_gaussian_term(
+    lengthscale: Float[Array, ""] | Float[Array, " D"],
+    cov: Float[Array, "D D"],
+    factor: float,
+) -> tuple[lx.MatrixLinearOperator, Float[Array, ""]]:
+    """The operator D + c Σ and log det(I + c D⁻¹ Σ), with D = diag(ℓ²)."""
+    squared = _squared_lengthscales(lengthscale, cov.shape[0])
+    # D + c Σ
+    shifted = jnp.diag(squared) + factor * cov
+    operator = lx.MatrixLinearOperator(shifted, lx.positive_semidefinite_tag)
+    # log det(I + c D⁻¹ Σ) = log det(D + c Σ) − ∑_d log ℓ_d²
+    log_ratio = gaussx.logdet(operator) - jnp.sum(jnp.log(squared))
+    return operator, log_ratio
+
+
+# ∫₀ᵗ p(s) e⁻ˢ ds and ∫₀ᵗ s p(s) e⁻ˢ ds for the Matérn polynomials p, ν = 1/2,
+# 3/2, 5/2 (checked symbolically in tests/test_kernel_means.py).
+def _matern_first_moment(nu: float, t: Float[Array, ...]) -> Float[Array, ...]:
+    """∫₀ᵗ p_ν(s) e⁻ˢ ds."""
+    decay = jnp.exp(-t)
+    if nu == 0.5:
+        return 1.0 - decay
+    if nu == 1.5:
+        return 2.0 - (2.0 + t) * decay
+    return (8.0 - (8.0 + 5.0 * t + t * t) * decay) / 3.0
+
+
+def _matern_second_moment(nu: float, t: Float[Array, ...]) -> Float[Array, ...]:
+    """∫₀ᵗ s p_ν(s) e⁻ˢ ds."""
+    decay = jnp.exp(-t)
+    if nu == 0.5:
+        return 1.0 - (1.0 + t) * decay
+    if nu == 1.5:
+        return 3.0 - (t * t + 3.0 * t + 3.0) * decay
+    return 5.0 - (t * t * t / 3.0 + 2.0 * t * t + 5.0 * t + 5.0) * decay
+
+
+# Below this argument the Matérn ratios use their Taylor series: the exact
+# forms subtract nearly equal terms there (a huge lengthscale on a short
+# interval), and the series is accurate to far below float64 at x < 1.
+_SERIES_BELOW = 1.0
+_SERIES_TERMS = 20
+
+
+def _matern_taylor(nu: float) -> np.ndarray:
+    """The Taylor coefficients a_k of p_ν(s) e⁻ˢ = ∑_k a_k sᵏ, k < 20."""
+    poly = {0.5: [1.0], 1.5: [1.0, 1.0], 2.5: [1.0, 1.0, 1.0 / 3.0]}[nu]
+    decay = [(-1.0) ** j / math.factorial(j) for j in range(_SERIES_TERMS)]
+    return np.convolve(poly, decay)[:_SERIES_TERMS]
+
+
+def _series(coefficients: np.ndarray, x: Float[Array, ...]) -> Float[Array, ...]:
+    """∑_k c_k xᵏ by Horner's rule, in the dtype of x."""
+    total = jnp.zeros_like(x)
+    for coefficient in coefficients[::-1]:
+        # A Python float is weakly typed, so a float32 x stays float32.
+        total = total * x + float(coefficient)
+    return total
+
+
+def _matern_mean_ratio(nu: float, x: Float[Array, ...]) -> Float[Array, ...]:
+    """R(x) = (1/x) ∫₀ˣ p_ν(s) e⁻ˢ ds, with R(0) = 1, for x ≥ 0."""
+    small = x < _SERIES_BELOW
+    safe = jnp.where(small, 1.0, x)
+    # R(x) = ∑_k a_k xᵏ / (k + 1)
+    coefficients = _matern_taylor(nu) / np.arange(1, _SERIES_TERMS + 1)
+    series = _series(coefficients, jnp.where(small, x, 0.0))
+    return jnp.where(small, series, _matern_first_moment(nu, safe) / safe)
+
+
+def _matern_double_ratio(nu: float, t: Float[Array, ...]) -> Float[Array, ...]:
+    """Q(t) = (2/t²) ∫₀ᵗ (t − s) p_ν(s) e⁻ˢ ds, with Q(0) = 1, for t ≥ 0."""
+    small = t < _SERIES_BELOW
+    safe = jnp.where(small, 1.0, t)
+    # Q(t) = 2 ∑_k a_k tᵏ / ((k + 1)(k + 2))
+    k = np.arange(_SERIES_TERMS)
+    coefficients = 2.0 * _matern_taylor(nu) / ((k + 1) * (k + 2))
+    series = _series(coefficients, jnp.where(small, t, 0.0))
+    first = _matern_first_moment(nu, safe)
+    second = _matern_second_moment(nu, safe)
+    exact = 2.0 * (safe * first - second) / (safe * safe)
+    return jnp.where(small, series, exact)
+
+
 class RBF(AbstractStationaryKernel):
     r"""Radial basis function (squared exponential) kernel.
 
@@ -121,6 +227,165 @@ class RBF(AbstractStationaryKernel):
     ) -> Float[Array, ...]:
         """Standard normal frequencies."""
         return jax.random.normal(key, shape, dtype=_float_dtype(dtype))
+
+    def gaussian_kernel_mean(
+        self,
+        mean: Float[Array, " D"],
+        cov: Float[Array, "D D"],
+        nodes: Float[Array, "N D"],
+    ) -> Float[Array, " N"]:
+        r"""Kernel means $z_n = \int k(x, x_n) \mathcal{N}(x; \mu, \Sigma) \mathrm{d}x$.
+
+        $$
+        z_n = \sigma^2 \det(I + D^{-1} \Sigma)^{-1/2}
+        \exp\left(-\frac{1}{2} (x_n - \mu)^\top (D + \Sigma)^{-1} (x_n - \mu)\right)
+        $$
+
+        with $D = \mathrm{diag}(\ell^2)$, for isotropic and ARD lengthscales.
+        This is integrix's kernel-mean protocol (``integrix.expect.kernel_mean``).
+
+        Args:
+            mean: The Gaussian's mean $\mu$.
+            cov: Its covariance $\Sigma$.
+            nodes: The nodes $x_n$, one row each.
+
+        Returns:
+            The kernel means $z$.
+
+        Examples:
+            >>> import jax.numpy as jnp
+            >>> import kernellib as kl
+            >>> k = kl.RBF(lengthscale=1.0)
+            >>> z = k.gaussian_kernel_mean(jnp.zeros(1), jnp.eye(1), jnp.zeros((1, 1)))
+            >>> bool(jnp.allclose(z, 1 / jnp.sqrt(2.0)))
+            True
+        """
+        operator, log_ratio = _rbf_gaussian_term(self.lengthscale, cov, 1.0)
+        diffs = einx.subtract("n d, d -> n d", nodes, mean)
+        # (D + Σ)⁻¹ (x_n − μ)
+        solved = jax.vmap(lambda diff: gaussx.solve(operator, diff))(diffs)
+        # (x_n − μ)ᵀ (D + Σ)⁻¹ (x_n − μ)
+        quadratic = einsum(diffs, solved, "n d, n d -> n")
+        return self.variance * jnp.exp(-0.5 * (log_ratio + quadratic))
+
+    def gaussian_initial_error(
+        self, mean: Float[Array, " D"], cov: Float[Array, "D D"]
+    ) -> Float[Array, ""]:
+        r"""The initial error against a Gaussian $\Pi = \mathcal{N}(\mu, \Sigma)$.
+
+        $$
+        \iint k \mathrm{d}\Pi \mathrm{d}\Pi = \sigma^2 \det(I + 2 D^{-1} \Sigma)^{-1/2}
+        $$
+
+        Args:
+            mean: The Gaussian's mean $\mu$ (the result does not depend on it).
+            cov: Its covariance $\Sigma$.
+
+        Returns:
+            The initial error, a scalar.
+
+        Examples:
+            >>> import jax.numpy as jnp
+            >>> import kernellib as kl
+            >>> c = kl.RBF().gaussian_initial_error(jnp.zeros(1), jnp.eye(1))
+            >>> bool(jnp.allclose(c, 1 / jnp.sqrt(3.0)))
+            True
+        """
+        _, log_ratio = _rbf_gaussian_term(self.lengthscale, cov, 2.0)
+        return self.variance * jnp.exp(-0.5 * log_ratio)
+
+    def box_kernel_mean(
+        self,
+        lower: Float[Array, " D"],
+        upper: Float[Array, " D"],
+        nodes: Float[Array, "N D"],
+    ) -> Float[Array, " N"]:
+        r"""Kernel means against the uniform probability measure on a box $[l, u]$.
+
+        $$
+        z_n = \sigma^2 \prod_d \sqrt{\frac{\pi}{2}} \frac{\ell_d}{u_d - l_d}
+        \left(\mathrm{erf}\frac{u_d - x_{n,d}}{\sqrt{2} \ell_d}
+        - \mathrm{erf}\frac{l_d - x_{n,d}}{\sqrt{2} \ell_d}\right)
+        $$
+
+        The measure has unit mass, so the means are averages, not volumes.
+
+        Args:
+            lower: The lower corner $l$.
+            upper: The upper corner $u$.
+            nodes: The nodes $x_n$, one row each.
+
+        Returns:
+            The kernel means $z$.
+
+        Raises:
+            ValueError: If the corners are not vectors of one length.
+
+        Examples:
+            >>> import jax.numpy as jnp
+            >>> import kernellib as kl
+            >>> k = kl.RBF(lengthscale=100.0)
+            >>> z = k.box_kernel_mean(jnp.zeros(2), jnp.ones(2), jnp.zeros((3, 2)))
+            >>> bool(jnp.allclose(z, 1.0, atol=1e-4))
+            True
+        """
+        _check_box(lower, upper)
+        scale = jnp.sqrt(2.0) * jnp.broadcast_to(self.lengthscale, lower.shape)
+        upper_arg = einx.divide(
+            "n d, d -> n d", einx.subtract("d, n d -> n d", upper, nodes), scale
+        )
+        lower_arg = einx.divide(
+            "n d, d -> n d", einx.subtract("d, n d -> n d", lower, nodes), scale
+        )
+        # √(π/2) ℓ_d / (u_d − l_d), per dimension
+        prefactor = jnp.sqrt(jnp.pi) * scale / (2.0 * (upper - lower))
+        factors = einx.multiply(
+            "d, n d -> n d", prefactor, erf(upper_arg) - erf(lower_arg)
+        )
+        return self.variance * reduce(factors, "n d -> n", "prod")
+
+    def box_initial_error(
+        self, lower: Float[Array, " D"], upper: Float[Array, " D"]
+    ) -> Float[Array, ""]:
+        r"""The initial error $\iint k \mathrm{d}\Pi \mathrm{d}\Pi$, uniform on a box.
+
+        $$
+        \iint k \mathrm{d}\Pi \mathrm{d}\Pi = \sigma^2 \prod_d \frac{2}{w_d^2}
+        \left(w_d \ell_d \sqrt{\frac{\pi}{2}} \mathrm{erf}\frac{w_d}{\sqrt{2} \ell_d}
+        - \ell_d^2 \left(1 - e^{-w_d^2 / 2 \ell_d^2}\right)\right)
+        $$
+
+        with $w = u - l$.
+
+        Args:
+            lower: The lower corner $l$.
+            upper: The upper corner $u$.
+
+        Returns:
+            The initial error, a scalar.
+
+        Raises:
+            ValueError: If the corners are not vectors of one length.
+
+        Examples:
+            >>> import jax.numpy as jnp
+            >>> import kernellib as kl
+            >>> c = kl.RBF(lengthscale=100.0).box_initial_error(
+            ...     jnp.zeros(1), jnp.ones(1)
+            ... )
+            >>> bool(jnp.allclose(c, 1.0, atol=1e-4))
+            True
+        """
+        _check_box(lower, upper)
+        ell = jnp.broadcast_to(self.lengthscale, lower.shape)
+        width = upper - lower
+        ratio = width / (jnp.sqrt(2.0) * ell)
+        # 2 ∫₀ʷ (w − r) exp(−r²/2ℓ²) dr, per dimension
+        doubled = 2.0 * (
+            width * ell * jnp.sqrt(jnp.pi / 2.0) * erf(ratio)
+            + ell * ell * jnp.expm1(-ratio * ratio)
+        )
+        return self.variance * jnp.prod(doubled / (width * width))
 
 
 class Matern(AbstractStationaryKernel):
@@ -232,6 +497,111 @@ class Matern(AbstractStationaryKernel):
         g = jax.random.normal(key_g, shape, dtype=dtype)
         u = jax.random.gamma(key_u, self.nu, (*shape[:-1], 1), dtype=dtype)
         return g * jnp.sqrt(self.nu / u)
+
+    def _interval_scale(self, lower: Float[Array, " D"]) -> Float[Array, ""]:
+        """c = √(2ν)/ℓ on an interval; one dimension only."""
+        if lower.shape != (1,):
+            raise NotImplementedError(
+                "Matern has closed-form box integrals only in one dimension: "
+                "the kernel is not a product over dimensions"
+            )
+        lengthscale = rearrange(jnp.atleast_1d(self.lengthscale), "1 -> ")
+        return jnp.sqrt(2.0 * self.nu) / lengthscale
+
+    def box_kernel_mean(
+        self,
+        lower: Float[Array, " D"],
+        upper: Float[Array, " D"],
+        nodes: Float[Array, "N D"],
+    ) -> Float[Array, " N"]:
+        r"""Kernel means against the uniform probability measure on an interval.
+
+        With $c = \sqrt{2\nu} / \ell$ and $F(a) = \int_0^a k(r) \mathrm{d}r$, an
+        exponential times a polynomial,
+
+        $$
+        z_n = \frac{G(u - x_n) - G(l - x_n)}{u - l},
+        \qquad G(t) = \mathrm{sign}(t) F(|t|)
+        $$
+
+        so nodes outside the interval are covered too. Closed forms exist for
+        every supported $\nu \in \{1/2, 3/2, 5/2\}$, in one dimension only;
+        in more dimensions the kernel is not a product over dimensions, and
+        the method raises `NotImplementedError` (integrix then integrates
+        numerically).
+
+        Args:
+            lower: The lower end $l$, shape ``(1,)``.
+            upper: The upper end $u$, shape ``(1,)``.
+            nodes: The nodes $x_n$, shape ``(N, 1)``.
+
+        Returns:
+            The kernel means $z$.
+
+        Raises:
+            ValueError: If the corners are not vectors of one length.
+            NotImplementedError: If the box has more than one dimension.
+
+        Examples:
+            >>> import jax.numpy as jnp
+            >>> import kernellib as kl
+            >>> k = kl.Matern(nu=0.5)
+            >>> z = k.box_kernel_mean(jnp.zeros(1), jnp.ones(1), jnp.zeros((1, 1)))
+            >>> bool(jnp.allclose(z, 1 - jnp.exp(-1.0)))
+            True
+        """
+        _check_box(lower, upper)
+        rate = self._interval_scale(lower)
+        points = rearrange(nodes, "n 1 -> n")
+
+        # G(t) = ∫₀ᵗ k(|r|) dr / σ² = t R(c |t|): odd, with G′(0) = 1 under autodiff
+        def antiderivative(t: Float[Array, " N"]) -> Float[Array, " N"]:
+            return t * _matern_mean_ratio(self.nu, rate * jnp.abs(t))
+
+        width = upper[0] - lower[0]
+        integral = antiderivative(upper[0] - points) - antiderivative(lower[0] - points)
+        return self.variance * integral / width
+
+    def box_initial_error(
+        self, lower: Float[Array, " D"], upper: Float[Array, " D"]
+    ) -> Float[Array, ""]:
+        r"""The initial error $\iint k \mathrm{d}\Pi \mathrm{d}\Pi$ on an interval.
+
+        $$
+        \iint k \mathrm{d}\Pi \mathrm{d}\Pi
+        = \frac{2}{w^2} \int_0^w (w - r) k(r) \mathrm{d}r
+        = \frac{2}{w^2} \left(w F(w) - H(w)\right)
+        $$
+
+        with $w = u - l$, $F(a) = \int_0^a k(r) \mathrm{d}r$ and
+        $H(a) = \int_0^a r k(r) \mathrm{d}r$, both exponentials times
+        polynomials. One dimension only, as `box_kernel_mean`.
+
+        Args:
+            lower: The lower end $l$, shape ``(1,)``.
+            upper: The upper end $u$, shape ``(1,)``.
+
+        Returns:
+            The initial error, a scalar.
+
+        Raises:
+            ValueError: If the corners are not vectors of one length.
+            NotImplementedError: If the box has more than one dimension.
+
+        Examples:
+            >>> import jax.numpy as jnp
+            >>> import kernellib as kl
+            >>> c = kl.Matern(lengthscale=100.0).box_initial_error(
+            ...     jnp.zeros(1), jnp.ones(1)
+            ... )
+            >>> bool(jnp.allclose(c, 1.0, atol=1e-3))
+            True
+        """
+        _check_box(lower, upper)
+        rate = self._interval_scale(lower)
+        width = upper[0] - lower[0]
+        # (2/w²) ∫₀ʷ (w − r) k(r) dr = σ² Q(c w)
+        return self.variance * _matern_double_ratio(self.nu, rate * width)
 
 
 class RationalQuadratic(AbstractStationaryKernel):
