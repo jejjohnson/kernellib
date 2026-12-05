@@ -239,6 +239,8 @@ from kernellib._geo import (
     empirical_variogram,
     fit_variogram,
     localization_matrix,
+    mesh_fem_matrices,
+    mesh_fem_projector,
     tapered_operator,
     vector_inputs,
 )
@@ -419,6 +421,8 @@ __all__ = [
     "lengthscale_to_gamma",
     "localization_matrix",
     "matern_graph_kernel",
+    "mesh_fem_matrices",
+    "mesh_fem_projector",
     "mesh_graph",
     "mmd_squared",
     "n_components_graph",

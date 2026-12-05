@@ -9,6 +9,7 @@ import equinox as eqx
 import gaussx as gx
 import jax
 import jax.numpy as jnp
+import lineax as lx
 import numpy as np
 import pytest
 from functax.geometry import icosphere
@@ -228,3 +229,105 @@ def test_validation(ico2) -> None:
     assert k.n_components == V.shape[0]  # capped at V
     with pytest.raises(ValueError, match="vertex indices"):
         k(jnp.zeros((3, 2)), jnp.zeros((3, 2)))
+
+
+# --- the finite-element operators (gh-327) ---------------------------------
+
+
+def _planar_mesh() -> tuple[jax.Array, np.ndarray]:
+    V, T, _ = _grid_mesh(5, 0.2)
+    return jnp.asarray(V), T
+
+
+def _surface_mesh() -> tuple[jax.Array, np.ndarray]:
+    V, T = icosphere(3)
+    return jnp.asarray(V, dtype=jnp.float64), np.asarray(T)
+
+
+MESHES = [
+    pytest.param(_planar_mesh, id="planar"),
+    pytest.param(_surface_mesh, id="ico"),
+]
+
+
+@pytest.mark.parametrize("mesh", MESHES)
+def test_fem_matrices_are_a_mass_and_a_laplacian(mesh) -> None:
+    V, T = mesh()
+    C, G = kl.mesh_fem_matrices(V, T)
+    assert isinstance(C, lx.DiagonalLinearOperator)
+    assert isinstance(G, gx.SparseOperator)
+    assert lx.is_symmetric(G) and lx.is_positive_semidefinite(G)
+    dense = G.as_matrix()
+    assert jnp.allclose(dense, rearrange(dense, "v w -> w v"), atol=1e-12)
+    # G annihilates the constants, and its spectrum is non-negative.
+    assert jnp.allclose(G.mv(jnp.ones(V.shape[0])), 0.0, atol=1e-10)
+    assert float(jnp.linalg.eigvalsh(dense).min()) > -1e-10
+    # The lumped mass sums to the area of the triangles.
+    # Heron-free form: 16 |t|² = 4 |e₁|² |e₂|² − (2 e₁ᵀ e₂)² for two edges.
+    corners = V[T]
+    e1, e2 = corners[:, 1] - corners[:, 0], corners[:, 2] - corners[:, 0]
+    dot = einsum(e1, e2, "t d, t d -> t")
+    squared = einsum(e1, e1, "t d, t d -> t") * einsum(e2, e2, "t d, t d -> t")
+    area = 0.5 * jnp.sqrt(squared - dot**2)
+    assert jnp.allclose(jnp.sum(C.diagonal), jnp.sum(area), rtol=1e-12)
+
+
+@pytest.mark.parametrize("mesh", MESHES)
+def test_fem_projector_reproduces_vertices_and_linear_functions(mesh) -> None:
+    V, T = mesh()
+    A = kl.mesh_fem_projector(V, T, V)
+    assert isinstance(A, gx.SparseOperator)
+    assert jnp.allclose(A.as_matrix(), jnp.eye(V.shape[0]), atol=1e-10)
+    centroids = einx.mean("t [c] d", V[T])
+    P = kl.mesh_fem_projector(V, T, centroids)
+    assert P.in_size() == V.shape[0] and P.out_size() == T.shape[0]
+    assert jnp.allclose(P.mv(jnp.ones(V.shape[0])), 1.0, atol=1e-12)
+    # The centroid of a triangle has weight 1/3 on each of its corners.
+    assert jnp.allclose(P.as_matrix()[0, T[0]], 1.0 / 3.0, atol=1e-10)
+
+
+def test_fem_projector_takes_a_triangle_index_and_traced_points() -> None:
+    V, T = _planar_mesh()
+    index = np.arange(T.shape[0])
+    centroids = einx.mean("t [c] d", V[T])
+    located = kl.mesh_fem_projector(V, T, centroids).as_matrix()
+
+    def dense(points):
+        return kl.mesh_fem_projector(V, T, points, triangle_index=index).as_matrix()
+
+    assert jnp.allclose(jax.jit(dense)(centroids), located, atol=1e-12)
+
+
+def test_fem_matrices_differentiate_in_the_vertices() -> None:
+    V, T = _planar_mesh()
+
+    def energy(vertices):
+        C, G = kl.mesh_fem_matrices(vertices, T)
+        f = vertices[:, 0] ** 2
+        return f @ G.mv(f) + jnp.sum(C.diagonal)
+
+    assert jnp.all(jnp.isfinite(jax.grad(energy)(V)))
+
+
+def test_fem_operators_reject_a_bad_mesh() -> None:
+    V, T = _planar_mesh()
+    with pytest.raises(ValueError, match="must lie in"):
+        kl.mesh_fem_matrices(V, T + V.shape[0])
+    with pytest.raises(ValueError, match="does not lie on the mesh"):
+        kl.mesh_fem_projector(V, T, jnp.array([[50.0, 50.0]]))
+
+
+@pytest.mark.parametrize("mesh", MESHES)
+def test_fem_operators_equal_the_gaussx_ones(mesh) -> None:
+    # gaussx removes fem_matrices and fem_projector in gaussx#931.
+    if not hasattr(gx, "fem_matrices"):
+        pytest.skip("this gaussx has no fem_matrices")
+    V, T = mesh()
+    C, G = kl.mesh_fem_matrices(V, T)
+    C_ref, G_ref = gx.fem_matrices(V, T)
+    assert jnp.allclose(C.diagonal, C_ref.diagonal, rtol=0.0, atol=1e-12)
+    assert jnp.allclose(G.as_matrix(), G_ref.as_matrix(), rtol=0.0, atol=1e-12)
+    points = einx.mean("t [c] d", V[T])
+    A = kl.mesh_fem_projector(V, T, points)
+    A_ref = gx.fem_projector(V, T, points)
+    assert jnp.allclose(A.as_matrix(), A_ref.as_matrix(), rtol=0.0, atol=1e-12)
