@@ -107,3 +107,80 @@ def test_float32_resolves_one_metre():
 def test_bad_shape_raises():
     with pytest.raises(ValueError, match="lon, lat"):
         great_circle_distance(jnp.zeros((3, 3)), jnp.zeros((3, 3)))
+
+
+# --- great_circle_distance is geophysix's (gh-326) -------------------------
+
+
+def _unit_vector_distance(X1, X2):
+    """The formula kernellib used before: 2 atan2(|u - v|, |u + v|)."""
+    U1, U2 = lonlat_to_unit(X1), lonlat_to_unit(X2)
+    chord = jnp.sqrt(
+        einx.sum("n m [d]", einx.subtract("n d, m d -> n m d", U1, U2) ** 2)
+    )
+    total = jnp.sqrt(einx.sum("n m [d]", einx.add("n d, m d -> n m d", U1, U2) ** 2))
+    return 2.0 * jnp.arctan2(chord, total)
+
+
+def _random_lonlat(key, n: int) -> jax.Array:
+    k_lon, k_lat = jax.random.split(key)
+    lon = jax.random.uniform(k_lon, (n,), minval=-180.0, maxval=180.0)
+    # Uniform on the sphere: sin(lat) is uniform on [-1, 1].
+    lat = jnp.rad2deg(
+        jnp.arcsin(jax.random.uniform(k_lat, (n,), minval=-1.0, maxval=1.0))
+    )
+    return jnp.stack([lon, lat], axis=1)
+
+
+def test_great_circle_equals_the_unit_vector_form_on_random_pairs():
+    A = _random_lonlat(jax.random.key(0), 1000)
+    B = _random_lonlat(jax.random.key(1), 1000)
+    new = jax.vmap(lambda a, b: great_circle_distance(a[None], b[None])[0, 0])(A, B)
+    old = jax.vmap(lambda a, b: _unit_vector_distance(a[None], b[None])[0, 0])(A, B)
+    np.testing.assert_allclose(new, old, rtol=1e-12, atol=0.0)
+
+
+def test_great_circle_equals_the_unit_vector_form_on_special_pairs():
+    # coincident, antipodal, both poles (at two longitudes) and the date line
+    S = jnp.array(
+        [
+            [10.0, 20.0],
+            [10.0, 20.0],
+            [-170.0, -20.0],
+            [0.0, 90.0],
+            [77.0, 90.0],
+            [0.0, -90.0],
+            [180.0, 0.0],
+            [-180.0, 0.0],
+        ]
+    )
+    np.testing.assert_allclose(
+        great_circle_distance(S, S), _unit_vector_distance(S, S), rtol=0.0, atol=1e-12
+    )
+
+
+def test_great_circle_gram_gradient_is_finite_and_equals_the_old_one():
+    X = _random_lonlat(jax.random.key(2), 40)
+
+    def gram_sum(distance):
+        return lambda X: jnp.sum(jnp.exp(-distance(X, X) / 0.5))
+
+    new = jax.grad(gram_sum(great_circle_distance))(X)
+    assert jnp.all(jnp.isfinite(new))
+    # The reference takes the square root of zero on the diagonal, so compare
+    # the Jacobians of the off-diagonal distances and the diagonal apart.
+    off = ~jnp.eye(40, dtype=bool)
+    jac_new = jax.jacfwd(lambda X: great_circle_distance(X, X))(X)
+    jac_old = jax.jacfwd(lambda X: _unit_vector_distance(X, X))(X)
+    np.testing.assert_allclose(jac_new[off], jac_old[off], rtol=0.0, atol=1e-8)
+    assert jnp.all(jac_new[~off] == 0.0)
+
+
+def test_great_circle_traces_under_jit_and_vmap():
+    A = _random_lonlat(jax.random.key(3), 6)
+    B = _random_lonlat(jax.random.key(4), 4)
+    eager = great_circle_distance(A, B, radius=EARTH_RADIUS_KM)
+    jitted = jax.jit(lambda A, B: great_circle_distance(A, B, radius=EARTH_RADIUS_KM))
+    np.testing.assert_allclose(jitted(A, B), eager, rtol=1e-14)
+    rows = jax.vmap(lambda a: great_circle_distance(a[None], B, radius=EARTH_RADIUS_KM))
+    np.testing.assert_allclose(rows(A)[:, 0, :], eager, rtol=1e-14)
