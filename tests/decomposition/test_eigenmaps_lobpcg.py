@@ -190,7 +190,7 @@ class TestErrors:
         _, _, g = roll
         with pytest.raises(ValueError, match="needs a PRNG key"):
             kl.schrodinger_eigenmap(g, jnp.ones(500), method="lobpcg")
-        V = kl.grid_graph((20, 25)).laplacian_operator()  # a gaussx.KroneckerSum
+        V = kl.grid_graph((20, 25)).laplacian_operator()  # a gaussx_linalg.KroneckerSum
         with pytest.raises(ValueError, match="KroneckerSum"):
             kl.schrodinger_eigenmap(g, V, method="lobpcg", key=KEY)
         with pytest.raises(ValueError, match="max_iter must be >= 1"):

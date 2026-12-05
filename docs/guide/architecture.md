@@ -61,7 +61,9 @@ than on operator type, so after the bridge everything else is gaussx:
 
 ```python
 K = kl.to_operator(kernel, X, noise=1e-2, implicit=True)
-alpha = gx.solve(K, y, solver=gx.PreconditionedCGSolver(preconditioner_rank=100))
+alpha = gaussx_linalg.solve(
+    K, y, solver=gaussx_linalg.PreconditionedCGSolver(preconditioner_rank=100)
+)
 ```
 
 ## Layout and phases

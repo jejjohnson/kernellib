@@ -8,7 +8,7 @@ from.
 
 from __future__ import annotations
 
-import gaussx as gx
+import gaussx_linalg
 import jax
 import jax.numpy as jnp
 import jax.random as jr
@@ -151,17 +151,19 @@ def test_operator_is_psd_low_rank_update_and_solves():
     X = jr.normal(jr.key(7), (40, 3))
     y = jr.normal(jr.key(8), (40,))
     K = kl.fastfood_operator(X, p)
-    assert isinstance(K, gx.LowRankUpdate)
+    assert isinstance(K, gaussx_linalg.LowRankUpdate)
     assert lx.is_symmetric(K)
     assert lx.is_positive_semidefinite(K)
     Phi = kl.fastfood_features(X, p)
     assert jnp.allclose(K.as_matrix(), Phi @ Phi.T, atol=1e-12)
 
-    noisy = gx.LowRankUpdate(
+    noisy = gaussx_linalg.LowRankUpdate(
         lx.DiagonalLinearOperator(jnp.full(40, 0.1)), K.U, K.d, K.V
     )
     dense = K.as_matrix() + 0.1 * jnp.eye(40)
-    assert jnp.allclose(gx.solve(noisy, y), jnp.linalg.solve(dense, y), atol=1e-8)
+    assert jnp.allclose(
+        gaussx_linalg.solve(noisy, y), jnp.linalg.solve(dense, y), atol=1e-8
+    )
 
 
 @pytest.mark.slow

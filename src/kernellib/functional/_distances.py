@@ -2,7 +2,7 @@
 
 Private helper shared by every distance-based kernel in `kernellib.functional`.
 Ported verbatim from ``pyrox_gp._src.kernels`` so kernel values are
-bit-identical to pyrox-gp's. Routing through `gaussx.stable_squared_distances`
+bit-identical to pyrox-gp's. Routing through `gaussx_linalg.stable_squared_distances`
 was evaluated and deferred: that function casts to ``float32`` by default,
 and called with the input dtype it performs the same expansion as below.
 """

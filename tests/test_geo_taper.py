@@ -11,7 +11,7 @@ import re
 
 import einx
 import equinox as eqx
-import gaussx as gx
+import gaussx_linalg
 import jax
 import jax.numpy as jnp
 import jax.random as jr
@@ -39,7 +39,7 @@ GC_RANGE = 1500.0
 
 
 @functools.cache
-def _euclidean() -> tuple[gx.SparseOperator, jax.Array, jax.Array]:
+def _euclidean() -> tuple[gaussx_linalg.SparseOperator, jax.Array, jax.Array]:
     K = kl.tapered_operator(KERNEL, X, taper_range=RANGE)
     dense = kl.Tapered(KERNEL, kl.Wendland(lengthscale=RANGE))(X, X)
     dist = jnp.sqrt(
@@ -49,7 +49,7 @@ def _euclidean() -> tuple[gx.SparseOperator, jax.Array, jax.Array]:
 
 
 @functools.cache
-def _great_circle() -> tuple[gx.SparseOperator, jax.Array, jax.Array]:
+def _great_circle() -> tuple[gaussx_linalg.SparseOperator, jax.Array, jax.Array]:
     K = kl.tapered_operator(
         GC_KERNEL,
         LONLAT,
@@ -149,7 +149,7 @@ def test_logdet_gradient_matches_dense():
             kl.Matern(lengthscale=ell, nu=1.5), X, taper_range=RANGE, pattern=pattern
         )
         K = K.add_diagonal(jnp.full(N, noise))
-        return gx.SparseCholeskySolver().logdet(K)
+        return gaussx_linalg.SparseCholeskySolver().logdet(K)
 
     def dense(ell):
         K = kl.Tapered(kl.Matern(lengthscale=ell, nu=1.5), taper)(X, X)
@@ -224,5 +224,5 @@ def test_large_build_and_factorise_stay_sparse():
     )
     assert K.pattern.nnz < 40 * n
     K = K.add_diagonal(jnp.full(n, 0.1))
-    logdet = gx.SparseCholeskySolver().logdet(K)
+    logdet = gaussx_linalg.SparseCholeskySolver().logdet(K)
     assert jnp.isfinite(logdet)

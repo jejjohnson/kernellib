@@ -269,10 +269,10 @@ should span the lags that dominate the kriging weights (several station
 spacings); on the sphere the taper is `GreatCircleWendland`, so
 $\rho \le \pi R$. [`Tapered`](xref:api#kernellib.Tapered) is the kernel,
 [`tapered_operator`](xref:api#kernellib.tapered_operator) the sparse
-`gaussx.SparseOperator` that `gaussx.SparseCholeskySolver` factorises:
+`gaussx_linalg.SparseOperator` that `gaussx_linalg.SparseCholeskySolver` factorises:
 
 ```python
-import gaussx as gx
+import gaussx_linalg
 import jax.numpy as jnp
 
 K = kl.tapered_operator(
@@ -283,7 +283,7 @@ K = kl.tapered_operator(
     radius=kl.EARTH_RADIUS_KM,
 )
 K = K.add_diagonal(jnp.full(X.shape[0], 0.25))  # nugget, same sparsity pattern
-logdet = gx.SparseCholeskySolver().logdet(K)
+logdet = gaussx_linalg.SparseCholeskySolver().logdet(K)
 ```
 
 ## Space–time and transport

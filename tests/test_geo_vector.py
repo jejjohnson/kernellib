@@ -8,7 +8,7 @@ gaussx solve path.
 
 from __future__ import annotations
 
-import gaussx as gx
+import gaussx_linalg
 import jax
 import jax.numpy as jnp
 import pytest
@@ -219,7 +219,7 @@ def test_hyperparameter_gradients_are_finite():
 
     def loss(ell):
         k = kl.Helmholtz(kl.RBF(lengthscale=ell), kl.RBF(lengthscale=2.0 * ell))
-        return gx.logdet(kl.to_operator(k, Xv, noise=1e-3))
+        return gaussx_linalg.logdet(kl.to_operator(k, Xv, noise=1e-3))
 
     g = jax.grad(loss)(jnp.asarray(0.5))
     assert jnp.isfinite(g) and g != 0.0
@@ -233,7 +233,7 @@ def _posterior_mean_fn(kernel, implicit=False):
     Y = jax.random.normal(jax.random.key(14), (30, 2))
     Xv = kl.vector_inputs(X)
     op = kl.to_operator(kernel, Xv, noise=1e-4, implicit=implicit)
-    alpha = gx.solve(op, rearrange(Y, "n i -> (n i)"))
+    alpha = gaussx_linalg.solve(op, rearrange(Y, "n i -> (n i)"))
 
     def mean(x):  # (2,) -> (2,)
         K = kernel(kl.vector_inputs(rearrange(x, "d -> 1 d")), Xv)

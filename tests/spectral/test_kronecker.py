@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import einx
 import equinox as eqx
-import gaussx as gx
+import gaussx_linalg
 import jax
 import jax.numpy as jnp
 import numpy as np
@@ -59,7 +59,7 @@ def test_grid_matches_features_on_meshgrid_and_dense():
     Xs, Xt, X = _grid()
     kf = _laplace_kf().fit(_kernel(), X)
     op = kf.features_grid(Xs, Xt)
-    assert isinstance(op, gx.Kronecker)
+    assert isinstance(op, gaussx_linalg.Kronecker)
     Phi = kf(X)
     np.testing.assert_allclose(op.as_matrix(), Phi, rtol=0, atol=1e-13)
     # Row-major vec: (Phi_s kron Phi_t) vec(W) = vec(Phi_s W Phi_t^T).
@@ -95,11 +95,11 @@ def test_grid_ridge_solve_matches_dense():
     W = einsum(Vs, B, Vt, "r a, a b, s b -> r s")
     np.testing.assert_allclose(rearrange(W, "r s -> (r s)"), w_dense, atol=1e-9)
     # Same eigenstructure through gaussx's Kronecker eig / matvec.
-    G = gx.Kronecker(
+    G = gaussx_linalg.Kronecker(
         lx_matrix(einsum(Fs, Fs, "n r, n s -> r s")),
         lx_matrix(einsum(Ft, Ft, "n r, n s -> r s")),
     )
-    vals = gx.eigvals(G)
+    vals = gaussx_linalg.eigvals(G)
     np.testing.assert_allclose(
         jnp.sort(vals), jnp.sort(einx.multiply("a, b -> (a b)", ds, dt)), atol=1e-10
     )

@@ -8,7 +8,7 @@ $y = \bar X a$, which turns the ``N x N`` eigenproblem of the eigenmaps into a
 - **LPP**: $\bar X^\top L \bar X a = \lambda \bar X^\top D \bar X a$;
 - **SEP**: $\bar X^\top (L + \alpha V) \bar X a = \lambda \bar X^\top D \bar X a$.
 
-Both solve through `gaussx.eigh_generalized`, with the constraint matrix
+Both solve through `gaussx_linalg.eigh_generalized`, with the constraint matrix
 $\bar X^\top D \bar X$ (plus a relative ridge) tagged positive definite, so
 the solve is a Cholesky whitening.
 """
@@ -20,7 +20,7 @@ from typing import Literal
 
 import einx
 import equinox as eqx
-import gaussx as gx
+import gaussx_linalg
 import jax
 import jax.numpy as jnp
 import lineax as lx
@@ -97,7 +97,7 @@ def _smallest_constrained(
     $\\epsilon$ = ``regularization`` times the mean eigenvalue of $B$."""
     p = B.shape[0]
     B = B + regularization * jnp.trace(B) / p * jnp.eye(p, dtype=B.dtype)
-    return gx.eigh_generalized(
+    return gaussx_linalg.eigh_generalized(
         lx.MatrixLinearOperator(A, lx.symmetric_tag),
         lx.MatrixLinearOperator(B, lx.positive_semidefinite_tag),
         rank=k,
@@ -117,7 +117,7 @@ def _smallest_penalised(
     """
     p = B.shape[0]
     A = A + regularization * jnp.trace(B) / p * jnp.eye(p, dtype=A.dtype)
-    mu, P = gx.eigh_generalized(
+    mu, P = gaussx_linalg.eigh_generalized(
         lx.MatrixLinearOperator(B, lx.symmetric_tag),
         lx.MatrixLinearOperator(A, lx.positive_semidefinite_tag),
         rank=k,

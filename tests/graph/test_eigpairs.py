@@ -270,15 +270,15 @@ class TestLanczosResidualCheck:
 
     @staticmethod
     def _spy_ranks(monkeypatch):
-        """Record the Krylov dimension of every gaussx.eig call."""
+        """Record the Krylov dimension of every gaussx_linalg.eig call."""
         ranks = []
-        eig = _eigpairs.gx.eig
+        eig = _eigpairs.gaussx_linalg.eig
 
         def spy(op, *, rank, key):
             ranks.append(rank)
             return eig(op, rank=rank, key=key)
 
-        monkeypatch.setattr(_eigpairs.gx, "eig", spy)
+        monkeypatch.setattr(_eigpairs.gaussx_linalg, "eig", spy)
         return ranks
 
     def test_fires_on_an_undersized_krylov_space(self, monkeypatch):

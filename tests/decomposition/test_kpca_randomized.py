@@ -1,4 +1,4 @@
-"""KernelPCA(eigen_solver="randomized"): gaussx.randomized_eigh on H K H."""
+"""KernelPCA(eigen_solver="randomized"): gaussx_sketch.randomized_eigh on H K H."""
 
 from __future__ import annotations
 

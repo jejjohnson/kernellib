@@ -5,7 +5,8 @@ covariance is the Hadamard product $K_{tap} = K \circ T$: by the Schur product
 theorem it is positive semidefinite whenever $K$ and $T$ are, it keeps $K$'s
 behaviour at short range (which dominates kriging weights), and it is exactly
 zero beyond the taper's range. `tapered_operator` stores only those non-zeros,
-as a `gaussx.SparseOperator` that `gaussx.SparseCholeskySolver` factorises.
+as a `gaussx_linalg.SparseOperator` that `gaussx_linalg.SparseCholeskySolver`
+factorises.
 
 References:
     Furrer, R., Genton, M. G. & Nychka, D. (2006). Covariance tapering for
@@ -16,7 +17,7 @@ from __future__ import annotations
 
 from typing import Literal
 
-import gaussx as gx
+import gaussx_linalg
 import jax.numpy as jnp
 import lineax as lx
 import numpy as np
@@ -98,8 +99,8 @@ def tapered_operator(
     radius: float = 1.0,
     degrees: bool = True,
     max_neighbors: int = 256,
-    pattern: gx.SparsityPattern | None = None,
-) -> gx.SparseOperator:
+    pattern: gaussx_linalg.SparsityPattern | None = None,
+) -> gaussx_linalg.SparseOperator:
     r"""The tapered Gram $K(X, X) \circ T(X, X)$ as a sparse gaussx operator.
 
     The sparsity pattern (every pair closer than ``taper_range``, plus the
@@ -146,7 +147,7 @@ def tapered_operator(
     Returns:
         The symmetric sparse operator, tagged positive semidefinite. Shift it
         with ``add_diagonal`` and factorise it with
-        `gaussx.SparseCholeskySolver`.
+        `gaussx_linalg.SparseCholeskySolver`.
 
     Raises:
         ValueError: On an unknown ``taper`` or ``metric``, or when a point
@@ -154,7 +155,7 @@ def tapered_operator(
             (the message names the ``max_neighbors`` needed).
 
     Examples:
-        >>> import gaussx as gx
+        >>> import gaussx_linalg
         >>> import jax.numpy as jnp
         >>> import kernellib as kl
         >>> X = jnp.array([[0.0, 0.0], [0.1, 0.0], [0.25, 0.0], [1.0, 1.0]])
@@ -166,7 +167,7 @@ def tapered_operator(
         >>> round(float(K.as_matrix()[0, 1]), 4)
         0.3618
         >>> K = K.add_diagonal(jnp.full(4, 0.1))
-        >>> round(float(gx.SparseCholeskySolver().logdet(K)), 4)
+        >>> round(float(gaussx_linalg.SparseCholeskySolver().logdet(K)), 4)
         0.254
     """
     if taper not in ("wendland2", "wendland4"):
@@ -185,7 +186,9 @@ def tapered_operator(
     if pattern is None:
         pattern = _taper_pattern(X, taper_range, metric, radius, degrees, max_neighbors)
     values = Tapered(kernel, T).elwise(X[pattern.rows], X[pattern.cols])
-    return gx.SparseOperator(values, pattern, tags=lx.positive_semidefinite_tag)
+    return gaussx_linalg.SparseOperator(
+        values, pattern, tags=lx.positive_semidefinite_tag
+    )
 
 
 def _taper_pattern(
@@ -195,14 +198,14 @@ def _taper_pattern(
     radius: float,
     degrees: bool,
     max_neighbors: int,
-) -> gx.SparsityPattern:
+) -> gaussx_linalg.SparsityPattern:
     """The symmetric pattern of the pairs closer than ``taper_range``.
 
     Runs eagerly on the host. Raises if a row may have been truncated.
     """
     n = X.shape[0]
     if n == 1:
-        return gx.SparsityPattern(
+        return gaussx_linalg.SparsityPattern(
             np.zeros(1, dtype=np.int32),
             np.zeros(1, dtype=np.int32),
             (1, 1),
@@ -241,4 +244,4 @@ def _taper_pattern(
     inside = np.asarray((g.indices >= 0) & (g.distances < taper_range))
     rows = np.asarray(repeat(jnp.arange(n), "n -> n k", k=k))[inside]
     cols = np.asarray(g.indices)[inside]
-    return gx.SparsityPattern(rows, cols, (n, n), symmetric=True)
+    return gaussx_linalg.SparsityPattern(rows, cols, (n, n), symmetric=True)

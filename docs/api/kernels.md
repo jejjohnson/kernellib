@@ -10,12 +10,14 @@ matrix-free operators use; `AbstractStationaryKernel` is
 Hyperparameters are plain array fields.
 
 ```python
-import gaussx as gx
+import gaussx_linalg
 import kernellib as kl
 
 k = kl.RBF(lengthscale=0.5) + kl.White(1e-2)
 K = kl.to_operator(k, X, noise=1e-2, implicit=True)
-alpha = gx.solve(K, y, solver=gx.PreconditionedCGSolver(preconditioner_rank=100))
+alpha = gaussx_linalg.solve(
+    K, y, solver=gaussx_linalg.PreconditionedCGSolver(preconditioner_rank=100)
+)
 ```
 
 Kernels are equinox modules and `pairwise` is a scalar JAX function, so
@@ -192,7 +194,7 @@ value and gradient observations, which `derivative_inputs` builds.
 ```python
 Xa = kl.derivative_inputs(X)  # values, then every partial
 K = kl.to_operator(kl.DerivativeIndexed(kl.RBF()), Xa, noise=1e-4)
-alpha = gx.solve(K, jnp.concatenate([y, dy.T.ravel()]))
+alpha = gaussx_linalg.solve(K, jnp.concatenate([y, dy.T.ravel()]))
 ```
 
 ::: kernellib.Derivative

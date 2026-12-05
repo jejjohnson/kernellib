@@ -1,7 +1,8 @@
 """The bridge from kernel objects to gaussx-compatible linear operators.
 
 This is how kernellib inherits scale: after ``to_operator``, everything is
-lineax / gaussx (``gaussx.solve``, ``gaussx.logdet``, the solver strategies).
+lineax / gaussx (``gaussx_linalg.solve``, ``gaussx_linalg.logdet``, the solver
+strategies).
 """
 
 from __future__ import annotations
@@ -11,7 +12,7 @@ from collections.abc import Callable
 from typing import Literal
 
 import equinox as eqx
-import gaussx as gx
+import gaussx_linalg
 import jax
 import jax.numpy as jnp
 import lineax as lx
@@ -89,8 +90,9 @@ def to_operator(
     and/or low-rank keeps that structure: `White` becomes a
     `lineax.DiagonalLinearOperator`, and `Constant`, `Linear` and their
     `Sum` / `Scaled` / `ActiveDims` / `Warped` combinations with `White`
-    become one `gaussx.LowRankUpdate` on a diagonal base, which `gaussx.solve`
-    and `gaussx.logdet` handle by Woodbury in ``O(N R^2)``. Any part without
+    become one `gaussx_linalg.LowRankUpdate` on a diagonal base, which
+    `gaussx_linalg.solve` and `gaussx_linalg.logdet` handle by Woodbury in
+    ``O(N R^2)``. Any part without
     such structure (``RBF``, ``Product``, ...) makes the whole Gram dense.
     A pure low-rank Gram (no `White`, no ``noise``) is singular for
     ``R < N``; add noise before solving with it.
@@ -113,7 +115,7 @@ def to_operator(
             `lineax.MatrixLinearOperator`. Ignored when ``implicit=True``.
 
     Returns:
-        A square ``(N, N)`` operator for use with `gaussx.solve` and friends.
+        A square ``(N, N)`` operator for use with `gaussx_linalg.solve` and friends.
 
     Raises:
         TypeError: If ``implicit=True`` and the kernel is Gram-only, or if
@@ -123,12 +125,12 @@ def to_operator(
 
     Examples:
         >>> import einx
-        >>> import gaussx as gx
+        >>> import gaussx_linalg
         >>> import jax.numpy as jnp
         >>> import kernellib as kl
         >>> X = einx.id("n -> n 1", jnp.linspace(0.0, 1.0, 5))
         >>> K = kl.to_operator(kl.RBF(lengthscale=0.3), X, noise=0.1, implicit=True)
-        >>> gx.solve(K, jnp.ones(5)).shape
+        >>> gaussx_linalg.solve(K, jnp.ones(5)).shape
         (5,)
     """
     tags = _tags(kernel)
@@ -180,7 +182,7 @@ def _structured_operator(
     # d, and a zero weight (Linear's default bias) would make it infinite,
     # while folding sqrt(w) into both factors has an infinite gradient at 0.
     V = U * parts.weights.astype(dtype)
-    return gx.LowRankUpdate(
+    return gaussx_linalg.LowRankUpdate(
         base=base, U=U, d=jnp.ones(U.shape[1], dtype=dtype), V=V, tags=tags
     )
 

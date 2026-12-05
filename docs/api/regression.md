@@ -12,7 +12,8 @@ Targets may be ``(N,)`` or ``(N, C)``. Fitted estimators are PyTrees, so a
 validation loss differentiates straight through `fit`:
 
 ```python
-import gaussx as gx
+import gaussx_linalg
+import gaussx_sketch
 import jax
 import kernellib as kl
 
@@ -20,7 +21,7 @@ model = kl.KRR(kl.RBF(lengthscale=0.5), regularization=1e-3).fit(X, y)
 y_hat = model.predict(X_test)
 
 # matrix-free: O(N) memory, conjugate gradients
-model = kl.KRR(k, 1e-3, solver=gx.CGSolver(), implicit=True).fit(X, y)
+model = kl.KRR(k, 1e-3, solver=gaussx_linalg.CGSolver(), implicit=True).fit(X, y)
 
 # matrix-free and preconditioned: CG iterations stay O(1) as N grows
 model = kl.KRR(
@@ -144,7 +145,7 @@ is passed separately, so the ridge is never counted twice), applies
 $P^{-1}$ through the Woodbury identity in $O(Nr)$, and runs preconditioned
 CG on $K + \mu I$.
 
-- **`"nystrom"`**: randomized Nyström (`gaussx.randomized_nystrom`),
+- **`"nystrom"`**: randomized Nyström (`gaussx_linalg.randomized_nystrom`),
   $\hat K = U\hat\Lambda U^\top$ from $r$ matvecs of $K$ with a Gaussian
   test matrix (Frangella, Tropp & Udell, 2023). The inverse is applied as
   $$
@@ -156,7 +157,7 @@ CG on $K + \mu I$.
   d_{\mathrm{eff}}(\mu)$ (gaussx documents $r = 2\lceil 1.5\,
   d_{\mathrm{eff}}\rceil + 1$ for an expected $\kappa < 28$).
 - **`"rpcholesky"`**: a partial Cholesky $\hat K = FF^\top$ with randomly
-  pivoted columns (`gaussx.rp_cholesky`; Chen, Epperly, Tropp & Webber,
+  pivoted columns (`gaussx_sketch.rp_cholesky`; Chen, Epperly, Tropp & Webber,
   2023; used as a KRR preconditioner by Díaz et al., 2023), which is the
   column Nyström approximation on the pivots (see
   [landmark selection](spectral.md#landmark-selection)). It needs the

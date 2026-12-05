@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-import gaussx as gx
+import gaussx_linalg
 import jax
 import jax.numpy as jnp
 import pytest
@@ -90,7 +90,7 @@ def test_gp_conditioned_on_gradients_recovers_the_function(d):
     k = kl.DerivativeIndexed(kl.RBF(lengthscale=0.6, variance=1.0))
 
     def max_error(Xa, y):
-        alpha = gx.solve(kl.to_operator(k, Xa, noise=1e-8), y)
+        alpha = gaussx_linalg.solve(kl.to_operator(k, Xa, noise=1e-8), y)
         pred = k(kl.derivative_inputs(X_test, dims=()), Xa) @ alpha
         return jnp.max(jnp.abs(pred - jax.vmap(f)(X_test)))
 
@@ -153,7 +153,7 @@ def test_hyperparameter_gradients_are_finite():
         op = kl.to_operator(
             kl.DerivativeIndexed(kl.RBF(lengthscale=ell)), Xa, noise=1e-3
         )
-        return gx.logdet(op) + y @ gx.solve(op, y)
+        return gaussx_linalg.logdet(op) + y @ gaussx_linalg.solve(op, y)
 
     g = jax.jit(jax.grad(nll))(jnp.array(0.8))
     assert jnp.isfinite(g) and g != 0.0

@@ -16,7 +16,7 @@ $d$-dimensional Gaussian vector. Storage drops to $O(D)$ and evaluation to
 $O(D \log d)$ per input. Inputs whose dimension is not a power of two are
 zero-padded, which leaves pairwise distances unchanged.
 
-The kernel approximation is returned as a `gaussx.LowRankUpdate`, exactly like
+The kernel approximation is returned as a `gaussx_linalg.LowRankUpdate`, exactly like
 `rff_operator`, so solves and log-determinants go through Woodbury.
 
 This implements the proposal in gaussx#62, which moved here with the rest of
@@ -28,12 +28,14 @@ from __future__ import annotations
 import math
 
 import equinox as eqx
-import gaussx as gx
+import gaussx_linalg
 import jax
 import jax.numpy as jnp
 import jax.random as jr
 import lineax as lx
-from gaussx import hadamard_transform  # re-exported as kernellib.hadamard_transform
+from gaussx_sketch import (
+    hadamard_transform,
+)  # re-exported as kernellib.hadamard_transform
 from jaxtyping import Array, Float, Int
 
 from kernellib._einx import rearrange
@@ -233,11 +235,11 @@ def fastfood_features(
 
 def fastfood_operator(
     X: Float[Array, "N d"], params: FastFoodParams
-) -> gx.LowRankUpdate:
+) -> gaussx_linalg.LowRankUpdate:
     r"""FastFood approximation of the RBF Gram matrix, $K \approx \Phi\Phi^\top$.
 
     Same contract as `rff_operator`: a zero-base, symmetric PSD
-    `gaussx.LowRankUpdate` of rank ``2 * n_components`` that never forms the
+    `gaussx_linalg.LowRankUpdate` of rank ``2 * n_components`` that never forms the
     ``N x N`` matrix. Add noise by swapping in a diagonal base.
 
     Args:
@@ -260,7 +262,7 @@ def fastfood_operator(
     """
     Phi = fastfood_features(X, params)
     N = X.shape[0]
-    return gx.LowRankUpdate(
+    return gaussx_linalg.LowRankUpdate(
         base=lx.DiagonalLinearOperator(jnp.zeros(N, dtype=Phi.dtype)),
         U=Phi,
         d=jnp.ones(Phi.shape[1], dtype=Phi.dtype),

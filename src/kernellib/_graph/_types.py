@@ -13,7 +13,7 @@ so $L$ is positive semidefinite and the incidence matrix $B$ falls out of the
 edge list directly.
 
 The topology is host-side NumPy and static under ``jax.jit``, like gaussx's
-`gaussx.SparsityPattern`: the sparsity pattern of every operator is derived
+`gaussx_linalg.SparsityPattern`: the sparsity pattern of every operator is derived
 from it once, and only the weights are traced. A symbolic sparse Cholesky of
 the Laplacian is therefore reused across every reweighting, ``vmap`` and
 hyperparameter value.
@@ -29,7 +29,7 @@ from typing import Any, Literal
 
 import einx
 import equinox as eqx
-import gaussx as gx
+import gaussx_linalg
 import jax
 import jax.numpy as jnp
 import lineax as lx
@@ -160,11 +160,13 @@ class GraphTopology:
     # the instance ``__dict__`` directly, so it bypasses ``__setattr__``.
 
     @ft.cached_property
-    def _symmetric_plan(self) -> tuple[gx.SparsityPattern, np.ndarray, np.ndarray]:
+    def _symmetric_plan(
+        self,
+    ) -> tuple[gaussx_linalg.SparsityPattern, np.ndarray, np.ndarray]:
         """Lower-triangle ``(N, N)`` pattern and the positions of the edges
         ``(receiver, sender)`` and of the diagonal in it."""
         n = self.n_nodes
-        pattern = gx.SparsityPattern(
+        pattern = gaussx_linalg.SparsityPattern(
             self.receivers, self.senders, (n, n), symmetric=True
         )
         nodes = np.arange(n)
@@ -177,11 +179,11 @@ class GraphTopology:
     @ft.cached_property
     def _general_plan(
         self,
-    ) -> tuple[gx.SparsityPattern, np.ndarray, np.ndarray, np.ndarray]:
+    ) -> tuple[gaussx_linalg.SparsityPattern, np.ndarray, np.ndarray, np.ndarray]:
         """Full ``(N, N)`` pattern and the positions of ``(receiver, sender)``,
         ``(sender, receiver)`` and the diagonal in it."""
         n = self.n_nodes
-        pattern = gx.SparsityPattern(
+        pattern = gaussx_linalg.SparsityPattern(
             np.concatenate([self.receivers, self.senders]),
             np.concatenate([self.senders, self.receivers]),
             (n, n),
@@ -195,11 +197,13 @@ class GraphTopology:
         )
 
     @ft.cached_property
-    def _incidence_plan(self) -> tuple[gx.SparsityPattern, np.ndarray, np.ndarray]:
+    def _incidence_plan(
+        self,
+    ) -> tuple[gaussx_linalg.SparsityPattern, np.ndarray, np.ndarray]:
         """``(E, N)`` pattern and the positions of ``(e, sender)`` and
         ``(e, receiver)`` in it."""
         e = np.arange(self.n_edges)
-        pattern = gx.SparsityPattern(
+        pattern = gaussx_linalg.SparsityPattern(
             np.concatenate([e, e]),
             np.concatenate([self.senders, self.receivers]),
             (self.n_edges, self.n_nodes),
@@ -237,7 +241,7 @@ def _check_nonnegative(w: Array, operation: str, hint: str = "") -> Array:
 
 
 def _positions(
-    pattern: gx.SparsityPattern, rows: np.ndarray, cols: np.ndarray
+    pattern: gaussx_linalg.SparsityPattern, rows: np.ndarray, cols: np.ndarray
 ) -> np.ndarray:
     """Positions of the entries ``(rows, cols)`` in a canonical (row-major
     sorted) pattern; every entry must be present."""
@@ -341,8 +345,8 @@ class AbstractGraph(eqx.Module):
             .add(w)
         )
 
-    def adjacency_operator(self) -> gx.SparseOperator:
-        """The adjacency matrix $W$ as a symmetric `gaussx.SparseOperator`.
+    def adjacency_operator(self) -> gaussx_linalg.SparseOperator:
+        """The adjacency matrix $W$ as a symmetric `gaussx_linalg.SparseOperator`.
 
         Returns:
             ``(N, N)`` operator on the topology's (cached) pattern.
@@ -350,7 +354,7 @@ class AbstractGraph(eqx.Module):
         pattern, edge_pos, _ = self.topology._symmetric_plan
         w = self.weights
         values = jnp.zeros(pattern.nnz, w.dtype).at[edge_pos].set(w)
-        return gx.SparseOperator(values, pattern)
+        return gaussx_linalg.SparseOperator(values, pattern)
 
     def laplacian_operator(
         self, normalization: Normalization = "unnormalized"
@@ -365,7 +369,7 @@ class AbstractGraph(eqx.Module):
                 ``"random_walk"``.
 
         Returns:
-            A `gaussx.SparseOperator`, tagged symmetric and positive
+            A `gaussx_linalg.SparseOperator`, tagged symmetric and positive
             semidefinite except for ``"random_walk"``, which carries no tag.
 
         Raises:
@@ -389,7 +393,9 @@ class AbstractGraph(eqx.Module):
                 .at[edge_pos]
                 .set(-w)
             )
-            return gx.SparseOperator(values, pattern, tags=lx.positive_semidefinite_tag)
+            return gaussx_linalg.SparseOperator(
+                values, pattern, tags=lx.positive_semidefinite_tag
+            )
         safe = jnp.where(degree > 0, degree, 1.0)
         connected = (degree > 0).astype(w.dtype)
         if normalization == "symmetric":
@@ -403,7 +409,9 @@ class AbstractGraph(eqx.Module):
                 .at[edge_pos]
                 .set(off)
             )
-            return gx.SparseOperator(values, pattern, tags=lx.positive_semidefinite_tag)
+            return gaussx_linalg.SparseOperator(
+                values, pattern, tags=lx.positive_semidefinite_tag
+            )
         pattern, pos_rs, pos_sr, diag_pos = top._general_plan
         d_inv = connected / safe
         values = (
@@ -415,9 +423,9 @@ class AbstractGraph(eqx.Module):
             .at[pos_sr]
             .set(-w * d_inv[top.senders])
         )
-        return gx.SparseOperator(values, pattern)
+        return gaussx_linalg.SparseOperator(values, pattern)
 
-    def incidence_operator(self) -> gx.SparseOperator:
+    def incidence_operator(self) -> gaussx_linalg.SparseOperator:
         r"""The weighted incidence matrix $B$, with $B^\top B = L$.
 
         Row $e$ of an edge $(i, j)$, $i < j$, is $\sqrt{w_e}\,(e_i - e_j)^\top$.
@@ -426,7 +434,7 @@ class AbstractGraph(eqx.Module):
         weight is zero, through the square root.
 
         Returns:
-            ``(E, N)`` `gaussx.SparseOperator`.
+            ``(E, N)`` `gaussx_linalg.SparseOperator`.
 
         Raises:
             ValueError: If a weight is negative (a signed `mesh_graph`); under
@@ -437,7 +445,7 @@ class AbstractGraph(eqx.Module):
         values = (
             jnp.zeros(pattern.nnz, root.dtype).at[pos_s].set(root).at[pos_r].set(-root)
         )
-        return gx.SparseOperator(values, pattern)
+        return gaussx_linalg.SparseOperator(values, pattern)
 
     def dirichlet_energy(self, f: Float[Array, "N ..."]) -> Float[Array, ...]:
         r"""The Dirichlet energy $f^\top L f = \sum_e w_e (f_i - f_j)^2$.
@@ -548,7 +556,7 @@ class GridGraph(AbstractGraph):
     with $L_k$ the path Laplacian (free boundary) or the cycle Laplacian
     (periodic) and $a_k$ the axis weight. That is exact, border degrees
     included, and `laplacian_operator` returns it as a nested
-    `gaussx.KroneckerSum`; every other combination is a sparse operator.
+    `gaussx_linalg.KroneckerSum`; every other combination is a sparse operator.
 
     Args:
         shape: Lattice shape, e.g. ``(H, W)``.
@@ -651,7 +659,7 @@ class GridGraph(AbstractGraph):
         """The graph Laplacian.
 
         With ``connectivity="face"`` and ``"unnormalized"`` this is the nested
-        `gaussx.KroneckerSum` of the per-axis 1-D Laplacians (the factor
+        `gaussx_linalg.KroneckerSum` of the per-axis 1-D Laplacians (the factor
         itself for a 1-D lattice), with exact eigendecompositions, solves and
         log-determinants from the factors. Otherwise it is the sparse operator
         of `AbstractGraph.laplacian_operator`.
@@ -679,7 +687,7 @@ class GridGraph(AbstractGraph):
         ]
         op = factors[-1]
         for factor in reversed(factors[:-1]):
-            op = gx.KroneckerSum(factor, op)
+            op = gaussx_linalg.KroneckerSum(factor, op)
         return op
 
 

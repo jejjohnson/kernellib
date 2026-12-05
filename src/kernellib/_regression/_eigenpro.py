@@ -6,7 +6,7 @@ from collections.abc import Callable
 
 import einx
 import equinox as eqx
-import gaussx as gx
+import gaussx_linalg
 import jax
 import jax.numpy as jnp
 import jax.random as jr
@@ -107,7 +107,7 @@ def eigenpro_preconditioner(
         )
     K_mm = _subsample_matrix(kernel_op, subsample_indices)
     m = K_mm.shape[0]
-    K_mm_scaled = gx.symmetrize(K_mm) / m
+    K_mm_scaled = gaussx_linalg.symmetrize(K_mm) / m
 
     # Dense eigendecomposition of the (already materialised) m x m matrix.
     # A Lanczos run of only n_components + 1 steps converges the leading

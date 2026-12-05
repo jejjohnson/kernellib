@@ -51,7 +51,7 @@ Three ways to compute kernel PCA, by what they approximate:
 | Path | Kernel | Eigendecomposition | Cost | When |
 |---|---|---|---|---|
 | default (`eigen_solver="dense"`) | exact | exact `eigh` | $O(N^3)$ time, $O(N^2)$ memory | up to a few thousand points |
-| `eigen_solver="randomized"` | exact | `gaussx.randomized_eigh` on the matrix-free $HKH$ | $O(N^2(k+p)q)$ kernel work, $O(N(k+p))$ memory | tens of thousands of points, few components |
+| `eigen_solver="randomized"` | exact | `gaussx_sketch.randomized_eigh` on the matrix-free $HKH$ | $O(N^2(k+p)q)$ kernel work, $O(N(k+p))$ memory | tens of thousands of points, few components |
 | `approx=` a feature map | approximated by $\phi$ | exact, of $\phi(X)$ | $O(N R^2)$ | when even $N^2$ kernel evaluations are too many |
 
 The randomized error decays like $(\lambda_{k+1}/\lambda_k)^{2q}$: raise
@@ -150,7 +150,7 @@ SciPy and no $N \times N$ matrix.
 | `eigen_solver` | Graph | Runs | Memory | `jit` / gradients | dtype |
 |---|---|---|---|---|---|
 | `"dense"` | dense $N \times N$ | JAX `eigh` | $O(N^2)$ | yes / yes | any |
-| `"lanczos"` | sparse operator | JAX, `gaussx.eig` | $O(N \cdot$ Krylov dim$)$ | yes / no | any |
+| `"lanczos"` | sparse operator | JAX, `gaussx_linalg.eig` | $O(N \cdot$ Krylov dim$)$ | yes / no | any |
 | `"arpack"` | SciPy CSR | SciPy `eigsh`, CPU | $O(N k)$ | no / no | any |
 | `"lobpcg"` | BCOO | JAX, `lobpcg_standard` | $O(N k + \lvert E \rvert)$ | yes / no | float64 only |
 

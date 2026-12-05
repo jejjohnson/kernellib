@@ -1,7 +1,8 @@
 """Kernel linear operators, moved from gaussx.
 
 Every operator here is a `lineax.AbstractLinearOperator`, so it plugs into
-`gaussx.solve`, `gaussx.logdet` and every gaussx solver strategy unchanged:
+`gaussx_linalg.solve`, `gaussx_linalg.logdet` and every gaussx solver strategy
+unchanged:
 those dispatch on lineax's structural predicates, which are registered below.
 """
 

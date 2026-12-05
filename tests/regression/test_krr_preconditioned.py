@@ -6,7 +6,7 @@ import dataclasses
 import warnings
 
 import equinox as eqx
-import gaussx as gx
+import gaussx_linalg
 import jax
 import jax.numpy as jnp
 import lineax as lx
@@ -29,20 +29,24 @@ class TestSolverResolution:
         model = kl.KRR(kl.RBF(lengthscale=0.3), regularization=1e-4)
         assert model.solver is None and model.preconditioner == "none"
         dense = kl.KRR(
-            kl.RBF(lengthscale=0.3), regularization=1e-4, solver=gx.DenseSolver()
+            kl.RBF(lengthscale=0.3),
+            regularization=1e-4,
+            solver=gaussx_linalg.DenseSolver(),
         )
         assert np.array_equal(model.fit(X, y).alpha, dense.fit(X, y).alpha)
-        assert isinstance(model._solver(X, None), gx.DenseSolver)
+        assert isinstance(model._solver(X, None), gaussx_linalg.DenseSolver)
 
     def test_explicit_solver_is_used_as_given(self):
         X, _ = _data(60)
-        cg = gx.CGSolver(rtol=1e-10, atol=1e-10, max_steps=500)
+        cg = gaussx_linalg.CGSolver(rtol=1e-10, atol=1e-10, max_steps=500)
         model = kl.KRR(kl.RBF(lengthscale=0.3), regularization=1e-3, solver=cg)
         assert model._solver(X, None) is cg
 
     def test_solver_and_preconditioner_together_raise(self):
         with pytest.raises(ValueError, match="not both"):
-            kl.KRR(kl.RBF(), solver=gx.DenseSolver(), preconditioner="nystrom")
+            kl.KRR(
+                kl.RBF(), solver=gaussx_linalg.DenseSolver(), preconditioner="nystrom"
+            )
 
     def test_invalid_options(self):
         with pytest.raises(ValueError, match="preconditioner must be"):
@@ -60,11 +64,11 @@ class TestSolverResolution:
         X, _ = _data(50)
         model = kl.KRR(kl.RBF(), preconditioner=kind, preconditioner_rank=10)
         solver = model._solver(X, jax.random.key(0))
-        assert isinstance(solver, gx.PreconditionedCGSolver)
+        assert isinstance(solver, gaussx_linalg.PreconditionedCGSolver)
         expected = (
-            gx.NystromPreconditioner
+            gaussx_linalg.NystromPreconditioner
             if kind == "nystrom"
-            else gx.PartialCholeskyPreconditioner
+            else gaussx_linalg.PartialCholeskyPreconditioner
         )
         assert isinstance(solver.preconditioner, expected)
 
@@ -176,7 +180,7 @@ def test_nystrom_cuts_cg_iterations_below_ten_percent():
     A = lx.MatrixLinearOperator(
         K_dense + shift * jnp.eye(n), lx.positive_semidefinite_tag
     )
-    P = gx.NystromPreconditioner.from_operator(
+    P = gaussx_linalg.NystromPreconditioner.from_operator(
         K, 200, shift=shift, key=jax.random.key(0)
     )
     plain = _cg_steps(A, y)
@@ -202,7 +206,9 @@ class TestIterationStatistics:
         X, y = _data(60)
         Y = jnp.stack([y, 2.0 * y, -y], axis=1)
         model = kl.KRR(
-            kl.RBF(lengthscale=0.3), regularization=1e-3, solver=gx.CGSolver()
+            kl.RBF(lengthscale=0.3),
+            regularization=1e-3,
+            solver=gaussx_linalg.CGSolver(),
         ).fit(X, Y)
         assert model.n_iter.shape == (3,) and model.converged.shape == (3,)
         assert bool(jnp.all(model.converged))
@@ -217,7 +223,7 @@ class TestIterationStatistics:
         X, y = _data(100)
         kwargs = {
             "regularization": 1e-12,
-            "solver": gx.CGSolver(rtol=1e-8, atol=1e-8, max_steps=20),
+            "solver": gaussx_linalg.CGSolver(rtol=1e-8, atol=1e-8, max_steps=20),
         }
         with pytest.raises(Exception, match=r"max_steps|maximum number of"):
             kl.KRR(kl.RBF(lengthscale=0.3), **kwargs).fit(X, y)
@@ -252,7 +258,7 @@ class TestIterationStatistics:
             kl.RBF(lengthscale=0.3),
             regularization=1e-3,
             penalty_weight=0.5,
-            solver=gx.CGSolver(),
+            solver=gaussx_linalg.CGSolver(),
         ).fit(X, y, penalty=penalty)
         assert int(model.n_iter) > 0 and bool(model.converged)
 
@@ -280,7 +286,7 @@ class TestIterationStatistics:
             X, y, mask=mask
         )
         # An explicit solver with tolerances keeps them, as on the CG paths.
-        solver = gx.CGSolver(rtol=1e-7, atol=1e-8, max_steps=40)
+        solver = gaussx_linalg.CGSolver(rtol=1e-7, atol=1e-8, max_steps=40)
         kl.KRR(kl.RBF(lengthscale=0.3), solver=solver, max_steps=1, **kwargs).fit(
             X, y, mask=mask
         )
@@ -387,7 +393,7 @@ class TestLowPrecision:
 
         monkeypatch.setattr(lx, "linear_solve", bad_solve)
         X, y = _data(40)
-        solver = gx.CGSolver(rtol=1e-8, atol=1e-8, max_steps=500)
+        solver = gaussx_linalg.CGSolver(rtol=1e-8, atol=1e-8, max_steps=500)
         model = kl.KRR(kl.RBF(lengthscale=0.3), regularization=1e-3, solver=solver)
         with pytest.raises(eqx.EquinoxRuntimeError, match="residual"):
             model.fit(X, y)
@@ -397,7 +403,7 @@ class TestLowPrecision:
 
     def test_residual_check_passes_a_sound_solve(self):
         X, y = _data(40)
-        solver = gx.CGSolver(rtol=1e-8, atol=1e-8, max_steps=500)
+        solver = gaussx_linalg.CGSolver(rtol=1e-8, atol=1e-8, max_steps=500)
         with warnings.catch_warnings():
             warnings.simplefilter("error")
             fitted = kl.KRR(
@@ -415,7 +421,9 @@ class TestGaussxDefaultTolerances:
         X, y = _data(60)
         dense = kl.KRR(kl.RBF(lengthscale=0.3), regularization=1e-3).fit(X, y)
         cg = kl.KRR(
-            kl.RBF(lengthscale=0.3), regularization=1e-3, solver=gx.CGSolver()
+            kl.RBF(lengthscale=0.3),
+            regularization=1e-3,
+            solver=gaussx_linalg.CGSolver(),
         ).fit(X, y)
         assert bool(cg.converged)
         # The float64 defaults are rtol = atol = 1e-5, so the two agree to
@@ -427,7 +435,9 @@ class TestGaussxDefaultTolerances:
         # iterate, so gaussx solves the rescaled system b / max|b| instead.
         X, y = _float32_data(60)
         model = kl.KRR(
-            kl.RBF(lengthscale=0.2), regularization=1e-2, solver=gx.CGSolver()
+            kl.RBF(lengthscale=0.2),
+            regularization=1e-2,
+            solver=gaussx_linalg.CGSolver(),
         ).fit(X, 1e-4 * y)
         assert model.alpha.dtype == jnp.float32
         assert bool(model.converged)
@@ -448,7 +458,7 @@ class TestGaussxDefaultTolerances:
             kl.RBF(lengthscale=0.3),
             regularization=1e-3,
             implicit=True,
-            solver=gx.CGSolver(),
+            solver=gaussx_linalg.CGSolver(),
             tol=1e-7,
         ).fit(X, y, mask=mask)
         assert seen == {"rtol": 1e-7, "atol": 1e-7}

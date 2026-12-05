@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import equinox as eqx
-import gaussx as gx
+import gaussx_linalg
 import jax
 import jax.numpy as jnp
 import pytest
@@ -38,7 +38,7 @@ def test_implicit_cg_matches_dense():
     implicit = kl.KRR(
         k,
         regularization=1e-2,
-        solver=gx.CGSolver(rtol=1e-10, atol=1e-10, max_steps=500),
+        solver=gaussx_linalg.CGSolver(rtol=1e-10, atol=1e-10, max_steps=500),
         implicit=True,
     ).fit(X, y)
     assert jnp.allclose(implicit.alpha, dense.alpha, atol=1e-6)

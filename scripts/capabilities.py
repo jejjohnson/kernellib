@@ -46,7 +46,8 @@ PACKAGES: dict[str, list[str]] = {
 }
 
 UPSTREAM: dict[str, list[str]] = {
-    "gaussx": ["gaussx"],
+    # The two gaussx packages kernellib depends on; gaussx-infer is not one.
+    "gaussx": ["gaussx_sketch", "gaussx_linalg"],
     "functax": [
         "functax.basis.features",
         "functax.basis.fourier",
@@ -60,6 +61,8 @@ UPSTREAM: dict[str, list[str]] = {
         "functax.interp",
     ],
 }
+#: the distribution whose version stands for an upstream family
+DISTRIBUTION = {"gaussx": "gaussx-linalg"}
 UPSTREAM_BLURB = {
     "gaussx": (
         "Structured operators, solvers, preconditioners and Gaussian algebra."
@@ -282,7 +285,9 @@ def _upstream_part() -> list[str]:
 
 
 def _versions() -> str:
-    return ", ".join(f"{p} {importlib.metadata.version(p)}" for p in UPSTREAM)
+    return ", ".join(
+        f"{p} {importlib.metadata.version(DISTRIBUTION.get(p, p))}" for p in UPSTREAM
+    )
 
 
 def render() -> str:

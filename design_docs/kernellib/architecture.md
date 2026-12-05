@@ -87,7 +87,7 @@ pyrox-nn imports `spectral_density`, `fourier_basis`, `_kernel_context` and
 `KernelOperator` or `ImplicitKernelOperator` in source (one docstring mention).
 Its kernels return Gram matrices; gaussx's operators want pointwise scalars.
 There is no object today that is both "an RBF kernel with a lengthscale" and
-"something `gaussx.solve` can be handed".
+"something `gaussx_linalg.solve` can be handed".
 
 **Three HSIC implementations, no shared kernel.** `kernellib.dependence.hsic`,
 `pysim.kernel.hsic` (HSIC / KA / CKA, randomized Nyström and RFF variants,
@@ -158,8 +158,8 @@ kernel-agnostic feature-map arithmetic.**
 | Bandwidth heuristics (median / mean / Silverman / Scott, subsampled, k-th neighbour) | **kernellib** | Ported from pysim |
 | `KRR`, `Falkon`, `EigenPro` estimators (fit / predict, landmark selection, training loops) | **kernellib** | |
 | HSIC / CKA / kernel alignment / MMD over *kernels and data*, randomized variants, permutation tests, input gradients | **kernellib** | Ported from pysim; every path ends in the matrix-level functions above |
-| Kernel PCA, kernel embeddings, graph kernels from adjacency | **kernellib** | Over `gaussx.eig`, `root_decomposition`, `LowRankUpdate`; randomized KPCA over `gaussx.randomized_eigh` |
-| Graphs: neighbour search, `Graph` / `GridGraph`, builders and edge weights, proximity graphs, Laplacian and incidence operators, `laplacian_eigpairs`, graph spectra and graph kernels (incl. graph Matérn) | **kernellib** (`_graph/`) | Operators are `gaussx.SparseOperator` / `gaussx.KroneckerSum`; geonnax keeps graph *bases*, city2graph / libpysal / NetworkX stay docs-only data sources fed through `graph_from_edges` |
+| Kernel PCA, kernel embeddings, graph kernels from adjacency | **kernellib** | Over `gaussx_linalg.eig`, `root_decomposition`, `LowRankUpdate`; randomized KPCA over `gaussx_sketch.randomized_eigh` |
+| Graphs: neighbour search, `Graph` / `GridGraph`, builders and edge weights, proximity graphs, Laplacian and incidence operators, `laplacian_eigpairs`, graph spectra and graph kernels (incl. graph Matérn) | **kernellib** (`_graph/`) | Operators are `gaussx_linalg.SparseOperator` / `gaussx_linalg.KroneckerSum`; geonnax keeps graph *bases*, city2graph / libpysal / NetworkX stay docs-only data sources fed through `graph_from_edges` |
 | GMRF structure: Besag / BYM2-scaled `structure_matrix`, `graph_null_space` constraints, cotangent `mesh_graph` | **kernellib** (`_graph/_structure.py`) | The graph side only; the GMRF precisions, SPDE builders and constrained samplers are gaussx's (and pyrox-lgm's), which take the graph's operators |
 | Landmark selection (`select_landmarks`), preconditioned `KRR` | **kernellib** | Built on gaussx's randomized primitives (below) |
 | Kernel derivatives (∂k/∂x, Gram blocks of derivatives, derivative of a KRR predictor) | **kernellib** | Autodiff of `pairwise` |
@@ -231,7 +231,7 @@ Rules:
   them is the optimiser's or pyrox-gp's job.
 - **Stationary kernels override `__call__`** with the closed-form Gram path.
   A double `vmap` of RBF is both slower and less stable than
-  `gaussx.stable_squared_distances`; the pointwise form exists for autodiff
+  `gaussx_linalg.stable_squared_distances`; the pointwise form exists for autodiff
   and implicit operators, not as the default Gram path.
 - **`pairwise` is the differentiation point.** Kernel derivatives, HSIC
   input-gradients and the custom-JVP implicit operators all go through it.
@@ -319,8 +319,8 @@ so after the bridge everything else is gaussx:
 
 ```python
 K = kl.to_operator(kernel, X, noise=1e-2, implicit=True)
-alpha = gaussx.solve(
-    K, y, solver=gaussx.PreconditionedCGSolver(preconditioner_rank=100)
+alpha = gaussx_linalg.solve(
+    K, y, solver=gaussx_linalg.PreconditionedCGSolver(preconditioner_rank=100)
 )
 ```
 
@@ -365,7 +365,7 @@ src/kernellib/
 │   ├── _base.py           # AbstractFeatureMap: fit(kernel, X) -> fitted map; __call__(X) -> Φ; operator(X) -> LowRankUpdate
 │   ├── _rff.py            # draw_rff_cosine_basis, evaluate_rff_cosine_paths (moved from pyrox-gp)
 │   ├── _feature_maps.py   # RandomFourierFeatures, OrthogonalRandomFeatures (over geonnax.randfeat), FastFoodFeatures, NystromFeatures
-│   ├── _landmarks.py      # select_landmarks: uniform, ridge leverage, RPCholesky (gaussx.rp_cholesky), greedy (K8)
+│   ├── _landmarks.py      # select_landmarks: uniform, ridge leverage, RPCholesky (gaussx_sketch.rp_cholesky), greedy (K8)
 │   └── _laplace.py        # HSGP-style Laplace-eigenfunction approximation over geonnax.basis.fourier_basis / fourier_eigenvalues
 ├── _heuristics.py         # estimate_lengthscale(X, method=median|mean|silverman|scott|gaussian, subsample, kth), sigma<->gamma, grids (pysim port)
 ├── _regression/
@@ -395,7 +395,7 @@ src/kernellib/
 │   ├── _kernels.py        # diffusion, regularized Laplacian, random walk, cosine, commute time, graph Matérn (K4)
 │   └── _structure.py      # structure_matrix (Besag / BYM2-scaled), graph_null_space (K6)
 ├── _decomposition/
-│   ├── _kpca.py           # KernelPCA: dense eigh, eigen_solver="randomized" (gaussx.randomized_eigh, K10), approx= feature maps;
+│   ├── _kpca.py           # KernelPCA: dense eigh, eigen_solver="randomized" (gaussx_sketch.randomized_eigh, K10), approx= feature maps;
 │   │                      # supervised / fair target_weight, pre-images (K14)
 │   ├── _eigenmaps.py      # LaplacianEigenmaps, SchrodingerEigenmaps, the potentials, combine_potentials, spatial_spectral_graph (K5)
 │   ├── _projections.py    # LocalityPreservingProjections, SchrodingerEigenmapProjections (K5)
@@ -448,7 +448,7 @@ and it is gone.
 The move is clean. Nothing inside gaussx depends on its kernel pieces: no
 module outside `_kernels/` and the three kernel-operator files imports them,
 and the solver strategies dispatch on lineax tags rather than on operator
-type, so a kernel operator defined in kernellib plugs into `gaussx.solve`
+type, so a kernel operator defined in kernellib plugs into `gaussx_linalg.solve`
 exactly as one defined in gaussx does. pyrox-gp uses none of these symbols
 in source. The one internal consumer is `stable_squared_distances`, used by
 `euclidean_distance` in the ensemble-localization code.
@@ -576,7 +576,8 @@ in.
 ### Kernels and the bridge
 
 ```python
-import gaussx as gx
+import gaussx_linalg
+import gaussx_sketch
 import jax
 import jax.numpy as jnp
 import kernellib as kl
@@ -593,7 +594,9 @@ K_nm = kl.ImplicitCrossKernelOperator(kernel_fn, X, Z, batch_size=1024)
 
 # the bridge builds those from a kernel object
 K_op = kl.to_operator(k, X, noise=0.1, implicit=True)
-alpha = gx.solve(K_op, y, solver=gx.PreconditionedCGSolver(preconditioner_rank=100))
+alpha = gaussx_linalg.solve(
+    K_op, y, solver=gaussx_linalg.PreconditionedCGSolver(preconditioner_rank=100)
+)
 ```
 
 ### Dependence
@@ -625,7 +628,7 @@ h = kl.hsic(kx, ky, X, Y, approx=kl.NystromFeatures(n_components=300, key=key))
 h = kl.hsic(kx, ky, X, Y, approx=kl.RandomFourierFeatures(n_features=1024, key=key))
 h = kl.hsic(kx, ky, X, Y, approx=kl.FastFoodFeatures(n_features=1024, key=key))
 # internally: functional.hsic(approx.fit(kx, X).operator(X), approx.fit(ky, Y).operator(Y))
-# both operands are LowRankUpdate; gaussx.trace_product uses ||U^T V||_F^2
+# both operands are LowRankUpdate; gaussx_linalg.trace_product uses ||U^T V||_F^2
 ```
 
 ### Approximation
@@ -666,7 +669,7 @@ phi = rff(X)
 K_low = ff.operator(X)
 
 # any of them plugs into gaussx directly
-alpha = gx.solve(K_low + 1e-2 * gx.identity(N), y)  # Woodbury, O(N m^2)
+alpha = gaussx_linalg.solve(K_low + 1e-2 * gx.identity(N), y)  # Woodbury, O(N m^2)
 ```
 
 ### Regression
@@ -682,7 +685,7 @@ alpha = kl.falkon_solve(K_nm_op, y, P, regularization=lam, max_iter=20)
 y_hat = kl.falkon_predict(kernel_fn, Z, alpha, X_test)
 
 # estimator level
-model = kl.KRR(k, regularization=1e-2, solver=gx.AutoSolver()).fit(X, y)
+model = kl.KRR(k, regularization=1e-2, solver=gaussx_linalg.AutoSolver()).fit(X, y)
 model = kl.Falkon(k, n_inducing=2000, regularization=1e-3, max_iter=20).fit(
     X, y, key=key
 )
@@ -705,7 +708,7 @@ dk = jax.grad(k.pairwise)(x, y)  # ∂k(x, y)/∂x: one-off kernel derivatives s
 kd = kl.DerivativeIndexed(k)  # value / partial covariances as a kernel
 H = kl.hessian(model.predict, X)  # (N, D, D); also jacobian, laplacian
 div, vort = kl.divergence(F, X), kl.curl(F, X)  # F: (N, D) -> (N, D)
-emb = kl.kernel_pca(k, X, n_components=10, solver=gx.DenseSolver())
+emb = kl.kernel_pca(k, X, n_components=10, solver=gaussx_linalg.DenseSolver())
 Kg = kl.diffusion_kernel(adjacency, beta=0.5)
 ```
 
@@ -758,7 +761,7 @@ nowhere.
 - `_kernels/`: the three abstract classes, the concrete kernels, composition.
 - `_operators/_bridge.py`: `to_operator`, `to_cross_operator`.
 - Tests: see the testing section. Includes one integration test that solves
-  a kernel system through `gaussx.CGSolver` via the implicit bridge and
+  a kernel system through `gaussx_linalg.CGSolver` via the implicit bridge and
   matches the dense solve.
 - Release `kernellib 0.1.0`.
 
@@ -935,7 +938,7 @@ equals the dense value.
 | 2026-09-25 | `stable_squared_distances` stays in gaussx (option 1); kernellib wraps it |
 | 2026-09-25 | Matrix-level functions live in `kernellib.functional`; the same names at the top level take kernels and data |
 | 2026-09-25 | Phase order: kernellib 0.1.0 (with the moved code) → pyrox-gp consumes → gaussx 0.2.0 removal → spectral → algorithms |
-| 2026-09-25 | `functional/` distances stay on the expansion ported from pyrox-gp rather than routing through `gaussx.stable_squared_distances`. That function casts to `float32` by default, and called with the input dtype it performs the same expansion, so routing would either change pyrox-gp's kernel values (breaking goal 5) or add nothing. Revisit if a mixed-precision Gram path is wanted; it would be opt-in |
+| 2026-09-25 | `functional/` distances stay on the expansion ported from pyrox-gp rather than routing through `gaussx_linalg.stable_squared_distances`. That function casts to `float32` by default, and called with the input dtype it performs the same expansion, so routing would either change pyrox-gp's kernel values (breaking goal 5) or add nothing. Revisit if a mixed-precision Gram path is wanted; it would be opt-in |
 | 2026-09-25 | Phase 1 kernel contract as built: `spectral_density` / `sample_frequencies` are not yet on `AbstractStationaryKernel`; they arrive with the spectral phase so no kernel is forced to stub them now |
 | 2026-09-25 | `AbstractKernel` carries a non-abstract `pairwise` (raises `TypeError`) and an `is_pointwise` property (False). Composites are pointwise exactly when all children are, which is what `to_operator(implicit=True)` checks. `__call__` stays the only abstract method, so the `pyrox_gp.Kernel` alias is unaffected |
 | 2026-09-25 | `Periodic` and `Cosine` subclass `AbstractPointwiseKernel`, not `AbstractStationaryKernel`: the lengthscale acts after the sine, not on the distance. Both are PSD for 1-D inputs only, as documented |
@@ -949,7 +952,7 @@ equals the dense value.
 | 2026-09-25 | Orthogonal random features take their directions from `geonnax.randfeat.orthogonal_blocks` but their lengths from the kernel's own radial law (norms of `sample_unit_frequencies`), so ORF works for Matern and RationalQuadratic, not just RBF. `FastFoodFeatures` does the same for FastFood's row lengths `S` (risk 11): norms of unit samples in `d_padded` dimensions, which reduces to `fastfood_params`' χ law for RBF and is exact for the elliptical Matern / RQ laws because their marginals on the unpadded coordinates are the `D`-dimensional laws. A test pins that keeping the RBF `S` for Matern-½ is biased |
 | 2026-09-25 | `LaplaceEigenfunctionFeatures` takes half-widths `L` (scalar or per axis, the geonnax and pyrox-nn convention) rather than the sketched `bounds=(-L, L)`; with `L=None` they are `boundary_factor * max|X_d|` (default 1.5), with the Riutort-Mayol rule for choosing the factor in the docstring. The spectral density is evaluated at the per-axis frequency vectors, not at `sqrt` of the summed eigenvalue, which is what makes ARD exact; for an isotropic kernel the two agree (tested). `fit` evaluates the density once so a kernel without one fails there, not at the first call |
 | 2026-09-26 | Heuristics as built: `estimate_lengthscale(X, method, *, percent, subsample, key, scale, ard)` with pysim's median / mean / Silverman / Scott rules and three fixes: Silverman and Scott are multiplied by the data's standard deviation (pysim returned the bare `n`-dependent factor), the `percent` neighbour index is counted from the subsample actually used, and self-distances are excluded. `ard=True` returns one lengthscale per dimension. The conversions are named for lengthscales (`lengthscale_to_gamma`, `gamma_to_lengthscale`) and the grid is `lengthscale_grid`; pysim's `get_gamma_grid`, which returned lengthscales, is not carried over |
-| 2026-09-26 | Estimator contract as built: `AbstractEstimator` with `fit(X, y, *, key=None)` returning a fitted copy (`dataclasses.replace`), `predict`, `is_fitted` and a differentiable `loss` (MSE). Weights are always `alpha`; targets `(N,)` or `(N, C)`. `KRR(kernel, regularization, solver=gx.DenseSolver(), implicit=False)` solves `(K + λ n I) α = y`: the ridge is scaled by `n`, the Falkon convention, so the two agree when Falkon uses every point as a centre and `λ` does not need retuning as `N` grows. Any gaussx solver strategy works; `implicit=True` builds the `ImplicitKernelOperator` (concrete `λ` only, as with `to_operator`) |
+| 2026-09-26 | Estimator contract as built: `AbstractEstimator` with `fit(X, y, *, key=None)` returning a fitted copy (`dataclasses.replace`), `predict`, `is_fitted` and a differentiable `loss` (MSE). Weights are always `alpha`; targets `(N,)` or `(N, C)`. `KRR(kernel, regularization, solver=gaussx_linalg.DenseSolver(), implicit=False)` solves `(K + λ n I) α = y`: the ridge is scaled by `n`, the Falkon convention, so the two agree when Falkon uses every point as a centre and `λ` does not need retuning as `N` grows. Any gaussx solver strategy works; `implicit=True` builds the `ImplicitKernelOperator` (concrete `λ` only, as with `to_operator`) |
 | 2026-09-26 | Dependence as built: `hsic`, `cka`, `kernel_alignment` take `(kernel_x, kernel_y, X, Y)`; MMD is `mmd_squared(kernel, X, Y)` at the top level, matching the `functional` name (the sketch said `mmd`), with biased, unbiased and linear-time estimators. The randomised path computes the statistics from the feature matrices (`‖Φ̄xᵀΦ̄y‖²/n²` and the low-rank form of the unbiased estimator) rather than handing `LowRankUpdate` operands to `functional.hsic`, whose `center_kernel` materialises `N x N`. The `approx` map is a template fitted per kernel with split keys (once on the pooled sample for MMD). `permutation_test(statistic, X, Y, *, key, n_permutations, kind)` takes a `(X, Y) -> scalar` callable and a `kind` (`"independence"` shuffles `Y`, `"two_sample"` shuffles the pooled sample) instead of the sketch's `permutation_test(kl.hsic, kx, ky, X, Y)`, because the two nulls need different permutations. `hsic_input_gradient` is not a separate function: `jax.grad` of `hsic` with respect to the inputs is tested instead |
 | 2026-09-26 | `Falkon(kernel, n_inducing, regularization, max_iter, tol, implicit=True, batch_size, jitter)` picks centres uniformly (key required when `M < N`), builds `falkon_preconditioner` on `kernel(Z, Z)` and runs `falkon_solve` against the streamed cross kernel; with every point a centre it equals `KRR` (tested). `EigenPro(kernel, epochs, batch_size, subsample_size, n_components, decay)` runs `lax.scan` SGD with `α_B -= (η/b) g` and `α_S += (η/(b m)) V D Vᵀ K_SB g`, the RKHS-normalised form of the EigenPro update; the spectral exponent is `decay` so that `alpha` is always the weights. Building it exposed three defects in the moved EigenPro primitives, fixed in a separate commit: the `n_components + 1`-step Lanczos misestimated the tail eigenvalue (now dense `eigh` of the already-dense `K_mm`), `β` subtracted `e_i(x)² / (m λ_i)` instead of `(1 - r_i) e_i(x)²`, and the step size used the unpreconditioned top eigenvalue |
 | 2026-09-26 | scikit-learn compatibility through an opt-in adapter package, `kernellib.sklearn`, behind the `kernellib[sklearn]` extra. The core estimators stay immutable equinox modules (`fit` returns a fitted copy, so `jax.grad` goes through it); the adapters are mutable scikit-learn estimators that hold the fitted kernellib object (`model_`, `feature_map_`). `import kernellib` still loads no scikit-learn. Kernel fields are nested parameters (`kernel__lengthscale`, `kernel__kernels__0__variance`), set by rebuilding the kernel, so model selection searches over them; `kernel=None` means an RBF at the median-heuristic lengthscale. Regressors (`KernelRidge`, `FalkonRegressor`, `EigenProRegressor`) and transformers (all five feature maps) pass `check_estimator`; `HSIC` (with `normalize=True` for CKA) and `MMD` reimplement pysim's estimator-style classes with permutation p-values but are not predictors, so they follow the conventions without the checks |

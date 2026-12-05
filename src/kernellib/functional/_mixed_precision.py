@@ -1,13 +1,13 @@
 """Mixed-precision RBF Gram matrix, moved from ``gaussx._linalg._mixed_precision``.
 
-The distance step stays in gaussx: `gaussx.stable_squared_distances` is a
+The distance step stays in gaussx: `gaussx_linalg.stable_squared_distances` is a
 kernel-agnostic distance primitive that gaussx's ensemble localization also
 uses, so only the kernel moved.
 """
 
 from __future__ import annotations
 
-import gaussx as gx
+import gaussx_linalg
 import jax.numpy as jnp
 from jaxtyping import Array, Float
 
@@ -29,7 +29,7 @@ def stable_rbf_kernel(
     r"""RBF (squared exponential) kernel with mixed-precision stability.
 
     Computes ``variance * exp(-0.5 * ||x - z||^2 / lengthscale^2)``
-    using `gaussx.stable_squared_distances` for the distance computation.
+    using `gaussx_linalg.stable_squared_distances` for the distance computation.
 
     Args:
         X: First set of points, shape ``(N, D)``.
@@ -50,7 +50,7 @@ def stable_rbf_kernel(
         >>> K.shape
         (3, 3)
     """
-    dist_sq = gx.stable_squared_distances(
+    dist_sq = gaussx_linalg.stable_squared_distances(
         X, Z, compute_dtype=compute_dtype, accumulate_dtype=accumulate_dtype
     )
     return variance * jnp.exp(-0.5 * dist_sq / lengthscale**2)

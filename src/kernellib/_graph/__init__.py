@@ -11,7 +11,7 @@ plug into anything in kernellib that takes a Gram matrix (``functional.hsic``,
 
 `Graph` and `GridGraph` store a graph sparsely: a static edge list with traced
 weights, whose Laplacian, adjacency and incidence matrices are sparse gaussx
-operators (a `gaussx.KroneckerSum` for a lattice). The adjacency-matrix
+operators (a `gaussx_linalg.KroneckerSum` for a lattice). The adjacency-matrix
 functions and the graph kernels are dense and differentiable; their ``N x N``
 matrices limit them to graphs of a few thousand nodes. The eigenmaps'
 ``eigen_solver="arpack"`` path works on the sparse graph instead.

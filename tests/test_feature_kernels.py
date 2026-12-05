@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import equinox as eqx
-import gaussx as gx
+import gaussx_linalg
 import jax
 import jax.numpy as jnp
 import pytest
@@ -49,7 +49,7 @@ def test_a_fitted_feature_map_is_its_approximation_as_a_kernel(make):
 def test_feature_kernel_stays_low_rank_in_to_operator():
     k = kl.FeatureKernel(lambda x: jnp.concatenate([x, x**2])) + kl.White(0.1)
     op = kl.to_operator(k, X)
-    assert isinstance(op, gx.LowRankUpdate)
+    assert isinstance(op, gaussx_linalg.LowRankUpdate)
     assert op.U.shape == (25, 6)
     assert jnp.allclose(op.as_matrix(), k(X, X), atol=1e-12)
 
@@ -75,7 +75,7 @@ def test_constant_amplitude_is_scaling():
 def test_modulated_keeps_structure():
     k = kl.Modulated(kl.Linear() + kl.White(0.2), amplitude=lambda x: jnp.exp(x[0]))
     op = kl.to_operator(k, X)
-    assert isinstance(op, gx.LowRankUpdate)
+    assert isinstance(op, gaussx_linalg.LowRankUpdate)
     assert jnp.allclose(op.as_matrix(), k(X, X), atol=1e-10)
 
 
@@ -89,7 +89,7 @@ def test_gradients_reach_neural_features_and_amplitudes():
     @eqx.filter_grad
     def grad(k):
         op = kl.to_operator(k, X, noise=0.1)
-        return gx.logdet(op)
+        return gaussx_linalg.logdet(op)
 
     g = grad(kernel)
     leaves = jax.tree.leaves(eqx.filter(g, eqx.is_inexact_array))
@@ -144,16 +144,18 @@ def test_residual_diag_never_forms_the_gram():
 def test_nystrom_kernel_plus_noise_is_low_rank_with_dense_logdet():
     k = kl.nystrom_kernel(kl.RBF(lengthscale=0.8), Z) + kl.White(0.1)
     op = kl.to_operator(k, X)
-    assert isinstance(op, gx.LowRankUpdate)
+    assert isinstance(op, gaussx_linalg.LowRankUpdate)
     dense = k(X, X)
-    assert jnp.allclose(gx.logdet(op), jnp.linalg.slogdet(dense)[1], rtol=1e-8)
+    assert jnp.allclose(
+        gaussx_linalg.logdet(op), jnp.linalg.slogdet(dense)[1], rtol=1e-8
+    )
 
 
 @pytest.mark.slow
 def test_nystrom_kernel_hyperparameters_are_differentiable():
     def loss(ell):
         k = kl.nystrom_kernel(kl.RBF(lengthscale=ell), Z) + kl.White(0.1)
-        return gx.logdet(kl.to_operator(k, X))
+        return gaussx_linalg.logdet(kl.to_operator(k, X))
 
     g = jax.grad(loss)(jnp.array(0.8))
     assert jnp.isfinite(g) and g != 0.0

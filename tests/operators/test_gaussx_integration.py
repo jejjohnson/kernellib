@@ -12,7 +12,7 @@ system would do), so the tolerances are deterministic.
 
 from __future__ import annotations
 
-import gaussx as gx
+import gaussx_linalg
 import jax.numpy as jnp
 import jax.random as jr
 import lineax as lx
@@ -65,7 +65,7 @@ def test_gaussx_cg_solver_on_implicit_operator_matches_dense():
     X, y = _problem()
     tags = frozenset({lx.symmetric_tag, lx.positive_semidefinite_tag})
     op = ImplicitKernelOperator(_rbf, X, NOISE, params=PARAMS, tags=tags)
-    x = gx.CGSolver(rtol=1e-10, atol=1e-10, max_steps=500).solve(op, y)
+    x = gaussx_linalg.CGSolver(rtol=1e-10, atol=1e-10, max_steps=500).solve(op, y)
     assert jnp.allclose(x, _dense_solution(X, y), atol=1e-6)
 
 
@@ -73,7 +73,7 @@ def test_gaussx_solve_on_implicit_operator_matches_dense():
     X, y = _problem()
     tags = frozenset({lx.symmetric_tag, lx.positive_semidefinite_tag})
     op = ImplicitKernelOperator(_rbf, X, NOISE, params=PARAMS, tags=tags)
-    x = gx.solve(op, y, solver=lx.CG(rtol=1e-10, atol=1e-10, max_steps=500))
+    x = gaussx_linalg.solve(op, y, solver=lx.CG(rtol=1e-10, atol=1e-10, max_steps=500))
     assert jnp.allclose(x, _dense_solution(X, y), atol=1e-6)
 
 
@@ -117,7 +117,7 @@ def test_preconditioned_cg_on_implicit_operator_matches_dense():
     X, y = _problem()
     tags = frozenset({lx.symmetric_tag, lx.positive_semidefinite_tag})
     op = ImplicitKernelOperator(_rbf, X, NOISE, params=PARAMS, tags=tags)
-    solver = gx.PreconditionedCGSolver(
+    solver = gaussx_linalg.PreconditionedCGSolver(
         preconditioner_rank=10, shift=NOISE, rtol=1e-10, atol=1e-10
     )
     assert jnp.allclose(solver.solve(op, y), _dense_solution(X, y), atol=1e-6)
@@ -160,7 +160,7 @@ def _lsmr_cases():
 @pytest.mark.parametrize("name", ["implicit", "kernel", "cross"])
 def test_lsmr_solver_matches_dense(name):
     op, y = _lsmr_cases()[name]
-    solver = gx.LSMRSolver(atol=1e-10, btol=1e-10, max_steps=2000)
+    solver = gaussx_linalg.LSMRSolver(atol=1e-10, btol=1e-10, max_steps=2000)
     x = solver.solve(op, y)
     expected = jnp.linalg.lstsq(op.as_matrix(), y)[0]
     assert jnp.allclose(x, expected, atol=1e-5, rtol=1e-5)
@@ -169,9 +169,9 @@ def test_lsmr_solver_matches_dense(name):
 @pytest.mark.parametrize(
     "solver",
     [
-        gx.CGSolver(rtol=1e-10, atol=1e-10, max_steps=500),
-        gx.MINRESSolver(rtol=1e-10, atol=1e-10, max_steps=500),
-        gx.LSMRSolver(atol=1e-10, btol=1e-10, max_steps=2000),
+        gaussx_linalg.CGSolver(rtol=1e-10, atol=1e-10, max_steps=500),
+        gaussx_linalg.MINRESSolver(rtol=1e-10, atol=1e-10, max_steps=500),
+        gaussx_linalg.LSMRSolver(atol=1e-10, btol=1e-10, max_steps=2000),
     ],
     ids=["cg", "minres", "lsmr"],
 )

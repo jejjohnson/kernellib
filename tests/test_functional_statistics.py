@@ -234,11 +234,11 @@ class TestLowRank:
 
     @staticmethod
     def _operator(Phi, noise=None):
-        import gaussx as gx
+        import gaussx_linalg
 
         n = Phi.shape[0]
         diag = jnp.zeros(n) if noise is None else noise
-        return gx.LowRankUpdate(
+        return gaussx_linalg.LowRankUpdate(
             lx.DiagonalLinearOperator(diag),
             Phi,
             tags=frozenset({lx.symmetric_tag, lx.positive_semidefinite_tag}),
@@ -255,7 +255,7 @@ class TestLowRank:
     @pytest.mark.slow
     @pytest.mark.parametrize("with_noise", [False, True])
     def test_center_kernel_stays_low_rank(self, with_noise):
-        import gaussx as gx
+        import gaussx_linalg
 
         Phi, _, noise = self._factors()
         K = self._operator(Phi, noise if with_noise else None)
@@ -264,7 +264,7 @@ class TestLowRank:
 
         K_c = center_kernel(K)
 
-        assert isinstance(K_c, gx.LowRankUpdate)
+        assert isinstance(K_c, gaussx_linalg.LowRankUpdate)
         assert lx.is_symmetric(K_c)
         assert jnp.allclose(K_c.as_matrix(), H @ K.as_matrix() @ H, atol=1e-12)
 

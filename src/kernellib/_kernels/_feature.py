@@ -28,7 +28,7 @@ class FeatureKernel(AbstractPointwiseKernel):
     Nyström approximation, as kernels.
 
     The Gram $\Phi_1 \Phi_2^\top$ has rank at most ``R``; `to_operator`
-    keeps it as a `gaussx.LowRankUpdate`.
+    keeps it as a `gaussx_linalg.LowRankUpdate`.
 
     Attributes:
         features: Pointwise feature function ``(D,) -> (R,)`` or ``()``, or

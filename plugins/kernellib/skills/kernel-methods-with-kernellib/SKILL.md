@@ -43,7 +43,7 @@ loop, random features or an HSIC estimator, look it up:
 | Derivative observations | `kl.Derivative`, `DerivativeIndexed`, `derivative_inputs` |
 | Derivatives of a fitted predictor or vector field | `kl.gradient`, `jacobian`, `hessian`, `laplacian`, `divergence`, `curl` (batched, exact; pass `model.predict`) |
 | A starting lengthscale | `kl.estimate_lengthscale(X, method=...)` (median, Silverman, Scott, …), `lengthscale_grid` |
-| `K + σ²I` for a solver | `kl.to_operator(kernel, X, noise=σ²)` (PSD-tagged when `kernel.is_psd`; `Tanh`, `Residual` and composites containing them warn and get the symmetric tag only; `implicit=True` for matrix-free), `to_cross_operator`; then `gaussx.solve`, `gaussx.logdet` |
+| `K + σ²I` for a solver | `kl.to_operator(kernel, X, noise=σ²)` (PSD-tagged when `kernel.is_psd`; `Tanh`, `Residual` and composites containing them warn and get the symmetric tag only; `implicit=True` for matrix-free), `to_cross_operator`; then `gaussx_linalg.solve`, `gaussx_linalg.logdet` |
 | Matrix-free matvecs in batches | `kl.ImplicitKernelOperator`, `batched_kernel_matvec`, `implicit_cross_kernel` |
 | A low-rank kernel approximation | `kl.RandomFourierFeatures`, `OrthogonalRandomFeatures`, `FastFoodFeatures`, `NystromFeatures` (+ `select_landmarks`), `LaplaceEigenfunctionFeatures`; as operators, `nystrom_operator`, `rff_operator`, `fastfood_operator` |
 | Spectral densities / frequency samples | `kernel.spectral_density`, `kernel.sample_frequencies` |
@@ -65,7 +65,7 @@ preconditioners) lives in gaussx.
   (`kl.RBF(lengthscale=jnp.exp(log_ell))`) or `eqx.tree_at`, never mutate
   it. Settings that pick a code path (`Matern(nu=...)`) are static.
 - **Solves through gaussx.** Build the operator with `to_operator` and call
-  `gaussx.solve` / `logdet` (or an estimator's `solver=`); don't
+  `gaussx_linalg.solve` / `logdet` (or an estimator's `solver=`); don't
   `jnp.linalg.solve` / `cho_solve` a Gram. For large N use
   `implicit=True` and an iterative strategy or `KRR(preconditioner=...)`.
 - **Fits return new objects.** `KRR(...).fit(X, y)` and
@@ -84,7 +84,7 @@ preconditioners) lives in gaussx.
 
 ```python
 import einx
-import gaussx as gx
+import gaussx_linalg
 import jax
 import jax.numpy as jnp
 import jax.random as jr
@@ -105,7 +105,7 @@ kernel = kl.RBF(lengthscale=ell)  # an Equinox module; hyperparameters are leave
 
 # 2. GP posterior mean: (K + σ²I)⁻¹ y through gaussx on a PSD-tagged operator
 K_op = kl.to_operator(kernel, X, noise=0.01)  # (N, N) lineax operator
-alpha = gx.solve(K_op, y)  # (N,)
+alpha = gaussx_linalg.solve(K_op, y)  # (N,)
 mean = kernel(X_test, X) @ alpha  # (T, N) @ (N,) → (T,)
 
 # 3. Kernel ridge regression, matrix-free, Nyström-preconditioned CG
@@ -156,7 +156,7 @@ attainable with 199 permutations).
 | Don't write… | Use |
 |---|---|
 | `jnp.exp(-0.5 * cdist(X1, X2) ** 2 / ell**2)` | `kl.RBF(lengthscale=ell)(X1, X2)` or `kernellib.functional.rbf_kernel` |
-| `jnp.linalg.solve(K + s2 * jnp.eye(n), y)`, `cho_solve` | `gaussx.solve(kl.to_operator(kernel, X, noise=s2), y)` |
+| `jnp.linalg.solve(K + s2 * jnp.eye(n), y)`, `cho_solve` | `gaussx_linalg.solve(kl.to_operator(kernel, X, noise=s2), y)` |
 | A CG loop, a Nyström preconditioner | `kl.KRR(kernel, implicit=True, preconditioner="nystrom")`, or a gaussx strategy |
 | `cos(X @ W + b)` random features | `kl.RandomFourierFeatures(R, key).fit(kernel, X)` (draws from the kernel's own spectral density) |
 | Inducing-point / Nyström KRR | `kl.Falkon`, `kl.NystromFeatures` |
@@ -207,9 +207,9 @@ Load a skill only when its card's last line applies.
 #### Structures and primitives · ⓪ ① · skill `gaussx:structured-gaussian-linalg`
 
 - **Provides.** Covariance and precision operators that keep their structure, and the verbs that use it.
-- **Nouns.** `gaussx.Kronecker`, `gaussx.SumOfKroneckers`, `gaussx.BlockDiag`, `gaussx.BlockTriDiag`, `gaussx.Toeplitz`, `gaussx.SparseOperator`, `gaussx.low_rank_plus_diag`; any `lineax.AbstractLinearOperator`, tagged.
-- **Verbs.** `gaussx.solve`, `gaussx.logdet`, `gaussx.cholesky`, `gaussx.sqrt`, `gaussx.inv`, `gaussx.diag`, `gaussx.trace`; `gaussx.solve_matrix`, `gaussx.woodbury_solve`, `gaussx.safe_cholesky`.
-- **Adverbs.** `solver=` on `gaussx.solve`; left out, the verb dispatches on the structure.
+- **Nouns.** `gaussx_linalg.Kronecker`, `gaussx_linalg.SumOfKroneckers`, `gaussx_linalg.BlockDiag`, `gaussx_linalg.BlockTriDiag`, `gaussx_linalg.Toeplitz`, `gaussx_linalg.SparseOperator`, `gaussx_linalg.low_rank_plus_diag`; any `lineax.AbstractLinearOperator`, tagged.
+- **Verbs.** `gaussx_linalg.solve`, `gaussx_linalg.logdet`, `gaussx_linalg.cholesky`, `gaussx_linalg.sqrt`, `gaussx_linalg.inv`, `gaussx_linalg.diag`, `gaussx_linalg.trace`; `gaussx_linalg.solve_matrix`, `gaussx_linalg.woodbury_solve`, `gaussx_linalg.safe_cholesky`.
+- **Adverbs.** `solver=` on `gaussx_linalg.solve`; left out, the verb dispatches on the structure.
 - **Keep.** A dense matrix enters as `lx.MatrixLinearOperator(K, lx.positive_semidefinite_tag)`; factors are operators, not arrays.
 - **Never.** Call `as_matrix()` and then a dense `jnp.linalg` solve, or build `jnp.kron(A, B)`.
 - **One rung down.** Open `gaussx:structured-gaussian-linalg` to build a new structure or to see which verb has a fast path for which noun.
@@ -217,10 +217,10 @@ Load a skill only when its card's last line applies.
 #### Strategies · ②, setup · skill `gaussx:solvers-and-preconditioners`
 
 - **Provides.** The ways a solve or a log-determinant is computed, as objects a caller passes in.
-- **Nouns.** `gaussx.AutoSolver`, `gaussx.DenseSolver`, `gaussx.CGSolver`, `gaussx.PreconditionedCGSolver`, `gaussx.BBMMSolver`, `gaussx.MINRESSolver`, `gaussx.LSMRSolver`, `gaussx.SparseCholeskySolver`; `gaussx.SLQLogdet`, `gaussx.DenseLogdet`; `gaussx.NystromPreconditioner`, `gaussx.PartialCholeskyPreconditioner`.
-- **Verbs.** `strategy.solve(operator, vector)` and `strategy.logdet(operator, key=key)`; `gaussx.linear_solve(operator, vector, solver=...)` for an operator or a `(matvec, shape)` pair.
-- **Adverbs.** `preconditioner=` on the CG family; `key=` for a stochastic log-determinant, or `gaussx.KeyedSolver`; `gaussx.ComposedSolver` to take the solve from one strategy and the log-determinant from another.
-- **Keep.** A function above gaussx takes `solver: gaussx.AbstractSolverStrategy | None = None` and hands it down unchanged; `None` means structural dispatch.
+- **Nouns.** `gaussx_linalg.AutoSolver`, `gaussx_linalg.DenseSolver`, `gaussx_linalg.CGSolver`, `gaussx_linalg.PreconditionedCGSolver`, `gaussx_linalg.BBMMSolver`, `gaussx_linalg.MINRESSolver`, `gaussx_linalg.LSMRSolver`, `gaussx_linalg.SparseCholeskySolver`; `gaussx_linalg.SLQLogdet`, `gaussx_linalg.DenseLogdet`; `gaussx_linalg.NystromPreconditioner`, `gaussx_linalg.PartialCholeskyPreconditioner`.
+- **Verbs.** `strategy.solve(operator, vector)` and `strategy.logdet(operator, key=key)`; `gaussx_linalg.linear_solve(operator, vector, solver=...)` for an operator or a `(matvec, shape)` pair.
+- **Adverbs.** `preconditioner=` on the CG family; `key=` for a stochastic log-determinant, or `gaussx_linalg.KeyedSolver`; `gaussx_linalg.ComposedSolver` to take the solve from one strategy and the log-determinant from another.
+- **Keep.** A function above gaussx takes `solver: gaussx_linalg.AbstractSolverStrategy | None = None` and hands it down unchanged; `None` means structural dispatch.
 - **Never.** Write a CG, Lanczos or Hutchinson loop, or fix a solver inside a function that could take one.
 - **One rung down.** Open `gaussx:solvers-and-preconditioners` to choose between strategies, tune a preconditioner or build a randomized factorisation.
 

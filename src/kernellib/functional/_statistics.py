@@ -6,7 +6,7 @@ Arrays or operators in, scalar or operator out. `centering_operator`,
 `cka` are new. Kernel-and-data versions (``kernellib.hsic(kx, ky, X, Y)``)
 build on these.
 
-Low-rank operands -- a `gaussx.LowRankUpdate` on a diagonal base, which is
+Low-rank operands -- a `gaussx_linalg.LowRankUpdate` on a diagonal base, which is
 what `nystrom_operator`, `rff_operator` and ``feature_map.operator(X)``
 return -- stay low-rank: `center_kernel` returns one, and `hsic` / `cka` on
 two of them cost ``O(N R_x R_y)`` with no ``N x N`` intermediate.
@@ -17,7 +17,7 @@ from __future__ import annotations
 from typing import Literal, TypeGuard
 
 import einx
-import gaussx as gx
+import gaussx_linalg
 import jax.numpy as jnp
 import lineax as lx
 from jaxtyping import Array, Float
@@ -35,7 +35,7 @@ __all__ = [
 ]
 
 
-def centering_operator(n: int) -> gx.LowRankUpdate:
+def centering_operator(n: int) -> gaussx_linalg.LowRankUpdate:
     r"""Centering matrix ``H = I - (1/n) \mathbf{1}\mathbf{1}^T``.
 
     Returns as a `LowRankUpdate` so the structure is
@@ -57,18 +57,18 @@ def centering_operator(n: int) -> gx.LowRankUpdate:
     base = lx.DiagonalLinearOperator(jnp.ones(n))
     ones = jnp.ones((n, 1))
     D = jnp.array([-1.0 / n])
-    return gx.LowRankUpdate(base=base, U=ones, d=D, V=ones, tags=frozenset())
+    return gaussx_linalg.LowRankUpdate(base=base, U=ones, d=D, V=ones, tags=frozenset())
 
 
 def center_kernel(
     K: lx.AbstractLinearOperator,
-) -> lx.MatrixLinearOperator | gx.LowRankUpdate:
+) -> lx.MatrixLinearOperator | gaussx_linalg.LowRankUpdate:
     r"""Center a kernel matrix: ``H K H``.
 
     Computes the centered Gram matrix where ``H = I - (1/n) 11^T``.
     Used in kernel PCA, HSIC, and other centered kernel methods.
 
-    A `gaussx.LowRankUpdate` ``K = D_0 + U \operatorname{diag}(d) V^\top``
+    A `gaussx_linalg.LowRankUpdate` ``K = D_0 + U \operatorname{diag}(d) V^\top``
     on a diagonal base ``D_0`` (the Nyström, RFF and feature-map operators,
     with or without a noise diagonal) is centered without forming ``K``:
 
@@ -79,14 +79,14 @@ def center_kernel(
     $$
 
     with $\delta = \operatorname{diag}(D_0)$ and $HU$ the column-centred
-    factor. The result is a `gaussx.LowRankUpdate` of rank ``k + 3`` on the
+    factor. The result is a `gaussx_linalg.LowRankUpdate` of rank ``k + 3`` on the
     same base, ``O(N k)`` to build. Any other operator is materialised.
 
     Args:
         K: Kernel (Gram) matrix operator, shape ``(n, n)``.
 
     Returns:
-        Centered kernel operator, shape ``(n, n)``: a `gaussx.LowRankUpdate`
+        Centered kernel operator, shape ``(n, n)``: a `gaussx_linalg.LowRankUpdate`
         for a low-rank input on a diagonal base, a dense operator otherwise.
 
     Examples:
@@ -101,9 +101,11 @@ def center_kernel(
 
         A low-rank operator stays low-rank:
 
-        >>> import gaussx as gx
+        >>> import gaussx_linalg
         >>> Phi = einx.id("(n r) -> n r", jnp.arange(8.0), r=2)
-        >>> K = gx.LowRankUpdate(lx.DiagonalLinearOperator(jnp.zeros(4)), Phi)
+        >>> K = gaussx_linalg.LowRankUpdate(
+        ...     lx.DiagonalLinearOperator(jnp.zeros(4)), Phi
+        ... )
         >>> type(center_kernel(K)).__name__
         'LowRankUpdate'
     """
@@ -123,13 +125,15 @@ def center_kernel(
 
 def _is_diagonal_low_rank(
     K: lx.AbstractLinearOperator,
-) -> TypeGuard[gx.LowRankUpdate]:
-    return isinstance(K, gx.LowRankUpdate) and isinstance(
+) -> TypeGuard[gaussx_linalg.LowRankUpdate]:
+    return isinstance(K, gaussx_linalg.LowRankUpdate) and isinstance(
         K.base, lx.DiagonalLinearOperator
     )
 
 
-def _center_low_rank(K: gx.LowRankUpdate, tags: frozenset) -> gx.LowRankUpdate:
+def _center_low_rank(
+    K: gaussx_linalg.LowRankUpdate, tags: frozenset
+) -> gaussx_linalg.LowRankUpdate:
     """``H K H`` for ``K = D_0 + U diag(d) V^T`` as a rank ``k + 3`` update."""
     delta = lx.diagonal(K.base)
     n = delta.shape[0]
@@ -143,7 +147,7 @@ def _center_low_rank(K: gx.LowRankUpdate, tags: frozenset) -> gx.LowRankUpdate:
     V = jnp.concatenate([V_c, ones, delta_col, ones], axis=1)
     correction = jnp.stack([-1.0 / n, -1.0 / n, jnp.sum(delta) / n**2]).astype(dtype)
     d = jnp.concatenate([K.d.astype(dtype), correction])
-    return gx.LowRankUpdate(base=K.base, U=U, d=d, V=V, tags=tags)
+    return gaussx_linalg.LowRankUpdate(base=K.base, U=U, d=d, V=V, tags=tags)
 
 
 def center_cross_kernel(
@@ -228,7 +232,7 @@ def hsic(
     centres its factors instead, which leaves the estimate unchanged because
     it is invariant to ``K -> H K H``.
 
-    When both operands are `gaussx.LowRankUpdate` on a diagonal base (e.g.
+    When both operands are `gaussx_linalg.LowRankUpdate` on a diagonal base (e.g.
     ``feature_map.operator(X)``), both estimators run on the factors in
     ``O(N R_f R_q)`` and never form an ``N x N`` matrix. The diagonal base
     drops out of the unbiased estimator, which zeroes the diagonal.
@@ -259,7 +263,7 @@ def hsic(
         K_f_centered = center_kernel(K_f)
         K_q_centered = center_kernel(K_q)
         n = K_f_centered.in_size()
-        return gx.trace_product(K_f_centered, K_q_centered) / (n * n)
+        return gaussx_linalg.trace_product(K_f_centered, K_q_centered) / (n * n)
     if estimator == "unbiased":
         if _is_diagonal_low_rank(K_f) and _is_diagonal_low_rank(K_q):
             return _hsic_unbiased_low_rank(

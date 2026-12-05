@@ -77,14 +77,15 @@ Woodbury.
 | [`MeshLaplaceFeatures`](geo.md#kernels-on-a-triangle-mesh) | `MeshMatern`, `MeshHeat`: meshes / coastlines (FEM eigenpairs) | $M$ | $O(M)$ at vertices, deterministic, exact |
 | `PeriodicFeatures` | `Periodic`, 1-D (seasonal / diurnal cycles) | $2K + 1$ | $O(K)$, exact up to the truncation tail; see [Geostatistics](geo.md#seasonal-and-diurnal-cycles) |
 | [`GraphEigenFeatures`](graph.md#graph-kernel-classes-and-features) | graphs: `GraphMatern`, `GraphHeat` on node indices | $M$ | $O(M)$ after one eigensolve, deterministic; exact at $M = V$ |
-| [`KroneckerFeatures`](#separable-space-time-features) | space × time: any two maps, on a `Product` of two `ActiveDims` | $R_s R_t$ | $O(R_s R_t)$ per input; on a grid a `gaussx.Kronecker`, $O(N_s R_s + N_t R_t)$ memory |
+| [`KroneckerFeatures`](#separable-space-time-features) | space × time: any two maps, on a `Product` of two `ActiveDims` | $R_s R_t$ | $O(R_s R_t)$ per input; on a grid a `gaussx_linalg.Kronecker`, $O(N_s R_s + N_t R_t)$ memory |
 
 The random maps store their draw at unit lengthscale and unit variance and read
 the kernel's hyperparameters when called, so a fitted map differentiates with
 respect to them (use `eqx.filter_grad`; the PRNG key is a leaf).
 
 ```python
-import gaussx as gx
+import gaussx_linalg
+import gaussx_sketch
 
 k = kl.Matern(nu=1.5, lengthscale=0.7)
 rff = kl.RandomFourierFeatures(1024, key).fit(k, X)
@@ -122,7 +123,7 @@ $\phi_s(x) \otimes \phi_t(t)$ (the mixed-product rule). `KroneckerFeatures`
 takes any two feature maps and a kernel
 `Product(ActiveDims(k_s, space), ActiveDims(k_t, time))`; on a full
 $N_s \times N_t$ grid, `features_grid(Xs, Xt)` returns $\Phi_s \otimes \Phi_t$
-as a `gaussx.Kronecker`, so normal equations and ridge / GP solves cost
+as a `gaussx_linalg.Kronecker`, so normal equations and ridge / GP solves cost
 $O(R_s^3 + R_t^3)$ through $\Phi^\top\Phi = G_s \otimes G_t$ and are never
 formed as $N_s N_t \times R_s R_t$ (Saatçi, 2012).
 
@@ -132,7 +133,7 @@ kf = kl.KroneckerFeatures(
     kl.RandomFourierFeatures(512, key), kl.PeriodicFeatures(8), space_dims=2
 ).fit(k, X)  # X = [lon, lat | time]
 Phi = kf(X)  # (N, 1024 * 17), row-wise Kronecker
-Phi_op = kf.features_grid(Xs, Xt)  # gaussx.Kronecker, Ns*Nt x Rs*Rt, lazy
+Phi_op = kf.features_grid(Xs, Xt)  # gaussx_linalg.Kronecker, Ns*Nt x Rs*Rt, lazy
 ```
 
 ::: kernellib.KroneckerFeatures
@@ -152,7 +153,7 @@ approximation in expectation (Chen, Epperly, Tropp & Webber, 2023).
 |---|---|---|
 | `"uniform"` | uniformly without replacement | `O(M)` |
 | `"leverage"` | approximate ridge leverage scores, mixed with uniform | `O(N M^2)` |
-| `"rpcholesky"` | randomly pivoted Cholesky (`gaussx.rp_cholesky`) | `O(N M)` kernel evals, `O(N M^2)` |
+| `"rpcholesky"` | randomly pivoted Cholesky (`gaussx_sketch.rp_cholesky`) | `O(N M)` kernel evals, `O(N M^2)` |
 | `"greedy"` | largest residual variance, deterministic | as `"rpcholesky"` |
 
 ```python
@@ -251,7 +252,7 @@ clustered data it can do worse than uniform sampling.
 
 - The Cholesky methods run in the kernel's dtype. Once the largest residual
   falls below ``N * eps * max(diag K)`` (LAPACK `?pstrf`'s rule, in
-  `gaussx.rp_cholesky`) the numerical rank is exhausted, for example with
+  `gaussx_sketch.rp_cholesky`) the numerical rank is exhausted, for example with
   duplicated inputs or a long lengthscale. The remaining landmarks are then
   filled with unused points: uniformly at random for `"rpcholesky"`, in
   index order for `"greedy"`. The returned indices are always $M$ distinct

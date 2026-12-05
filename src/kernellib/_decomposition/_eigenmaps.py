@@ -64,7 +64,7 @@ from typing import Literal
 
 import einx
 import equinox as eqx
-import gaussx as gx
+import gaussx_linalg
 import jax
 import jax.numpy as jnp
 import lineax as lx
@@ -279,7 +279,7 @@ def schrodinger_eigenmap(
     A graph, or another ``method``, solves
     $D^{-1/2}(L + \alpha V) D^{-1/2} u = \lambda u$ (``"identity"``: without
     the $D^{-1/2}$), built as a lineax composition of the sparse operators:
-    ``"dense"`` materialises it, ``"lanczos"`` runs `gaussx.eig` on it
+    ``"dense"`` materialises it, ``"lanczos"`` runs `gaussx_linalg.eig` on it
     matrix-free (all Ritz pairs of a Krylov space ``200`` wider than needed,
     the smallest kept), ``"arpack"`` converts it to SciPy.
 
@@ -414,7 +414,7 @@ def schrodinger_eigenmap(
     if method == "lanczos":
         if key is None:
             raise ValueError("method='lanczos' needs a PRNG key.")
-        # Krylov spaces are shift-invariant, and gaussx.eig fully
+        # Krylov spaces are shift-invariant, and gaussx_linalg.eig fully
         # reorthogonalises: the smallest Ritz pairs of op are those of the
         # shifted cI - op that laplacian_eigpairs uses, so no shift is applied
         # (it changes no digit). What decides convergence is the Krylov
@@ -423,7 +423,9 @@ def schrodinger_eigenmap(
         mv = lx.FunctionLinearOperator(op.mv, op.in_structure(), lx.symmetric_tag)
 
         def solve(oversample: int):
-            mu, V = gx.eig(mv, rank=min(stop + oversample, op.in_size()), key=key)
+            mu, V = gaussx_linalg.eig(
+                mv, rank=min(stop + oversample, op.in_size()), key=key
+            )
             order = jnp.argsort(mu)[:stop]
             # The largest Ritz value converges first and bounds lambda_max(op)
             # from below: the spectral scale of the residual tolerance.
@@ -763,8 +765,8 @@ def _trace(V: Potential) -> Float[Array, ""]:
     if isinstance(V, lx.AbstractLinearOperator):
         try:
             return jnp.sum(lx.diagonal(V))
-        except NotImplementedError:  # e.g. a gaussx.KroneckerSum
-            return gx.trace(V)
+        except NotImplementedError:  # e.g. a gaussx_linalg.KroneckerSum
+            return gaussx_linalg.trace(V)
     V = jnp.asarray(V)
     return jnp.sum(V) if V.ndim == 1 else jnp.trace(V)
 
@@ -798,13 +800,13 @@ def _to_scipy(A: Potential | lx.AbstractLinearOperator) -> sp.csr_matrix:
         return (float(A.scalar) * _to_scipy(A.operator)).tocsr()
     if isinstance(A, lx.DiagonalLinearOperator):
         return sp.diags(np.asarray(lx.diagonal(A))).tocsr()
-    if isinstance(A, gx.SparseOperator):
+    if isinstance(A, gaussx_linalg.SparseOperator):
         bcoo = A.to_bcoo()
         idx = np.asarray(bcoo.indices)
         return sp.csr_matrix(
             (np.asarray(bcoo.data), (idx[:, 0], idx[:, 1])), shape=bcoo.shape
         )
-    if isinstance(A, gx.KroneckerSum):
+    if isinstance(A, gaussx_linalg.KroneckerSum):
         a, b = _to_scipy(A.A), _to_scipy(A.B)
         return (
             sp.kron(a, sp.identity(b.shape[0])) + sp.kron(sp.identity(a.shape[0]), b)
@@ -879,7 +881,7 @@ def _potential_terms(V: Potential) -> list[_Term]:
         return [
             (kind, value * V.scalar) for kind, value in _potential_terms(V.operator)
         ]
-    if isinstance(V, gx.SparseOperator):
+    if isinstance(V, gaussx_linalg.SparseOperator):
         return [("sparse", V.to_bcoo())]
     if isinstance(V, lx.DiagonalLinearOperator):
         V = lx.diagonal(V)
@@ -889,7 +891,7 @@ def _potential_terms(V: Potential) -> list[_Term]:
         _, param = _solver_param("schrodinger_eigenmap")
         raise ValueError(
             f"{param}='lobpcg' takes a potential that is an array, or a "
-            "lineax sum / scaling of diagonal, matrix and gaussx.SparseOperator "
+            "lineax sum / scaling of diagonal, matrix and gaussx_linalg.SparseOperator "
             f"terms; got {type(V).__name__}. Pass V.as_matrix() or use "
             f"{param}='arpack'."
         )

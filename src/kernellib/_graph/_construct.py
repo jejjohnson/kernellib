@@ -651,7 +651,7 @@ def mesh_graph(
       an `equinox.error_if` under ``jit``.
 
     `kernellib.mesh_fem_matrices` also holds the signed stiffness, as a
-    `gaussx.SparseOperator`. Weights within rounding error of zero (right
+    `gaussx_linalg.SparseOperator`. Weights within rounding error of zero (right
     angles on both sides; ``1e3`` machine epsilons of the largest weight) are
     set to 0. Under ``jit``, ``grad`` or ``vmap`` the checks run at run time
     (`equinox.error_if`).

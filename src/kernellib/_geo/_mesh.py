@@ -41,7 +41,7 @@ from typing import Literal
 
 import einx
 import equinox as eqx
-import gaussx as gx
+import gaussx_linalg
 import jax
 import jax.numpy as jnp
 import jax.random as jr
@@ -397,7 +397,7 @@ class MeshHeat(AbstractMeshKernel):
 def mesh_fem_matrices(
     vertices: Float[ArrayLike, "V D"],
     triangles: Int[ArrayLike, "T 3"],
-) -> tuple[lx.DiagonalLinearOperator, gx.SparseOperator]:
+) -> tuple[lx.DiagonalLinearOperator, gaussx_linalg.SparseOperator]:
     r"""Lumped mass $\tilde C$ and stiffness $G$ of P1 elements on a mesh.
 
     With $\psi_v$ the hat function of vertex $v$ and $|t|$ the area of
@@ -414,8 +414,8 @@ def mesh_fem_matrices(
     mesh ($D = 2$) and a surface mesh ($D = 3$) take the same code.
 
     The entries come from `functax.geometry.p1_matrices`; this function wraps
-    them in operators, so `gaussx.solve`, `gaussx.logdet` and
-    `gaussx.spde_precision` take the result. ``vertices`` may be traced; only
+    them in operators, so `gaussx_linalg.solve`, `gaussx_linalg.logdet` and
+    `gaussx_linalg.spde_precision` take the result. ``vertices`` may be traced; only
     ``triangles`` must be concrete.
 
     Args:
@@ -426,7 +426,7 @@ def mesh_fem_matrices(
     Returns:
         ``(C_lumped, G)``: the lumped mass as a
         `lineax.DiagonalLinearOperator` and the stiffness as a symmetric,
-        PSD-tagged `gaussx.SparseOperator`, both ``(V, V)``.
+        PSD-tagged `gaussx_linalg.SparseOperator`, both ``(V, V)``.
 
     Raises:
         ValueError: If a shape or dtype is wrong, an index is out of range,
@@ -449,7 +449,7 @@ def mesh_fem_matrices(
     # functax gives all nine entries of each triangle; `from_coo` mirrors a
     # symmetric matrix, so it takes each off-diagonal pair once.
     upper = rows <= cols
-    G = gx.SparseOperator.from_coo(
+    G = gaussx_linalg.SparseOperator.from_coo(
         rows[upper],
         cols[upper],
         jnp.asarray(values)[upper],
@@ -466,7 +466,7 @@ def mesh_fem_projector(
     points: Float[ArrayLike, "n D"],
     *,
     triangle_index: Int[ArrayLike, " n"] | None = None,
-) -> gx.SparseOperator:
+) -> gaussx_linalg.SparseOperator:
     r"""The P1 interpolation matrix $A$ from vertex values to points.
 
     $$
@@ -492,7 +492,7 @@ def mesh_fem_projector(
             integers.
 
     Returns:
-        The ``(n, V)`` interpolation matrix as a `gaussx.SparseOperator`.
+        The ``(n, V)`` interpolation matrix as a `gaussx_linalg.SparseOperator`.
 
     Raises:
         ValueError: If a shape or index is wrong, a point is not on the
@@ -518,7 +518,7 @@ def mesh_fem_projector(
         vertices, triangles, points, triangle_index=triangle_index
     )
     n = vertex.shape[0]
-    return gx.SparseOperator.from_coo(
+    return gaussx_linalg.SparseOperator.from_coo(
         np.repeat(np.arange(n), 3),
         vertex.ravel(),
         rearrange(jnp.asarray(weight), "n k -> (n k)"),
@@ -557,7 +557,7 @@ def _mesh_eigenpairs(
 
 
 def _lanczos_mesh(
-    G: gx.SparseOperator,
+    G: gaussx_linalg.SparseOperator,
     s: Float[Array, " V"],
     n: int,
     key: PRNGKeyArray | None,
@@ -590,7 +590,7 @@ def _lanczos_mesh(
     )
 
     def solve(extra: int):
-        mu, V = gx.eig(shifted, rank=min(n + extra, n_vertices), key=key)
+        mu, V = gaussx_linalg.eig(shifted, rank=min(n + extra, n_vertices), key=key)
         top = jnp.argsort(-mu)[:n]
         return c - mu[top], V[:, top], c
 

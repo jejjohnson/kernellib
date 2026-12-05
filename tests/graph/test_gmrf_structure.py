@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-import gaussx as gx
+import gaussx_linalg
 import jax
 import jax.numpy as jnp
 import numpy as np
@@ -84,7 +84,7 @@ class TestStructureMatrix:
     def test_unscaled_is_the_laplacian(self):
         g = kl.knn_graph(jax.random.normal(jax.random.key(0), (30, 2)), 4)
         R = kl.structure_matrix(g)
-        assert isinstance(R, gx.SparseOperator)
+        assert isinstance(R, gaussx_linalg.SparseOperator)
         assert np.allclose(R.as_matrix(), g.laplacian_operator().as_matrix())
         assert R.T is R or np.allclose(R.as_matrix(), R.as_matrix().T)
 
@@ -130,19 +130,21 @@ class TestStructureMatrix:
     def test_disconnected_grid_is_scaled_per_component(self):
         g = kl.GridGraph((3, 4), axis_weights=jnp.array([0.0, 1.0]))
         R = kl.structure_matrix(g, scaled=True)
-        assert isinstance(R, gx.SparseOperator)  # rows: not one Kronecker block
+        assert isinstance(
+            R, gaussx_linalg.SparseOperator
+        )  # rows: not one Kronecker block
         assert np.allclose(reduce(R.as_matrix(), "i j -> i", "sum"), 0.0)
 
     def test_grid_keeps_its_kronecker_structure(self):
         g = kl.grid_graph((5, 6), periodic=(False, True))
         R = kl.structure_matrix(g, scaled=True)
-        assert isinstance(R, gx.KroneckerSum)
+        assert isinstance(R, gaussx_linalg.KroneckerSum)
         var = _constrained_variances(R.as_matrix(), kl.graph_null_space(g))
         assert np.isclose(float(jnp.exp(jnp.mean(jnp.log(var)))), 1.0, rtol=1e-6)
 
     def test_rw1_matches_gaussx(self):
         R = kl.structure_matrix(kl.grid_graph((7,)))
-        assert np.allclose(R.as_matrix(), gx.rw1_structure(7).as_matrix())
+        assert np.allclose(R.as_matrix(), gaussx_linalg.rw1_structure(7).as_matrix())
 
 
 class TestMeshGraph:
@@ -348,7 +350,7 @@ def test_graph_matern_matches_the_grid_spde():
         normalization="unnormalized",
     )
     graph_var = jnp.diag(K)
-    Q = gx.spde_precision_grid((32, 32), kappa, 1.0, alpha)
+    Q = gaussx_linalg.spde_precision_grid((32, 32), kappa, 1.0, alpha)
     spde_var = Q.diag_inv()
     spde_var = spde_var / jnp.mean(spde_var)
     assert np.allclose(graph_var, spde_var, rtol=1e-8)

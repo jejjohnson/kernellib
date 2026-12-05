@@ -1,14 +1,14 @@
 """Low-rank kernel operators: Nystrom and random Fourier features.
 
 Moved from ``gaussx._kernels._kernel_approx``. Both return a
-`gaussx.LowRankUpdate`, so solves and log-determinants go through Woodbury
+`gaussx_linalg.LowRankUpdate`, so solves and log-determinants go through Woodbury
 without ever forming the ``N x N`` matrix.
 """
 
 from __future__ import annotations
 
 import einx
-import gaussx as gx
+import gaussx_linalg
 import jax.numpy as jnp
 import lineax as lx
 from jaxtyping import Array, Float
@@ -25,7 +25,7 @@ __all__ = [
 def nystrom_operator(
     K_XZ: Float[Array, "N M"],
     K_ZZ_op: lx.AbstractLinearOperator,
-) -> gx.LowRankUpdate:
+) -> gaussx_linalg.LowRankUpdate:
     r"""Nystrom low-rank kernel approximation.
 
     Approximates ``K_{XX} \approx K_{XZ} K_{ZZ}^{-1} K_{ZX}`` as a
@@ -45,18 +45,18 @@ def nystrom_operator(
         `LowRankUpdate` operator of shape ``(N, N)``.
     """
 
-    L = gx.cholesky(K_ZZ_op)
+    L = gaussx_linalg.cholesky(K_ZZ_op)
     # U = K_XZ @ L^{-T} = solve(L^T, K_XZ^T)^T
     # Solve L @ A_col = K_XZ^T_col for each column
     K_ZX = rearrange(K_XZ, "n m -> m n")  # (M, N)
-    A = gx.solve_columns(L, K_ZX)
+    A = gaussx_linalg.solve_columns(L, K_ZX)
     U = rearrange(A, "m n -> n m")  # (N, M)
 
     N = K_XZ.shape[0]
     M = K_XZ.shape[1]
     base = lx.DiagonalLinearOperator(jnp.zeros(N))
     D = jnp.ones(M)
-    return gx.LowRankUpdate(
+    return gaussx_linalg.LowRankUpdate(
         base=base,
         U=U,
         d=D,
@@ -69,7 +69,7 @@ def rff_operator(
     X: Float[Array, "N D"],
     omega: Float[Array, "D_rff D"],
     b: Float[Array, " D_rff"],
-) -> gx.LowRankUpdate:
+) -> gaussx_linalg.LowRankUpdate:
     r"""Random Fourier Features kernel approximation.
 
     Approximates ``K_{XX} \approx \Phi \Phi^T`` where:
@@ -97,7 +97,7 @@ def rff_operator(
 
     base = lx.DiagonalLinearOperator(jnp.zeros(N))
     D = jnp.ones(D_rff)
-    return gx.LowRankUpdate(
+    return gaussx_linalg.LowRankUpdate(
         base=base,
         U=Phi,
         d=D,

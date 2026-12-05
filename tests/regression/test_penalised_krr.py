@@ -6,7 +6,7 @@ import itertools
 
 import einx
 import equinox as eqx
-import gaussx as gx
+import gaussx_linalg
 import jax
 import jax.numpy as jnp
 import lineax as lx
@@ -66,12 +66,14 @@ def test_solution_is_stationary(penalty, masked):
 def test_woodbury_matches_dense_and_every_strategy():
     X, y, S = _data()
     M = kl.hsic_penalty(kl.Linear(variance=2.0), S)
-    assert isinstance(M, gx.LowRankUpdate) and M.U.shape == (X.shape[0], 1)
+    assert isinstance(M, gaussx_linalg.LowRankUpdate) and M.U.shape == (X.shape[0], 1)
     woodbury = _krr(10.0).fit(X, y, penalty=M)
     dense = _krr(10.0).fit(X, y, penalty=M, mask=jnp.ones(X.shape[0], dtype=bool))
     assert jnp.allclose(woodbury.alpha, dense.alpha, rtol=1e-8, atol=1e-10)
     cg = _krr(
-        10.0, solver=gx.CGSolver(rtol=1e-12, atol=1e-12, max_steps=2000), implicit=True
+        10.0,
+        solver=gaussx_linalg.CGSolver(rtol=1e-12, atol=1e-12, max_steps=2000),
+        implicit=True,
     ).fit(X, y, penalty=M)
     assert jnp.allclose(cg.alpha, dense.alpha, rtol=1e-6, atol=1e-8)
 
@@ -130,7 +132,9 @@ def test_implicit_normal_form_matches_dense():
     mask = jnp.arange(n) % 2 == 0
     dense = _krr(2.0).fit(X, y, penalty=M, mask=mask)
     implicit = _krr(
-        2.0, solver=gx.CGSolver(rtol=1e-12, atol=1e-12, max_steps=5000), implicit=True
+        2.0,
+        solver=gaussx_linalg.CGSolver(rtol=1e-12, atol=1e-12, max_steps=5000),
+        implicit=True,
     ).fit(X, y, penalty=M, mask=mask)
     assert jnp.allclose(implicit.predict(X), dense.predict(X), rtol=1e-5, atol=1e-7)
 
@@ -162,7 +166,7 @@ def test_errors():
         _krr(1.0).fit(X, y, mask=jnp.ones(3, dtype=bool))
     with pytest.raises(ValueError, match="no labelled points"):
         _krr(1.0).fit(X, y, mask=jnp.zeros(X.shape[0], dtype=bool))
-    bad = gx.LowRankUpdate(
+    bad = gaussx_linalg.LowRankUpdate(
         base=lx.DiagonalLinearOperator(jnp.ones(X.shape[0])),
         U=S,
         d=jnp.ones(1),
@@ -219,7 +223,7 @@ def test_concrete_array_zero_weight_is_plain_krr():
 
 
 def _nonzero_base_penalty(S, n):
-    return gx.LowRankUpdate(
+    return gaussx_linalg.LowRankUpdate(
         base=lx.DiagonalLinearOperator(jnp.ones(n)),
         U=S,
         d=jnp.ones(1),
@@ -271,7 +275,7 @@ def test_untagged_penalties_are_symmetrised(implicit):
         0.5 * (M.as_matrix() + M.as_matrix().T), lx.symmetric_tag
     )
     kw = (
-        {"solver": gx.CGSolver(rtol=1e-12, atol=1e-12, max_steps=5000)}
+        {"solver": gaussx_linalg.CGSolver(rtol=1e-12, atol=1e-12, max_steps=5000)}
         if implicit
         else {}
     )
@@ -287,7 +291,7 @@ def test_non_symmetric_low_rank_takes_the_exact_general_path():
     X, y, S = _data()
     n = X.shape[0]
     W = jax.random.normal(jax.random.key(5), (n, 1)) / n
-    M = gx.LowRankUpdate(
+    M = gaussx_linalg.LowRankUpdate(
         base=lx.DiagonalLinearOperator(jnp.full(n, 1e-3)), U=S / n, d=jnp.ones(1), V=W
     )
     assert not lx.is_symmetric(M)
@@ -304,7 +308,7 @@ def test_graph_laplacian_penalty_matches_dense_adjacency(normalization):
     graph = kl.knn_graph(X, 8)
     dense = kl.laplacian_penalty(graph.to_dense(), normalization=normalization)
     sparse = kl.laplacian_penalty(graph, normalization=normalization)
-    assert isinstance(sparse, gx.SparseOperator)  # never densified
+    assert isinstance(sparse, gaussx_linalg.SparseOperator)  # never densified
     assert lx.is_symmetric(sparse)
     assert lx.is_positive_semidefinite(sparse)
     f = jax.random.normal(jax.random.key(1), (X.shape[0],))
