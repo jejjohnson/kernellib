@@ -8,7 +8,6 @@ from __future__ import annotations
 
 import functools
 
-import einx
 import gaussx as gx
 import jax
 import jax.numpy as jnp
@@ -17,6 +16,7 @@ import pytest
 
 import kernellib as kl
 from kernellib import functional as F
+from kernellib._einx import rearrange
 
 
 TAPERS = [F.gaspari_cohn, F.gaussian_taper, F.soar_taper]
@@ -142,7 +142,7 @@ def test_localization_matrix_is_gaspari_cohn_of_the_euclidean_distance() -> None
         assert jnp.allclose(T[n, m], F.gaspari_cohn(distance, 2.5), atol=1e-12)
     S = kl.localization_matrix(A, A, 2.5)
     assert jnp.allclose(jnp.diag(S), 1.0)
-    assert jnp.allclose(S, einx.rearrange("n m -> m n", S))
+    assert jnp.allclose(S, rearrange(S, "n m -> m n"))
 
 
 def test_localization_matrix_takes_a_great_circle_metric() -> None:

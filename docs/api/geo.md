@@ -743,7 +743,7 @@ trajectories) is out of scope; it belongs with plumax's forward models.
 For a field on a domain that is neither a box nor the sphere (an ocean basin
 bounded by a coastline, a lake, terrain), `MeshMatern` and `MeshHeat` build the
 intrinsic kernel from a triangle mesh of the domain (Borovitskiy et al. 2020,
-§4). With the P1 stiffness $G$ and lumped mass $C$ of `gaussx.fem_matrices`,
+§4). With the P1 stiffness $G$ and lumped mass $C$ of `mesh_fem_matrices`,
 the generalised eigenproblem $G\varphi = \lambda C\varphi$ is solved once, at
 construction, through $S = C^{-1/2} G C^{-1/2}$, giving
 $C$-orthonormal eigenvectors ($\varphi^\top C \varphi = I$). The kernel is
@@ -759,7 +759,7 @@ $(2\nu/\ell^2 + \lambda)^{-(\nu + 1)}$ (Matérn, $d = 2$) and
 $\exp(-\ell^2\lambda/2)$ (heat). Open boundaries get natural (Neumann)
 conditions from the FEM, so correlation flows around a peninsula, not across
 it. Inputs are ``(N, 1)`` vertex indices, or ``(N, D)`` points on the mesh,
-interpolated barycentrically with `gaussx.fem_projector` (host point location,
+interpolated barycentrically with `mesh_fem_projector` (host point location,
 so concrete points only).
 
 - `method="dense"` runs `eigh` on the $V \times V$ matrix (up to a few
@@ -793,6 +793,17 @@ Phi = kl.MeshLaplaceFeatures(inputs="points").fit(k, obs_xy)(obs_xy)  # (N, 200)
 ::: kernellib.MeshMatern
 
 ::: kernellib.MeshHeat
+
+The two finite-element operators the kernels are built from are public:
+`mesh_fem_matrices` returns the lumped mass and the stiffness, and
+`mesh_fem_projector` the interpolation matrix from vertex values to points.
+The entries come from `functax.geometry.p1_matrices` and `p1_interpolation`;
+kernellib wraps them in a `lineax.DiagonalLinearOperator` and
+`gaussx.SparseOperator`s.
+
+::: kernellib.mesh_fem_matrices
+
+::: kernellib.mesh_fem_projector
 
 ::: kernellib.MeshLaplaceFeatures
 

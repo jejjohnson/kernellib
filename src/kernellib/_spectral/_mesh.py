@@ -39,7 +39,7 @@ class MeshLaplaceFeatures(AbstractFeatureMap):
     **Inputs.** With ``inputs="vertices"``, ``(N, 1)`` vertex indices: the
     features are rows of the eigenvector matrix, and may be traced. With
     ``inputs="points"``, ``(N, D)`` points on the mesh: the eigenvectors are
-    interpolated barycentrically (`gaussx.fem_projector`), so the features
+    interpolated barycentrically (`kernellib.mesh_fem_projector`), so the features
     are a linear map of the vertex features and the kernel stays positive
     definite; point location runs on the host, so the points must be
     concrete.

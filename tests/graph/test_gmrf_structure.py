@@ -196,7 +196,7 @@ class TestMeshGraph:
         assert np.min(np.linalg.eigvalsh(L)) > -1e-10
         if on_negative == "allow":
             # Signed weights: the Laplacian is exactly the FEM stiffness.
-            _, G = gx.fem_matrices(V, jnp.asarray(T))
+            _, G = kl.mesh_fem_matrices(V, jnp.asarray(T))
             assert np.allclose(L, G.as_matrix(), atol=1e-12)
 
     def _signed_graph(self):
@@ -331,7 +331,7 @@ class TestMeshGraph:
 def test_cotangent_laplacian_is_the_fem_stiffness():
     V, T = _triangular_lattice(6, 7)
     g = kl.mesh_graph(V, T, weighting="cotangent")
-    _, G = gx.fem_matrices(V, T)
+    _, G = kl.mesh_fem_matrices(V, T)
     assert np.allclose(g.laplacian_operator().as_matrix(), G.as_matrix(), atol=1e-12)
 
 

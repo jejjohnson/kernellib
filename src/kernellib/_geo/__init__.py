@@ -21,7 +21,13 @@ from kernellib._geo._great_circle import (
     GreatCircleWendland,
 )
 from kernellib._geo._localization import localization_matrix
-from kernellib._geo._mesh import AbstractMeshKernel, MeshHeat, MeshMatern
+from kernellib._geo._mesh import (
+    AbstractMeshKernel,
+    MeshHeat,
+    MeshMatern,
+    mesh_fem_matrices,
+    mesh_fem_projector,
+)
 from kernellib._geo._models import (
     Cubic,
     GeneralizedCauchy,
@@ -85,6 +91,8 @@ __all__ = [
     "empirical_variogram",
     "fit_variogram",
     "localization_matrix",
+    "mesh_fem_matrices",
+    "mesh_fem_projector",
     "tapered_operator",
     "vector_inputs",
 ]

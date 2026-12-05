@@ -626,7 +626,7 @@ def mesh_graph(
     $w_{ij} = \tfrac12(\cot\alpha_{ij} + \cot\beta_{ij})$, with
     $\alpha_{ij}, \beta_{ij}$ the angles opposite the edge (one on a boundary
     edge). The graph Laplacian is then the P1 finite-element stiffness
-    matrix $G$ (`gaussx.fem_matrices`), the discrete $-\Delta$ on the
+    matrix $G$ (`kernellib.mesh_fem_matrices`), the discrete $-\Delta$ on the
     surface. The weights are differentiable in ``vertices``.
 
     A cotangent weight is negative on an interior edge when
@@ -650,7 +650,7 @@ def mesh_graph(
       with its $\sqrt{w_e}$, and the normalised Laplacians) raise, or fail
       an `equinox.error_if` under ``jit``.
 
-    `gaussx.fem_matrices` also holds the signed stiffness, as a
+    `kernellib.mesh_fem_matrices` also holds the signed stiffness, as a
     `gaussx.SparseOperator`. Weights within rounding error of zero (right
     angles on both sides; ``1e3`` machine epsilons of the largest weight) are
     set to 0. Under ``jit``, ``grad`` or ``vmap`` the checks run at run time
@@ -749,8 +749,9 @@ _DEGENERATE = "mesh_graph needs non-degenerate triangles (zero area found)."
 _NOT_DELAUNAY = (
     "cotangent weight(s) are negative on interior edges: the mesh is not "
     "Delaunay there (the two angles facing an edge sum to more than pi). A "
-    "graph needs non-negative weights; use gaussx.fem_matrices for the signed "
-    "stiffness matrix, re-mesh, or pass on_negative='clip' or 'allow'."
+    "graph needs non-negative weights; use kernellib.mesh_fem_matrices for "
+    "the signed stiffness matrix, re-mesh, or pass on_negative='clip' or "
+    "'allow'."
 )
 _OBTUSE_BOUNDARY = (
     "cotangent weight(s) are negative on boundary edges: a boundary edge "

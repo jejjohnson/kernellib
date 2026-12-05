@@ -10,7 +10,7 @@ G \varphi = \lambda\, C \varphi,
 $$
 
 with $G$ the stiffness and $C$ the lumped (diagonal) mass matrix of
-`gaussx.fem_matrices`. Symmetrising, $S = C^{-1/2} G C^{-1/2}$,
+`mesh_fem_matrices`. Symmetrising, $S = C^{-1/2} G C^{-1/2}$,
 $S\psi = \lambda\psi$, $\varphi = C^{-1/2}\psi$, gives eigenvectors with
 $\varphi^\top C \varphi = I$: an $L^2(\mathcal{M})$-orthonormal basis.
 Natural (Neumann) boundary conditions on open boundaries come for free.
@@ -26,7 +26,7 @@ $$
 so the area-weighted mean of the marginal variance is $\sigma^2$ (each
 $\varphi_j$ has $\sum_v C_{vv} \varphi_j(v)^2 = 1$). Off the vertices,
 $\varphi(x) = P(x)\, \varphi$ with $P$ the barycentric weights of
-`gaussx.fem_projector`, a linear map of the features, so still positive
+`mesh_fem_projector`, a linear map of the features, so still positive
 definite.
 
 References:
@@ -47,15 +47,22 @@ import jax.numpy as jnp
 import jax.random as jr
 import lineax as lx
 import numpy as np
+from functax.geometry import p1_interpolation, p1_matrices
 from jax.experimental import sparse as jsparse
 from jaxtyping import Array, ArrayLike, Float, Int, PRNGKeyArray
 
-from kernellib._einx import einsum
+from kernellib._einx import einsum, rearrange
 from kernellib._graph._eigpairs import _fix_signs, _lanczos_until_converged
 from kernellib._kernels._base import AbstractKernel, GramParts
 
 
-__all__ = ["AbstractMeshKernel", "MeshHeat", "MeshMatern"]
+__all__ = [
+    "AbstractMeshKernel",
+    "MeshHeat",
+    "MeshMatern",
+    "mesh_fem_matrices",
+    "mesh_fem_projector",
+]
 
 MeshEigenMethod = Literal["dense", "lanczos"]
 
@@ -87,7 +94,7 @@ class AbstractMeshKernel(AbstractKernel):
 
     **Inputs.** ``(N, 1)`` vertex indices (integers, or floats holding
     integers), or ``(N, D)`` points on the mesh (``D`` as ``vertices``),
-    which are interpolated barycentrically with `gaussx.fem_projector`.
+    which are interpolated barycentrically with `mesh_fem_projector`.
     Point location runs on the host, so points must be concrete (no ``jit``
     over them); vertex indices may be traced.
 
@@ -217,7 +224,7 @@ class AbstractMeshKernel(AbstractKernel):
             if jnp.issubdtype(index.dtype, jnp.floating):
                 index = jnp.round(index)
             return self.eigenvectors[index.astype(jnp.int32)]
-        P = gx.fem_projector(self.vertices, np.asarray(self.triangles), X)
+        P = mesh_fem_projector(self.vertices, np.asarray(self.triangles), X)
         return P.to_bcoo() @ self.eigenvectors
 
     def __call__(
@@ -387,6 +394,138 @@ class MeshHeat(AbstractMeshKernel):
         return jnp.exp(-0.5 * self.lengthscale**2 * lam)
 
 
+def mesh_fem_matrices(
+    vertices: Float[ArrayLike, "V D"],
+    triangles: Int[ArrayLike, "T 3"],
+) -> tuple[lx.DiagonalLinearOperator, gx.SparseOperator]:
+    r"""Lumped mass $\tilde C$ and stiffness $G$ of P1 elements on a mesh.
+
+    With $\psi_v$ the hat function of vertex $v$ and $|t|$ the area of
+    triangle $t$,
+
+    $$
+    \tilde C_{vv} = \sum_{t \ni v} \frac{|t|}{3}, \qquad
+    G_{vw} = \int_{\mathcal{M}} \nabla\psi_v \cdot \nabla\psi_w .
+    $$
+
+    $G$ is the cotangent Laplacian, the discrete $-\Delta$: symmetric
+    positive semidefinite, with the constants in its null space on each
+    connected component. Only edge lengths and angles enter, so a planar
+    mesh ($D = 2$) and a surface mesh ($D = 3$) take the same code.
+
+    The entries come from `functax.geometry.p1_matrices`; this function wraps
+    them in operators, so `gaussx.solve`, `gaussx.logdet` and
+    `gaussx.spde_precision` take the result. ``vertices`` may be traced; only
+    ``triangles`` must be concrete.
+
+    Args:
+        vertices: Vertex positions, ``(V, 2)`` or ``(V, 3)``.
+        triangles: Vertex indices of each triangle, ``(T, 3)``, concrete host
+            integers.
+
+    Returns:
+        ``(C_lumped, G)``: the lumped mass as a
+        `lineax.DiagonalLinearOperator` and the stiffness as a symmetric,
+        PSD-tagged `gaussx.SparseOperator`, both ``(V, V)``.
+
+    Raises:
+        ValueError: If a shape or dtype is wrong, an index is out of range,
+            or (for concrete vertices) a triangle has zero area.
+
+    Examples:
+        The unit right triangle has area 1/2:
+
+        >>> import numpy as np
+        >>> import kernellib as kl
+        >>> vertices = np.array([[0.0, 0.0], [1.0, 0.0], [0.0, 1.0]])
+        >>> C, G = kl.mesh_fem_matrices(vertices, np.array([[0, 1, 2]]))
+        >>> [round(value, 4) for value in C.diagonal.tolist()]
+        [0.1667, 0.1667, 0.1667]
+        >>> G.as_matrix().tolist()
+        [[1.0, -0.5, -0.5], [-0.5, 0.5, 0.0], [-0.5, 0.0, 0.5]]
+    """
+    mass, rows, cols, values = p1_matrices(vertices, triangles)
+    n = mass.shape[0]
+    # functax gives all nine entries of each triangle; `from_coo` mirrors a
+    # symmetric matrix, so it takes each off-diagonal pair once.
+    upper = rows <= cols
+    G = gx.SparseOperator.from_coo(
+        rows[upper],
+        cols[upper],
+        jnp.asarray(values)[upper],
+        (n, n),
+        symmetric=True,
+        tags=frozenset({lx.positive_semidefinite_tag}),
+    )
+    return lx.DiagonalLinearOperator(jnp.asarray(mass)), G
+
+
+def mesh_fem_projector(
+    vertices: Float[ArrayLike, "V D"],
+    triangles: Int[ArrayLike, "T 3"],
+    points: Float[ArrayLike, "n D"],
+    *,
+    triangle_index: Int[ArrayLike, " n"] | None = None,
+) -> gx.SparseOperator:
+    r"""The P1 interpolation matrix $A$ from vertex values to points.
+
+    $$
+    (A f)_k = \sum_v \psi_v(s_k)\, f_v ,
+    $$
+
+    with three entries per row: the barycentric weights of point $s_k$ in
+    its triangle. The triangle is found on the host by
+    `functax.geometry.p1_interpolation`: the containing triangle of a planar
+    mesh, or, on a surface mesh that is star-shaped about the centroid of
+    its vertices (a sphere, an icosphere), the triangle hit by the ray from
+    the centroid through the point. Any other surface mesh needs
+    ``triangle_index``; with it nothing is located and ``vertices`` and
+    ``points`` may be traced.
+
+    Args:
+        vertices: Vertex positions, ``(V, 2)`` or ``(V, 3)``.
+        triangles: Vertex indices of each triangle, ``(T, 3)``, concrete host
+            integers.
+        points: The points $s_k$, ``(n, D)``; concrete unless
+            ``triangle_index`` is given.
+        triangle_index: The triangle of each point, ``(n,)``, concrete host
+            integers.
+
+    Returns:
+        The ``(n, V)`` interpolation matrix as a `gaussx.SparseOperator`.
+
+    Raises:
+        ValueError: If a shape or index is wrong, a point is not on the
+            mesh, or a surface mesh is not star-shaped about its centroid
+            and ``triangle_index`` is missing.
+
+    Examples:
+        A point in the lower triangle of the unit square; a linear function
+        is reproduced exactly:
+
+        >>> import numpy as np
+        >>> import kernellib as kl
+        >>> vertices = np.array([[0.0, 0.0], [1.0, 0.0], [1.0, 1.0], [0.0, 1.0]])
+        >>> triangles = np.array([[0, 1, 2], [0, 2, 3]])
+        >>> A = kl.mesh_fem_projector(vertices, triangles, np.array([[0.5, 0.25]]))
+        >>> A.as_matrix().tolist()
+        [[0.5, 0.25, 0.25, 0.0]]
+        >>> linear = 2.0 * vertices[:, 0] - vertices[:, 1] + 1.0
+        >>> float(A.mv(linear)[0])
+        1.75
+    """
+    vertex, weight = p1_interpolation(
+        vertices, triangles, points, triangle_index=triangle_index
+    )
+    n = vertex.shape[0]
+    return gx.SparseOperator.from_coo(
+        np.repeat(np.arange(n), 3),
+        vertex.ravel(),
+        rearrange(jnp.asarray(weight), "n k -> (n k)"),
+        (n, np.shape(vertices)[0]),
+    )
+
+
 def _mesh_eigenpairs(
     vertices: Float[Array, "V D"],
     triangles: np.ndarray,
@@ -404,7 +543,7 @@ def _mesh_eigenpairs(
     eigenvectors (sign-fixed: each column's largest-magnitude entry of
     $C^{1/2}\varphi$ is positive) and the lumped mass diagonal.
     """
-    C, G = gx.fem_matrices(vertices, triangles)
+    C, G = mesh_fem_matrices(vertices, triangles)
     mass = C.diagonal
     s = 1.0 / jnp.sqrt(mass)
     if method == "dense":
