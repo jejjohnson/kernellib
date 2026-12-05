@@ -420,10 +420,10 @@ def test_periodised_period_gradient_is_finite():
 
 @pytest.mark.slow
 def test_periodised_linear_keeps_low_rank_structure():
-    import gaussx as gx
+    import gaussx_linalg
 
     X = jax.random.normal(jax.random.key(4), (12, 2))
     k = kl.Periodised(kl.Linear(), period=2.0) + kl.White(0.1)
     op = kl.to_operator(k, X)
-    assert isinstance(op, gx.LowRankUpdate)
+    assert isinstance(op, gaussx_linalg.LowRankUpdate)
     assert jnp.allclose(op.as_matrix(), k(X, X), atol=1e-12)

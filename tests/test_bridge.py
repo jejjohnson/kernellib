@@ -5,7 +5,7 @@ Pinned keys throughout: inputs are incidental to what is checked.
 
 from __future__ import annotations
 
-import gaussx as gx
+import gaussx_linalg
 import jax
 import jax.numpy as jnp
 import jax.random as jr
@@ -51,7 +51,9 @@ def test_implicit_operator_matches_dense():
 def test_cg_solve_through_implicit_operator_matches_dense_solve():
     implicit = kl.to_operator(_kernel(), X, noise=NOISE, implicit=True)
     dense = kl.to_operator(_kernel(), X, noise=NOISE)
-    x_cg = gx.CGSolver(rtol=1e-10, atol=1e-10, max_steps=500).solve(implicit, Y)
+    x_cg = gaussx_linalg.CGSolver(rtol=1e-10, atol=1e-10, max_steps=500).solve(
+        implicit, Y
+    )
     x_dense = jnp.linalg.solve(dense.as_matrix(), Y)
     assert jnp.allclose(x_cg, x_dense, atol=1e-6)
 
@@ -63,7 +65,9 @@ def test_solve_gradient_wrt_lengthscale_matches_dense():
     def loss_implicit(ls):
         op = kl.to_operator(_kernel(ls), X, noise=NOISE, implicit=True)
         return jnp.sum(
-            gx.solve(op, Y, solver=lx.CG(rtol=1e-12, atol=1e-12, max_steps=1000))
+            gaussx_linalg.solve(
+                op, Y, solver=lx.CG(rtol=1e-12, atol=1e-12, max_steps=1000)
+            )
         )
 
     def loss_dense(ls):
@@ -120,12 +124,15 @@ def test_dense_noise_can_be_differentiated():
 
 STRUCTURED = [
     (kl.White(0.3), lx.TaggedLinearOperator),
-    (kl.Constant(2.0), gx.LowRankUpdate),
-    (kl.Linear(), gx.LowRankUpdate),
-    (kl.Linear(variance=0.4, bias=0.5) + kl.White(0.1), gx.LowRankUpdate),
-    (2.0 * (kl.Linear() + kl.Constant()) + kl.White(0.2), gx.LowRankUpdate),
-    (kl.ActiveDims(kl.Linear(), (1,)) + kl.White(0.1), gx.LowRankUpdate),
-    (kl.Warped(kl.Linear(), lambda x: jnp.tanh(x)) + kl.White(0.1), gx.LowRankUpdate),
+    (kl.Constant(2.0), gaussx_linalg.LowRankUpdate),
+    (kl.Linear(), gaussx_linalg.LowRankUpdate),
+    (kl.Linear(variance=0.4, bias=0.5) + kl.White(0.1), gaussx_linalg.LowRankUpdate),
+    (2.0 * (kl.Linear() + kl.Constant()) + kl.White(0.2), gaussx_linalg.LowRankUpdate),
+    (kl.ActiveDims(kl.Linear(), (1,)) + kl.White(0.1), gaussx_linalg.LowRankUpdate),
+    (
+        kl.Warped(kl.Linear(), lambda x: jnp.tanh(x)) + kl.White(0.1),
+        gaussx_linalg.LowRankUpdate,
+    ),
     (kl.RBF() + kl.White(0.1), lx.MatrixLinearOperator),
     (kl.Linear() * kl.Linear(), lx.MatrixLinearOperator),
 ]
@@ -155,8 +162,12 @@ def test_structured_solve_and_logdet_match_dense(kernel, cls):
     op = kl.to_operator(kernel, X, noise=NOISE)
     dense = kl.to_operator(kernel, X, noise=NOISE, structure="dense")
     assert isinstance(dense, lx.MatrixLinearOperator)
-    assert jnp.allclose(gx.solve(op, Y), jnp.linalg.solve(dense.as_matrix(), Y))
-    assert jnp.allclose(gx.logdet(op), jnp.linalg.slogdet(dense.as_matrix())[1])
+    assert jnp.allclose(
+        gaussx_linalg.solve(op, Y), jnp.linalg.solve(dense.as_matrix(), Y)
+    )
+    assert jnp.allclose(
+        gaussx_linalg.logdet(op), jnp.linalg.slogdet(dense.as_matrix())[1]
+    )
 
 
 @pytest.mark.slow
@@ -165,7 +176,7 @@ def test_structured_logdet_gradients_match_dense():
         variance, bias, noise = params
         k = kl.Linear(variance=variance, bias=bias) + kl.White(noise)
         op = kl.to_operator(k, X, structure=structure)
-        return gx.logdet(op) + Y @ gx.solve(op, Y)
+        return gaussx_linalg.logdet(op) + Y @ gaussx_linalg.solve(op, Y)
 
     # bias = 0 is the default: the zero-weight column must not break gradients.
     params = (jnp.array(0.7), jnp.array(0.0), jnp.array(0.2))
@@ -180,7 +191,11 @@ def test_structured_solve_never_forms_an_n_by_n_matrix():
     Xn = jr.normal(jr.key(3), (n, 3))
     yn = jr.normal(jr.key(4), (n,))
     k = kl.Linear(bias=0.3) + kl.White(0.1)
-    jaxpr = str(jax.make_jaxpr(lambda X, y: gx.solve(kl.to_operator(k, X), y))(Xn, yn))
+    jaxpr = str(
+        jax.make_jaxpr(lambda X, y: gaussx_linalg.solve(kl.to_operator(k, X), y))(
+            Xn, yn
+        )
+    )
     assert f"{n},{n}" not in jaxpr
 
 

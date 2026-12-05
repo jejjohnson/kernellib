@@ -26,7 +26,8 @@ dependencies = [
     "jaxtyping>=0.3",
     "einx>=0.4.3",
     "lineax>=0.1.1",
-    "gaussx>=0.6.5",
+    "gaussx-sketch>=0.10.0",
+    "gaussx-linalg>=0.10.0",
     # functax is declared via a PEP 508 direct URL until it ships to PyPI.
     "functax[jax] @ git+https://github.com/jejjohnson/functax.git@v0.0.17",
     # Great-circle distance (kernellib#326).
@@ -50,6 +51,9 @@ dev = [
     "pytest-cov>=7.1.0",
     "pre-commit>=4.6.0",
     "pytest-xdist>=3.8",
+    # Test-only: tests/test_tapers.py compares the tapers with gaussx's copies
+    # while gaussx has them. Nothing under src/ imports gaussx-infer.
+    "gaussx-infer>=0.10.0",
 ]
 lint = [
     "ruff>=0.15.22",
@@ -79,6 +83,8 @@ docs = [
     # (tests/test_imports.py).
     "optax>=0.2.4",
     "pipekit-train[equinox]",
+    # The geo notebook compares with gaussx's Gaussian recipes.
+    "gaussx-infer>=0.10.0",
     # pygments 2.20.0 dropped the None -> '' coercion for HtmlFormatter(filename=...),
     # but pymdownx.highlight 10.21.x still passes the untitled-code-block title
     # through as None. Pin until a fixed pymdown-extensions release ships.
@@ -95,9 +101,14 @@ override-dependencies = [
 ]
 
 [tool.uv.sources]
-# gaussx is not yet on PyPI; resolve the release tag from GitHub. The
-# `>=` floor in `dependencies` is what a PyPI release will satisfy later.
-gaussx = { git = "https://github.com/jejjohnson/gaussx.git", tag = "v0.6.5" }
+# gaussx is a uv workspace of three packages and is not yet on PyPI; resolve
+# them from GitHub. The `>=` floors in `dependencies` are what a PyPI release
+# will satisfy later. The packages import each other from the same commit, and
+# uv takes one git ref per repository, so every source names the same tag.
+gaussx-sketch = { git = "https://github.com/jejjohnson/gaussx.git", tag = "gaussx-v0.10.0", subdirectory = "packages/gaussx-sketch" }
+gaussx-linalg = { git = "https://github.com/jejjohnson/gaussx.git", tag = "gaussx-v0.10.0", subdirectory = "packages/gaussx-linalg" }
+# Tests and docs only: Gaussian recipes used as references and in notebooks.
+gaussx-infer = { git = "https://github.com/jejjohnson/gaussx.git", tag = "gaussx-v0.10.0", subdirectory = "packages/gaussx-infer" }
 # geophysix is not on PyPI either; pinned by release tag.
 geophysix = { git = "https://github.com/jejjohnson/geophysix.git", tag = "v0.0.12" }
 # pipekit is a docs-only dependency, pinned by release tag (roadmap decision 7).

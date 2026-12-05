@@ -370,8 +370,8 @@ $K_{tap} = K \circ T$. By the Schur product theorem the result is positive
 semidefinite whenever $K$ and $T$ are; it keeps $K$'s short-range behaviour,
 which dominates kriging weights, and it is exactly zero beyond the taper's
 range. `tapered_operator` stores only the non-zeros, about $n \bar m$ of them
-for $\bar m$ neighbours per point, as a `gaussx.SparseOperator` that
-`gaussx.SparseCholeskySolver` factorises for exact solves and
+for $\bar m$ neighbours per point, as a `gaussx_linalg.SparseOperator` that
+`gaussx_linalg.SparseCholeskySolver` factorises for exact solves and
 log-determinants.
 
 The sparsity pattern comes from `radius_neighbors` on the host (so `X` must be
@@ -380,13 +380,13 @@ hyperparameters. Pass the `pattern` of an earlier result to skip the search,
 which also makes the call `jit`-compatible.
 
 ```python
-import gaussx as gx
+import gaussx_linalg
 import jax.numpy as jnp
 import kernellib as kl
 
 K = kl.tapered_operator(kl.Matern(lengthscale=0.2, nu=1.5), X, taper_range=0.3)
 K = K.add_diagonal(jnp.full(X.shape[0], noise))  # same symmetric pattern
-logdet = gx.SparseCholeskySolver().logdet(K)
+logdet = gaussx_linalg.SparseCholeskySolver().logdet(K)
 
 # (lon, lat) stations: a great-circle Wendland taper, range in kilometres
 K_geo = kl.tapered_operator(
@@ -799,7 +799,7 @@ The two finite-element operators the kernels are built from are public:
 `mesh_fem_projector` the interpolation matrix from vertex values to points.
 The entries come from `functax.geometry.p1_matrices` and `p1_interpolation`;
 kernellib wraps them in a `lineax.DiagonalLinearOperator` and
-`gaussx.SparseOperator`s.
+`gaussx_linalg.SparseOperator`s.
 
 ::: kernellib.mesh_fem_matrices
 
@@ -890,7 +890,7 @@ rows (row ``n * D + i`` is component ``i`` at location ``n``), matching
 through $k_\Phi$), each with its own lengthscale and variance:
 
 ```python
-import gaussx as gx
+import gaussx_linalg
 import kernellib as kl
 from kernellib._einx import rearrange
 
@@ -899,7 +899,9 @@ k = kl.Helmholtz(
     stream=kl.RBF(lengthscale=30.0, variance=1.0),  # rotational part
 )
 Xv = kl.vector_inputs(X)  # X: (N, 2) positions; rows (n i)
-alpha = gx.solve(kl.to_operator(k, Xv, noise=1e-3), rearrange(UV, "n i -> (n i)"))
+alpha = gaussx_linalg.solve(
+    kl.to_operator(k, Xv, noise=1e-3), rearrange(UV, "n i -> (n i)")
+)
 UV_star = rearrange(k(kl.vector_inputs(X_star), Xv) @ alpha, "(n i) -> n i", i=2)
 ```
 

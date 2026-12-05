@@ -28,16 +28,16 @@ proximity graphs and ICAR structure matrices.
 
 `Graph` stores a weighted, undirected graph as a static edge list
 (`GraphTopology`, each edge once) and one traced weight per edge. Its
-Laplacian, adjacency and incidence matrices are `gaussx.SparseOperator`s whose
+Laplacian, adjacency and incidence matrices are `gaussx_linalg.SparseOperator`s whose
 pattern is built once from the topology, so a sparse Cholesky's symbolic
 analysis is reused across reweightings, `jit` and `vmap`. `GridGraph` is a
 lattice in row-major node order that never stores its edges; with
-`connectivity="face"` its Laplacian is a nested `gaussx.KroneckerSum` of 1-D
+`connectivity="face"` its Laplacian is a nested `gaussx_linalg.KroneckerSum` of 1-D
 path (or, per periodic axis, cycle) Laplacians.
 
 ```python
 g = kl.GridGraph((1024, 1024))  # 10^6 nodes, no edge list stored
-L = g.laplacian_operator()  # gx.KroneckerSum(L_1024, L_1024)
+L = g.laplacian_operator()  # gaussx_linalg.KroneckerSum(L_1024, L_1024)
 roughness = g.dirichlet_energy(einx.id("h w -> (h w)", image))
 B = graph.incidence_operator()  # (E, N), B^T B = L
 ```
@@ -199,7 +199,7 @@ with $\beta = \ell^2/2$.
 
 The graph side of intrinsic GMRFs (Besag / ICAR, BYM2) in gaussx and
 pyrox-lgm. `structure_matrix(graph)` is the Besag structure $R = L$ (a
-`gaussx.SparseOperator`, or a `gaussx.KroneckerSum` on a grid), and with
+`gaussx_linalg.SparseOperator`, or a `gaussx_linalg.KroneckerSum` on a grid), and with
 `scaled=True` it is BYM2-scaled per connected component.
 `graph_null_space` gives the sum-to-zero constraints, one per component.
 `mesh_graph(vertices, triangles, weighting="cotangent")` has the P1 FEM

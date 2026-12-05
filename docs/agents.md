@@ -61,7 +61,7 @@ search the capability index
 - Kernels are `kernellib` classes (`kl.RBF(lengthscale=...)`, `kl.Matern`,
   composites with `+` / `*`); their hyperparameters are array leaves, so
   rebuild a kernel to change them and let `jax.grad` reach them.
-- Solve with `gaussx.solve(kl.to_operator(kernel, X, noise=s2), y)`, never
+- Solve with `gaussx_linalg.solve(kl.to_operator(kernel, X, noise=s2), y)`, never
   `jnp.linalg.solve` / `cho_solve` on a Gram; for large N use
   `implicit=True` with an iterative gaussx strategy, or
   `kl.KRR(preconditioner="nystrom")`, `kl.Falkon`, `kl.EigenPro`.

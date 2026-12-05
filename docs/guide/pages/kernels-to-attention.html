@@ -877,7 +877,7 @@ def attention_head(
 <pre><span class="c"># Shapes: N_Ωy observed cells (obs); Q query cells (q)</span>
 <span class="un"># Units:  [y] = ppb;  [s] = km;  [1] = dimensionless</span>
 import einx
-import gaussx as gx
+import gaussx_linalg
 import kernellib as kl
 
 <span class="mk"># today (kernellib)</span>
@@ -890,7 +890,7 @@ y_bar = einx.mean("[obs]", y_obs)                          <span class="c"># (ob
 op = kl.to_operator(kernel, s_obs, noise=2.5**2)            <span class="c"># (obs, 2) → (obs, obs) PSD op</span> <span class="un">[y]²</span>
 <span class="mk"># today (gaussx)</span>
 <span class="c"># α = (K_SS + σ_ε² I)⁻¹ (y − ȳ 1)</span>
-alpha = gx.solve(op, y_obs - y_bar)                         <span class="c"># → (obs,)</span>          <span class="un">[y]⁻¹</span>
+alpha = gaussx_linalg.solve(op, y_obs - y_bar)                         <span class="c"># → (obs,)</span>          <span class="un">[y]⁻¹</span>
 <span class="mk"># today (kernellib)</span>
 <span class="c"># [K_*S]_qn = k(s_q, sₙ)</span>
 cross = kernel(s_query, s_obs)                              <span class="c"># → (Q, obs)</span>        <span class="un">[y]²</span>

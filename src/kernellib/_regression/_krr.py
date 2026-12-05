@@ -8,7 +8,7 @@ from typing import Literal, TypeGuard
 
 import einx
 import equinox as eqx
-import gaussx as gx
+import gaussx_linalg
 import jax
 import jax.numpy as jnp
 import lineax as lx
@@ -46,8 +46,8 @@ class KRR(AbstractEstimator):
     The ridge is scaled by ``n`` so that ``regularization`` means the same
     thing here as in `Falkon` (which with every point as a centre reduces to
     this) and does not need retuning as the data grows. The system is solved
-    by ``solver``: `gaussx.DenseSolver` (Cholesky) by default, or any other
-    strategy, e.g. ``gaussx.CGSolver()`` with ``implicit=True`` for a
+    by ``solver``: `gaussx_linalg.DenseSolver` (Cholesky) by default, or any other
+    strategy, e.g. ``gaussx_linalg.CGSolver()`` with ``implicit=True`` for a
     matrix-free ``O(N)``-memory solve.
 
     **Preconditioned CG.** Plain CG on $(K + \lambda n I)\alpha = y$ needs
@@ -56,19 +56,19 @@ class KRR(AbstractEstimator):
     ``preconditioner="nystrom"`` or ``"rpcholesky"``, `fit` builds a rank
     ``preconditioner_rank`` preconditioner from $K$ (with the shift
     $\lambda n$ passed separately, so the ridge is never counted twice) and
-    solves by `gaussx.PreconditionedCGSolver`. A rank near the effective
+    solves by `gaussx_linalg.PreconditionedCGSolver`. A rank near the effective
     dimension $d_{\mathrm{eff}}(\lambda n) = \sum_i \lambda_i / (\lambda_i +
     \lambda n)$ makes $\kappa = O(1)$. With ``implicit=True`` the kernel
     matrix is never formed, so this scales to ``n = 10^5`` and beyond.
 
-    - ``"nystrom"``: `gaussx.NystromPreconditioner` (randomized Nyström,
+    - ``"nystrom"``: `gaussx_linalg.NystromPreconditioner` (randomized Nyström,
       ``preconditioner_rank`` matvecs with $K$).
-    - ``"rpcholesky"``: `gaussx.PartialCholeskyPreconditioner` with random
+    - ``"rpcholesky"``: `gaussx_linalg.PartialCholeskyPreconditioner` with random
       pivoting (Díaz, Epperly, Frangella, Tropp & Webber, 2023),
       ``O(N r)`` kernel evaluations instead of ``r`` full matvecs: the
       better choice when kernel evaluations are expensive.
 
-    ``solver=None`` (the default) means `gaussx.DenseSolver` without a
+    ``solver=None`` (the default) means `gaussx_linalg.DenseSolver` without a
     preconditioner, as before, and preconditioned CG with one. An explicit
     ``solver`` is used as given, and cannot be combined with a
     preconditioner.
@@ -101,11 +101,12 @@ class KRR(AbstractEstimator):
       matrix-free by GMRES (restarted every ``min(N, 50)`` Krylov
       iterations), with ``rtol = atol = tol`` and a budget of ``max_steps``
       restart cycles, or with the ``rtol``, ``atol`` and ``max_steps`` of
-      an explicit ``solver`` that has them (e.g. `gaussx.CGSolver`). A
+      an explicit ``solver`` that has them (e.g. `gaussx_linalg.CGSolver`). A
       ``preconditioner`` applies to the Woodbury path only.
 
     **Iterative solves.** When `fit` solves iteratively (preconditioned CG,
-    an explicit `gaussx.CGSolver` or `gaussx.PreconditionedCGSolver`, or the
+    an explicit `gaussx_linalg.CGSolver` or
+    `gaussx_linalg.PreconditionedCGSolver`, or the
     matrix-free GMRES of the penalised path), the fitted model records
     ``n_iter``, the iterations taken, and ``converged``, whether the
     tolerance was reached within the budget, one per target column for
@@ -192,7 +193,7 @@ class KRR(AbstractEstimator):
 
     kernel: AbstractKernel
     regularization: float | Float[Array, ""] = 1e-3
-    solver: gx.AbstractSolverStrategy | None = None
+    solver: gaussx_linalg.AbstractSolverStrategy | None = None
     implicit: bool = eqx.field(default=False, static=True)
     penalty_weight: float | Float[Array, ""] = 0.0
     preconditioner: Preconditioner = eqx.field(default="none", static=True)
@@ -252,7 +253,7 @@ class KRR(AbstractEstimator):
                 positive semidefinite (otherwise the objective is unbounded);
                 one not tagged symmetric is symmetrised, since only
                 $(M + M^\top)/2$ enters the objective. A symmetric
-                `gaussx.LowRankUpdate` takes the Woodbury path and must have
+                `gaussx_linalg.LowRankUpdate` takes the Woodbury path and must have
                 a zero diagonal base.
             mask: Optional boolean mask of labelled points, shape ``(N,)``.
             key: PRNG key for the preconditioner; required when
@@ -296,25 +297,25 @@ class KRR(AbstractEstimator):
 
     def _solve(
         self,
-        solver: gx.AbstractSolverStrategy,
+        solver: gaussx_linalg.AbstractSolverStrategy,
         A: lx.AbstractLinearOperator,
         b: Float[Array, " N"],
     ) -> _Solved:
         """``A^{-1} b`` by ``solver``; for gaussx's CG strategies, the same
         lineax CG solve, with ``throw`` and the iteration statistics."""
-        if isinstance(solver, gx.PreconditionedCGSolver):
+        if isinstance(solver, gaussx_linalg.PreconditionedCGSolver):
             precond = solver.preconditioner
             if precond is None:  # built per solve, as gaussx does
-                precond = gx.PartialCholeskyPreconditioner(
+                precond = gaussx_linalg.PartialCholeskyPreconditioner(
                     rank=solver.preconditioner_rank, shift=solver.shift
                 )
-            solver = gx.CGSolver(
+            solver = gaussx_linalg.CGSolver(
                 rtol=solver.rtol,
                 atol=solver.atol,
                 max_steps=solver.max_steps,
                 preconditioner=precond,
             )
-        if not isinstance(solver, gx.CGSolver):
+        if not isinstance(solver, gaussx_linalg.CGSolver):
             x = solver.solve(A, b)
             if self.throw:
                 # Since gaussx 0.6.3 (#537) a singular dense solve returns
@@ -364,25 +365,25 @@ class KRR(AbstractEstimator):
 
     def _solver(
         self, X: Float[Array, "N D"], key: PRNGKeyArray | None
-    ) -> gx.AbstractSolverStrategy:
+    ) -> gaussx_linalg.AbstractSolverStrategy:
         """The solver strategy for ``K + lambda n I``: as given, dense, or
         preconditioned CG with a preconditioner built from ``K`` once."""
         if self.preconditioner == "none":
-            return gx.DenseSolver() if self.solver is None else self.solver
+            return gaussx_linalg.DenseSolver() if self.solver is None else self.solver
         assert key is not None  # checked in fit
         n = X.shape[0]
         K = to_operator(self.kernel, X, implicit=self.implicit)
         rank = min(self.preconditioner_rank, n)
         shift = self.regularization * n
         if self.preconditioner == "nystrom":
-            precond = gx.NystromPreconditioner.from_operator(
+            precond = gaussx_linalg.NystromPreconditioner.from_operator(
                 K, rank, shift=shift, key=key
             )
         else:
-            precond = gx.PartialCholeskyPreconditioner.from_operator(
+            precond = gaussx_linalg.PartialCholeskyPreconditioner.from_operator(
                 K, rank, shift=shift, pivoting="random", key=key
             )
-        return gx.PreconditionedCGSolver(
+        return gaussx_linalg.PreconditionedCGSolver(
             preconditioner=precond,
             rtol=self.tol,
             atol=self.tol,
@@ -478,9 +479,9 @@ class KRR(AbstractEstimator):
         self,
         X: Float[Array, "N D"],
         y: Float[Array, " N"] | Float[Array, "N C"],
-        penalty: gx.LowRankUpdate,
+        penalty: gaussx_linalg.LowRankUpdate,
         scale: Float[Array, ""],
-        solver: gx.AbstractSolverStrategy,
+        solver: gaussx_linalg.AbstractSolverStrategy,
     ) -> tuple[
         Float[Array, " N"] | Float[Array, "N C"],
         Int[Array, ""] | Int[Array, " C"] | None,
@@ -650,15 +651,15 @@ def _symmetric_mv(penalty: lx.AbstractLinearOperator | None):
 
 def _is_low_rank(
     penalty: lx.AbstractLinearOperator | None,
-) -> TypeGuard[gx.LowRankUpdate]:
-    """A symmetric-tagged `gaussx.LowRankUpdate` on a diagonal base, for Woodbury.
+) -> TypeGuard[gaussx_linalg.LowRankUpdate]:
+    """A symmetric `gaussx_linalg.LowRankUpdate` on a diagonal base, for Woodbury.
 
     The base must be zero; `_fit_woodbury` checks it (eagerly, or at run time
     under ``jit``). Untagged low-rank operators take the general path, which
     symmetrises them.
     """
     return (
-        isinstance(penalty, gx.LowRankUpdate)
+        isinstance(penalty, gaussx_linalg.LowRankUpdate)
         and isinstance(penalty.base, lx.DiagonalLinearOperator)
         and lx.is_symmetric(penalty)
     )

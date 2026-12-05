@@ -27,7 +27,7 @@ from typing import Literal
 
 import einx
 import equinox as eqx
-import gaussx as gx
+import gaussx_linalg
 import jax
 import jax.numpy as jnp
 import lineax as lx
@@ -71,7 +71,7 @@ def laplacian_eigpairs(
       of their sums, outer-product eigenvectors. No eigensolver runs: the
       cost is a sort of the ``N`` sums, and float32 keeps full relative
       precision at the bottom of the spectrum.
-    - ``"lanczos"``: `gaussx.eig` of $cI - L$, for the Gershgorin bound
+    - ``"lanczos"``: `gaussx_linalg.eig` of $cI - L$, for the Gershgorin bound
       $c = \max_i (d_i + \sum_j |W_{ij}|) \ge \lambda_{\max}(L)$ ($2$ for
       ``"symmetric"``), with Krylov dimension ``n + oversample``,
       residual-checked (below).
@@ -432,7 +432,7 @@ def _lanczos(
     n_nodes = L.in_size()
 
     def solve(extra: int):
-        mu, V = gx.eig(shifted, rank=min(n + extra, n_nodes), key=key)
+        mu, V = gaussx_linalg.eig(shifted, rank=min(n + extra, n_nodes), key=key)
         top = jnp.argsort(-mu)[:n]
         return c - mu[top], V[:, top], c
 

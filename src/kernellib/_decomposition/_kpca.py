@@ -19,7 +19,7 @@ $\phi$ (Nyström, random Fourier, ...) replaces the kernel and kernel PCA
 becomes ordinary PCA of $\phi(X)$, in $O(N R^2)$.
 
 **Randomized.** With ``eigen_solver="randomized"`` the kernel is exact but
-the eigendecomposition is approximate: `gaussx.randomized_eigh`, a range
+the eigendecomposition is approximate: `gaussx_sketch.randomized_eigh`, a range
 finder with $q$ = ``n_power_iter`` power iterations, runs on the doubly
 centred, matrix-free operator $HKH$. It needs $(2q + 1)(k + p)$ matvecs
 ($p$ = ``oversample``), $O(N^2 (k + p) q)$ kernel work and $O(N (k + p))$
@@ -70,7 +70,7 @@ from typing import Literal
 
 import einx
 import equinox as eqx
-import gaussx as gx
+import gaussx_sketch
 import jax
 import jax.numpy as jnp
 import lineax as lx
@@ -100,7 +100,7 @@ class KernelPCA(eqx.Module):
         n_components: Number of components.
         approx: Optional unfitted feature map for the ``O(N R^2)`` path.
         eigen_solver: ``"dense"`` (default, ``eigh`` of the centred Gram) or
-            ``"randomized"`` (`gaussx.randomized_eigh` on the matrix-free
+            ``"randomized"`` (`gaussx_sketch.randomized_eigh` on the matrix-free
             $HKH$; needs a ``key`` in `fit`). Plain kernel PCA only.
         n_power_iter: Power iterations $q$ of the randomized range finder.
         oversample: Extra range-finder columns $p$ (capped so that
@@ -372,7 +372,7 @@ class KernelPCA(eqx.Module):
             col = K_op.mv(jnp.ones(n, dtype=X.dtype)) / n
             total = jnp.mean(col)
             # randomized_eigh returns the eigenpairs in ascending order.
-            lam, U = gx.randomized_eigh(
+            lam, U = gaussx_sketch.randomized_eigh(
                 _doubly_centred(K_op, n),
                 self.n_components,
                 oversample=min(self.oversample, n - self.n_components),

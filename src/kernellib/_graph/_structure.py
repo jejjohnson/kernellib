@@ -10,13 +10,13 @@ per component.
 $R^\ast = sR$ so that the geometric mean of the marginal variances under the
 constraints is 1, $s = \exp\big(\frac1N \sum_i \log [R^{+}]_{ii}\big)$, so
 that a precision $\tau$ means the same on every graph. Following R-INLA, each
-connected component is scaled separately (`gaussx.generalized_variance_scale`
+connected component is scaled separately (`gaussx_linalg.generalized_variance_scale`
 computes $s$); an isolated node has no edges and nothing to scale.
 
 **Covariance and precision form on one graph.** The graph Matérn kernel
 (`matern_graph_kernel`, `kernellib.functional.graph_matern_spectrum`) has
 spectrum $(2\nu/\ell^2 + \lambda)^{-\nu}$; gaussx's grid SPDE precision
-(`gaussx.spde_precision_grid`) has covariance spectrum
+(`gaussx_linalg.spde_precision_grid`) has covariance spectrum
 $\tau^{-2}(\kappa^2 + \lambda)^{-\alpha}$ on the same unnormalised Laplacian.
 They are the same family with $\nu = \alpha$ and $2\nu / \ell^2 = \kappa^2$,
 i.e. ``lengthscale = sqrt(2 * alpha) / kappa``, and agree once each is
@@ -27,7 +27,7 @@ border of a non-periodic grid.
 
 from __future__ import annotations
 
-import gaussx as gx
+import gaussx_linalg
 import jax.numpy as jnp
 import lineax as lx
 import numpy as np
@@ -80,12 +80,12 @@ def structure_matrix(
     r"""The Besag (ICAR) structure matrix $R = L$, optionally BYM2-scaled.
 
     The unnormalised Laplacian operator, tagged symmetric and positive
-    semidefinite: a `gaussx.SparseOperator` for a `Graph` (sparse Cholesky
-    and selected inversion in gaussx), a `gaussx.KroneckerSum` for a
+    semidefinite: a `gaussx_linalg.SparseOperator` for a `Graph` (sparse Cholesky
+    and selected inversion in gaussx), a `gaussx_linalg.KroneckerSum` for a
     face-connected `GridGraph` (exact eigen-structured solves).
 
     With ``scaled=True`` each connected component $C$ is multiplied by
-    $s_C$ (`gaussx.generalized_variance_scale` on that component), so the
+    $s_C$ (`gaussx_linalg.generalized_variance_scale` on that component), so the
     geometric mean of its marginal variances under the sum-to-zero
     constraint is 1: the scaled structure of BYM2. A lattice is connected,
     so a `GridGraph` keeps its Kronecker structure (its axis weights are
@@ -114,7 +114,7 @@ def structure_matrix(
     n_comp = int(labels.max()) + 1
     if isinstance(graph, GridGraph) and graph.connectivity == "face" and n_comp == 1:
         L = graph.laplacian_operator()
-        s = gx.generalized_variance_scale(L, graph_null_space(graph))
+        s = gaussx_linalg.generalized_variance_scale(L, graph_null_space(graph))
         return GridGraph(
             graph.shape,
             connectivity=graph.connectivity,
@@ -146,7 +146,7 @@ def structure_matrix(
         L_c = Graph(sub, weights[edges]).laplacian_operator()
         ids.append(c)
         scales.append(
-            gx.generalized_variance_scale(
+            gaussx_linalg.generalized_variance_scale(
                 L_c, jnp.ones(int(sizes[c]), dtype=weights.dtype)
             )
         )

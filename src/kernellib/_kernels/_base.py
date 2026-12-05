@@ -41,7 +41,7 @@ class GramParts(NamedTuple):
 
     Reported by `AbstractKernel._gram_structure` for kernels whose Gram is
     diagonal and/or low-rank; `to_operator` assembles it into a
-    `gaussx.LowRankUpdate` (or a `lineax.DiagonalLinearOperator`) instead of
+    `gaussx_linalg.LowRankUpdate` (or a `lineax.DiagonalLinearOperator`) instead of
     a dense matrix. Either part may be ``None``.
 
     Attributes:

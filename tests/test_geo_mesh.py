@@ -6,7 +6,7 @@ import math
 
 import einx
 import equinox as eqx
-import gaussx as gx
+import gaussx_linalg
 import jax
 import jax.numpy as jnp
 import lineax as lx
@@ -184,7 +184,7 @@ def test_to_operator_keeps_low_rank(ico2) -> None:
     k = kl.MeshMatern(V, T, lengthscale=0.4, n_components=30)
     X = _all_vertices(k)
     op = kl.to_operator(k, X)
-    assert isinstance(op, gx.LowRankUpdate)
+    assert isinstance(op, gaussx_linalg.LowRankUpdate)
     np.testing.assert_allclose(op.as_matrix(), k(X, X), atol=1e-10)
 
 
@@ -255,7 +255,7 @@ def test_fem_matrices_are_a_mass_and_a_laplacian(mesh) -> None:
     V, T = mesh()
     C, G = kl.mesh_fem_matrices(V, T)
     assert isinstance(C, lx.DiagonalLinearOperator)
-    assert isinstance(G, gx.SparseOperator)
+    assert isinstance(G, gaussx_linalg.SparseOperator)
     assert lx.is_symmetric(G) and lx.is_positive_semidefinite(G)
     dense = G.as_matrix()
     assert jnp.allclose(dense, rearrange(dense, "v w -> w v"), atol=1e-12)
@@ -276,7 +276,7 @@ def test_fem_matrices_are_a_mass_and_a_laplacian(mesh) -> None:
 def test_fem_projector_reproduces_vertices_and_linear_functions(mesh) -> None:
     V, T = mesh()
     A = kl.mesh_fem_projector(V, T, V)
-    assert isinstance(A, gx.SparseOperator)
+    assert isinstance(A, gaussx_linalg.SparseOperator)
     assert jnp.allclose(A.as_matrix(), jnp.eye(V.shape[0]), atol=1e-10)
     centroids = einx.mean("t [c] d", V[T])
     P = kl.mesh_fem_projector(V, T, centroids)
@@ -320,14 +320,14 @@ def test_fem_operators_reject_a_bad_mesh() -> None:
 @pytest.mark.parametrize("mesh", MESHES)
 def test_fem_operators_equal_the_gaussx_ones(mesh) -> None:
     # gaussx removes fem_matrices and fem_projector in gaussx#931.
-    if not hasattr(gx, "fem_matrices"):
+    if not hasattr(gaussx_linalg, "fem_matrices"):
         pytest.skip("this gaussx has no fem_matrices")
     V, T = mesh()
     C, G = kl.mesh_fem_matrices(V, T)
-    C_ref, G_ref = gx.fem_matrices(V, T)
+    C_ref, G_ref = gaussx_linalg.fem_matrices(V, T)
     assert jnp.allclose(C.diagonal, C_ref.diagonal, rtol=0.0, atol=1e-12)
     assert jnp.allclose(G.as_matrix(), G_ref.as_matrix(), rtol=0.0, atol=1e-12)
     points = einx.mean("t [c] d", V[T])
     A = kl.mesh_fem_projector(V, T, points)
-    A_ref = gx.fem_projector(V, T, points)
+    A_ref = gaussx_linalg.fem_projector(V, T, points)
     assert jnp.allclose(A.as_matrix(), A_ref.as_matrix(), rtol=0.0, atol=1e-12)

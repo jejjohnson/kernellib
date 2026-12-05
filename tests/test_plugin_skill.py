@@ -5,7 +5,7 @@ agents in downstream projects read before writing kernel methods on
 kernellib, so a stale name or a broken example there teaches them the wrong
 API. These tests run its worked example and check that every ``kl.X`` /
 ``kernellib.X`` / ``kernellib.functional.X`` / ``kernellib.sklearn.X`` /
-``gaussx.X`` it and the plugin's reviewer name is a current public name.
+``gaussx_linalg.X`` it and the plugin's reviewer name is a current public name.
 """
 
 from __future__ import annotations
@@ -26,9 +26,10 @@ if not SKILL.is_file():
     # A built distribution ships tests/ without the repository root.
     pytest.skip("the plugin is not present", allow_module_level=True)
 
-_ALIASES = {"kl": "kernellib", "gx": "gaussx"}
+_ALIASES = {"kl": "kernellib"}
 _NAME = re.compile(
-    r"(?<![\w./])(kl|gx|gaussx|kernellib\.functional|kernellib\.sklearn|kernellib)"
+    r"(?<![\w./])(kl|gaussx_sketch|gaussx_linalg|gaussx_infer"
+    r"|kernellib\.functional|kernellib\.sklearn|kernellib)"
     r"\.([A-Za-z_]\w*)"
 )
 _BLOCKS = re.compile(r"```python\n(.*?)```", re.S)

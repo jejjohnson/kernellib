@@ -13,7 +13,7 @@ $$
 the mixed-product rule $(a^\top a')(b^\top b') = (a \otimes b)^\top
 (a' \otimes b')$. The product has $R_s R_t$ features and is PSD by
 construction. On a full grid the feature matrix is itself a Kronecker product,
-which `gaussx.Kronecker` keeps factored.
+which `gaussx_linalg.Kronecker` keeps factored.
 """
 
 from __future__ import annotations
@@ -22,7 +22,7 @@ import dataclasses
 
 import einx
 import equinox as eqx
-import gaussx as gx
+import gaussx_linalg
 import lineax as lx
 from jaxtyping import Array, Float
 
@@ -56,7 +56,7 @@ class KroneckerFeatures(AbstractFeatureMap):
     order (row $i N_t + j$ is site $i$ at time $j$), the feature matrix is the
     Kronecker product
     $\Phi = \Phi_s \otimes \Phi_t \in \mathbb{R}^{N_s N_t \times R_s R_t}$.
-    `features_grid` returns it as a `gaussx.Kronecker` of the two factors
+    `features_grid` returns it as a `gaussx_linalg.Kronecker` of the two factors
     without forming it, which costs $O(N_s R_s + N_t R_t)$ memory instead of
     $O(N_s N_t R_s R_t)$. The identities used, with **row-major** $\mathrm{vec}$
     (stack the rows; this is ``rearrange(X, "a b -> (a b)")`` and matches
@@ -150,7 +150,7 @@ class KroneckerFeatures(AbstractFeatureMap):
         >>> G = einx.dot("n f, m f -> n m", Phi, Phi)
         >>> bool(jnp.max(jnp.abs(G - k(X, X))) < 1e-3)
         True
-        >>> op = kf.features_grid(Xs, Xt)  # gaussx.Kronecker, never densified
+        >>> op = kf.features_grid(Xs, Xt)  # gaussx_linalg.Kronecker, never densified
         >>> op.out_size(), op.in_size()
         (30, 576)
         >>> bool(jnp.allclose(op.as_matrix(), Phi))
@@ -222,8 +222,8 @@ class KroneckerFeatures(AbstractFeatureMap):
 
     def features_grid(
         self, Xs: Float[Array, "Ns Ds"], Xt: Float[Array, "Nt Dt"]
-    ) -> gx.Kronecker:
-        r"""The grid feature matrix $\Phi_s \otimes \Phi_t$ as a `gaussx.Kronecker`.
+    ) -> gaussx_linalg.Kronecker:
+        r"""The grid features $\Phi_s \otimes \Phi_t$, a `gaussx_linalg.Kronecker`.
 
         Rows are the ``Ns * Nt`` (site, time) pairs in site-major order, i.e.
         row $i N_t + j$ is ``(Xs[i], Xt[j])``; the ``Ns * Nt x Rs * Rt``
@@ -238,7 +238,7 @@ class KroneckerFeatures(AbstractFeatureMap):
             raise RuntimeError(
                 "KroneckerFeatures is not fitted; call .fit(kernel, X) first."
             )
-        return gx.Kronecker(
+        return gaussx_linalg.Kronecker(
             lx.MatrixLinearOperator(self.space_map(Xs)),
             lx.MatrixLinearOperator(self.time_map(Xt)),
         )

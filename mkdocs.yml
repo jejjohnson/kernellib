@@ -52,9 +52,9 @@ plugins:
         python:
           paths: [src]
           options:
-            # hadamard_transform is a re-export of gaussx's; load gaussx so
+            # hadamard_transform is a re-export of gaussx's; load gaussx-sketch so
             # the alias resolves.
-            preload_modules: [gaussx]
+            preload_modules: [gaussx_sketch, gaussx_linalg]
             docstring_style: google
             docstring_section_style: table
             show_source: true

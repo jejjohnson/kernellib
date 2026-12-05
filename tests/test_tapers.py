@@ -8,7 +8,7 @@ from __future__ import annotations
 
 import functools
 
-import gaussx as gx
+import gaussx_infer
 import jax
 import jax.numpy as jnp
 import jax.random as jr
@@ -114,7 +114,7 @@ def test_the_soar_taper_has_curvature_minus_one_over_l_squared_at_zero() -> None
 def test_a_taper_equals_the_gaussx_copy(name: str) -> None:
     # gaussx removes its copies in gaussx#930; the pinned release may also
     # predate one of them.
-    theirs = getattr(gx, name, None)
+    theirs = getattr(gaussx_infer, name, None)
     if theirs is None:
         pytest.skip(f"this gaussx has no {name}")
     r = jnp.linspace(0.0, 5.0, 5001)
@@ -173,7 +173,7 @@ def test_localization_matrix_runs_under_jit() -> None:
 
 
 def test_localization_matrix_equals_the_gaussx_copy() -> None:
-    theirs = getattr(gx, "localization_matrix", None)
+    theirs = getattr(gaussx_infer, "localization_matrix", None)
     if theirs is None:
         pytest.skip("this gaussx has no localization_matrix")
     A = jr.normal(jr.key(0), (7, 3))

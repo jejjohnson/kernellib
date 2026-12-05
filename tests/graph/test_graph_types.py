@@ -6,7 +6,7 @@ import functools as ft
 import itertools
 
 import equinox as eqx
-import gaussx as gx
+import gaussx_linalg
 import jax
 import jax.numpy as jnp
 import lineax as lx
@@ -242,7 +242,7 @@ class TestGridGraph:
         L = g.laplacian_operator()
         dense = _dense_grid_laplacian(shape, periodic, axis_weights)
         if len(shape) > 1:
-            assert isinstance(L, gx.KroneckerSum)
+            assert isinstance(L, gaussx_linalg.KroneckerSum)
         assert lx.is_symmetric(L) and lx.is_positive_semidefinite(L)
         f = jax.random.normal(jax.random.key(0), (g.n_nodes,))
         matrix, mv = jax.jit(lambda L: (L.as_matrix(), L.mv(f)))(L)
@@ -250,7 +250,7 @@ class TestGridGraph:
         assert np.allclose(mv, dense @ f)
         # The sparse path over the explicit edge list agrees.
         sparse = kl.AbstractGraph.laplacian_operator(g)
-        assert isinstance(sparse, gx.SparseOperator)
+        assert isinstance(sparse, gaussx_linalg.SparseOperator)
         assert np.allclose(sparse.as_matrix(), dense)
 
     @pytest.mark.parametrize("periodic", [False, (True, False)])
@@ -259,7 +259,7 @@ class TestGridGraph:
             (3, 4), connectivity="full", periodic=periodic, axis_weights=[1.0, 3.0]
         )
         L = g.laplacian_operator()
-        assert isinstance(L, gx.SparseOperator)
+        assert isinstance(L, gaussx_linalg.SparseOperator)
         flags = (periodic,) * 2 if isinstance(periodic, bool) else periodic
         dense = _dense_grid_laplacian((3, 4), flags, (1.0, 3.0), "full")
         assert np.allclose(L.as_matrix(), dense)
@@ -275,7 +275,7 @@ class TestGridGraph:
     def test_normalized_laplacians_are_sparse(self, normalization):
         g = kl.GridGraph((3, 4), periodic=(False, True))
         L = g.laplacian_operator(normalization)
-        assert isinstance(L, gx.SparseOperator)
+        assert isinstance(L, gaussx_linalg.SparseOperator)
         assert np.allclose(
             L.as_matrix(), kl.graph_laplacian(g.to_dense(), normalization)
         )

@@ -45,8 +45,8 @@ same list grouped by module, plus gaussx and geonnax.
      kernellib kernel (`kl.RBF`, `kl.Matern`, …) or
      `kernellib.functional`;
    - `jnp.linalg.solve` / `cholesky` / `inv` / `slogdet` or
-     `jax.scipy.linalg.cho_solve` on `K + σ²I` → `gaussx.solve` /
-     `gaussx.logdet` on `kl.to_operator(kernel, X, noise=σ²)`;
+     `jax.scipy.linalg.cho_solve` on `K + σ²I` → `gaussx_linalg.solve` /
+     `gaussx_linalg.logdet` on `kl.to_operator(kernel, X, noise=σ²)`;
    - a hand-written conjugate-gradient loop, Nyström or pivoted-Cholesky
      preconditioner → `kl.KRR(..., implicit=True, preconditioner=...)` or a
      gaussx strategy;

@@ -3,7 +3,7 @@
 Kernel linear operators, moved from gaussx. Each is a
 `lineax.AbstractLinearOperator` with lineax's structural predicates registered
 (including `lineax.diagonal`, which gaussx's partial-Cholesky preconditioner
-reads), so it works with `gaussx.solve`, `gaussx.logdet` and every gaussx
+reads), so it works with `gaussx_linalg.solve`, `gaussx_linalg.logdet` and every gaussx
 solver strategy.
 
 Most code should not build these directly: `to_operator(kernel, X, ...)` and
@@ -91,18 +91,20 @@ kernel's Gram matrix already has instead of materialising it:
 | Kernel | `to_operator(kernel, X, noise=σ²)` |
 |---|---|
 | `White` | diagonal (`lineax.DiagonalLinearOperator`, PSD-tagged) |
-| `Constant`, `Linear` | `gaussx.LowRankUpdate`, rank 1 / `D + 1`, on a diagonal base |
+| `Constant`, `Linear` | `gaussx_linalg.LowRankUpdate`, rank 1 / `D + 1`, on a diagonal base |
 | `Sum`, `Scaled`, `ActiveDims`, `Warped` of the above | one `LowRankUpdate`: factors concatenated, diagonals added |
 | anything with a dense part (`RBF`, `Product`, ...) | dense `MatrixLinearOperator`, as before |
 
-`gaussx.solve` and `gaussx.logdet` then use the Woodbury identity and the
+`gaussx_linalg.solve` and `gaussx_linalg.logdet` then use the Woodbury identity and the
 matrix-determinant lemma, ``O(N R^2)`` instead of ``O(N^3)``, so a Bayesian
 linear model `kl.Linear() + kl.White(0.1)` on a million points never forms an
 ``N x N`` matrix. Pass `structure="dense"` for the old dense operator.
 
 ```python
-op = kl.to_operator(kl.Linear(bias=1.0) + kl.White(0.1), X)  # gx.LowRankUpdate
-alpha = gx.solve(op, y)  # Woodbury
+op = kl.to_operator(
+    kl.Linear(bias=1.0) + kl.White(0.1), X
+)  # gaussx_linalg.LowRankUpdate
+alpha = gaussx_linalg.solve(op, y)  # Woodbury
 ```
 
 A pure low-rank Gram (no `White`, no `noise`) is singular for rank below
@@ -112,7 +114,7 @@ A pure low-rank Gram (no `White`, no `noise`) is singular for rank below
 ## Low-rank approximations
 
 Nyström ($K \approx K_{nm} K_{mm}^{-1} K_{mn}$), random-Fourier-feature and
-FastFood approximations, returned as `gaussx.LowRankUpdate` so solves and
+FastFood approximations, returned as `gaussx_linalg.LowRankUpdate` so solves and
 log-determinants go through Woodbury automatically. See the
 [kernel approximations example](../../kernel-approximations/).
 
@@ -152,7 +154,7 @@ K_op = kl.fastfood_operator(X, params)  # LowRankUpdate, K ≈ Phi Phi^T
 
 ::: kernellib.fastfood_frequencies
 
-`hadamard_transform` is implemented in gaussx (`gaussx.hadamard_transform`,
+`hadamard_transform` is implemented in gaussx (`gaussx_sketch.hadamard_transform`,
 which its SRHT sketch also uses) and re-exported here unchanged.
 
 ::: kernellib.hadamard_transform

@@ -84,7 +84,7 @@ class KernelRidge(_Regressor):
         regularization: Ridge $\lambda$.
         solver: A gaussx solver strategy; ``None`` for dense Cholesky, or
             preconditioned CG with a ``preconditioner``.
-        implicit: Matrix-free kernel operator (pair with ``gx.CGSolver()`` or
+        implicit: Matrix-free kernel operator (pair with ``gaussx_linalg.CGSolver()`` or
             a ``preconditioner``).
         preconditioner: ``"none"``, ``"nystrom"`` or ``"rpcholesky"``; see
             `kernellib.KRR`.

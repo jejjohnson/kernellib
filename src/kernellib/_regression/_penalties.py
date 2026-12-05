@@ -17,7 +17,7 @@ from __future__ import annotations
 
 from typing import Literal
 
-import gaussx as gx
+import gaussx_linalg
 import jax.numpy as jnp
 import lineax as lx
 from jaxtyping import Array, Float
@@ -47,7 +47,7 @@ def hsic_penalty(
     ``S`` as ``penalty_weight`` grows.
 
     When $K_s$ has an exact low-rank form, the result is a pure low-rank
-    `gaussx.LowRankUpdate` (zero diagonal base), which `KRR` solves by
+    `gaussx_linalg.LowRankUpdate` (zero diagonal base), which `KRR` solves by
     Woodbury at the cost of ``r + 1`` ordinary KRR solves:
 
     - a `Linear` kernel: $H K_s H = v\,H S S^\top H$ (the bias cancels under
@@ -90,7 +90,7 @@ def hsic_penalty(
         Q = _centre_columns(jnp.asarray(Phi, dtype=jnp.result_type(Phi, float))) / n
         weights = jnp.full(Q.shape[1], variance, dtype=Q.dtype)
         zero = lx.DiagonalLinearOperator(jnp.zeros(n, dtype=Q.dtype))
-        return gx.LowRankUpdate(
+        return gaussx_linalg.LowRankUpdate(
             base=zero,
             U=Q,
             d=weights,
@@ -119,7 +119,7 @@ def laplacian_penalty(
     A dense adjacency gives a dense ``N x N`` operator. A graph (e.g. from
     `knn_graph`) gives its sparse Laplacian operator, scaled, so no
     ``N x N`` matrix is materialised and each matvec costs O(nnz): a
-    `gaussx.SparseOperator` in general, or the scaled Kronecker sum of a
+    `gaussx_linalg.SparseOperator` in general, or the scaled Kronecker sum of a
     face-connected `GridGraph`'s unnormalised Laplacian.
 
     Args:
@@ -148,8 +148,10 @@ def laplacian_penalty(
     if isinstance(W, AbstractGraph):
         n = W.n_nodes
         L_op = W.laplacian_operator(normalization)
-        if isinstance(L_op, gx.SparseOperator):
-            return gx.SparseOperator(L_op.values / n**2, L_op.pattern, tags=tags)
+        if isinstance(L_op, gaussx_linalg.SparseOperator):
+            return gaussx_linalg.SparseOperator(
+                L_op.values / n**2, L_op.pattern, tags=tags
+            )
         return lx.TaggedLinearOperator(L_op / n**2, tags)
     n = W.shape[0]
     L = graph_laplacian(W, normalization)

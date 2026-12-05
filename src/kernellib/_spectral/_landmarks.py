@@ -23,7 +23,7 @@ import equinox as eqx
 import jax
 import jax.numpy as jnp
 import jax.scipy.linalg as jsl
-from gaussx import rp_cholesky
+from gaussx_sketch import rp_cholesky
 from jaxtyping import Array, Float, Int, PRNGKeyArray
 
 from kernellib._einx import einsum, rearrange, reduce
@@ -54,7 +54,7 @@ def select_landmarks(
       Nyström map on ``min(2 M, N)`` points, mixed with the uniform
       distribution with weight ``uniform_mixing``; see `NystromFeatures`.
     - ``"rpcholesky"``: randomly pivoted Cholesky (Chen, Epperly, Tropp &
-      Webber, 2023) through `gaussx.rp_cholesky`. Each landmark is drawn in
+      Webber, 2023) through `gaussx_sketch.rp_cholesky`. Each landmark is drawn in
       proportion to the variance the landmarks so far leave unexplained.
       ``O(N M)`` kernel evaluations, ``O(N M^2)`` arithmetic, the ``N x N``
       Gram never formed, and no tuning; its Nyström error is within a small

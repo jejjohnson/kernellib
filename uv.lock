@@ -817,9 +817,43 @@ jax = [
 ]
 
 [[package]]
-name = "gaussx"
-version = "0.6.5"
-source = { git = "https://github.com/jejjohnson/gaussx.git?tag=v0.6.5#12ff91a68da2886478e9b3a1d0d4c0745d74ca41" }
+name = "gaussx-infer"
+version = "0.10.0"
+source = { git = "https://github.com/jejjohnson/gaussx.git?subdirectory=packages%2Fgaussx-infer&tag=gaussx-v0.10.0#fc1a57e4e11bf6a52cbf7f9ed86b2b6b12ac1b33" }
+dependencies = [
+    { name = "einx" },
+    { name = "equinox" },
+    { name = "gaussx-linalg" },
+    { name = "jax" },
+    { name = "jaxlib" },
+    { name = "jaxtyping" },
+    { name = "lineax" },
+    { name = "matfree" },
+    { name = "numpy" },
+    { name = "optimistix" },
+]
+
+[[package]]
+name = "gaussx-linalg"
+version = "0.10.0"
+source = { git = "https://github.com/jejjohnson/gaussx.git?subdirectory=packages%2Fgaussx-linalg&tag=gaussx-v0.10.0#fc1a57e4e11bf6a52cbf7f9ed86b2b6b12ac1b33" }
+dependencies = [
+    { name = "einx" },
+    { name = "equinox" },
+    { name = "gaussx-sketch" },
+    { name = "jax" },
+    { name = "jaxlib" },
+    { name = "jaxtyping" },
+    { name = "lineax" },
+    { name = "matfree" },
+    { name = "numpy" },
+    { name = "scipy" },
+]
+
+[[package]]
+name = "gaussx-sketch"
+version = "0.10.0"
+source = { git = "https://github.com/jejjohnson/gaussx.git?subdirectory=packages%2Fgaussx-sketch&tag=gaussx-v0.10.0#fc1a57e4e11bf6a52cbf7f9ed86b2b6b12ac1b33" }
 dependencies = [
     { name = "einx" },
     { name = "equinox" },
@@ -827,8 +861,6 @@ dependencies = [
     { name = "jaxlib" },
     { name = "jaxtyping" },
     { name = "lineax" },
-    { name = "matfree" },
-    { name = "optimistix" },
 ]
 
 [[package]]
@@ -1182,7 +1214,8 @@ dependencies = [
     { name = "einx" },
     { name = "equinox" },
     { name = "functax", extra = ["jax"] },
-    { name = "gaussx" },
+    { name = "gaussx-linalg" },
+    { name = "gaussx-sketch" },
     { name = "geophysix" },
     { name = "jax" },
     { name = "jaxlib" },
@@ -1200,6 +1233,7 @@ sklearn = [
 
 [package.dev-dependencies]
 dev = [
+    { name = "gaussx-infer" },
     { name = "pre-commit" },
     { name = "pynndescent" },
     { name = "pytest" },
@@ -1208,6 +1242,7 @@ dev = [
     { name = "scikit-learn" },
 ]
 docs = [
+    { name = "gaussx-infer" },
     { name = "ipykernel" },
     { name = "jupytext" },
     { name = "matplotlib" },
@@ -1235,7 +1270,8 @@ requires-dist = [
     { name = "einx", specifier = ">=0.4.3" },
     { name = "equinox", specifier = ">=0.13.8" },
     { name = "functax", extras = ["jax"], git = "https://github.com/jejjohnson/functax.git?rev=v0.0.17" },
-    { name = "gaussx", git = "https://github.com/jejjohnson/gaussx.git?tag=v0.6.5" },
+    { name = "gaussx-linalg", git = "https://github.com/jejjohnson/gaussx.git?subdirectory=packages%2Fgaussx-linalg&tag=gaussx-v0.10.0" },
+    { name = "gaussx-sketch", git = "https://github.com/jejjohnson/gaussx.git?subdirectory=packages%2Fgaussx-sketch&tag=gaussx-v0.10.0" },
     { name = "geophysix", git = "https://github.com/jejjohnson/geophysix.git?tag=v0.0.12" },
     { name = "jax", specifier = ">=0.10" },
     { name = "jaxlib", specifier = ">=0.10" },
@@ -1248,6 +1284,7 @@ provides-extras = ["sklearn", "neighbors"]
 
 [package.metadata.requires-dev]
 dev = [
+    { name = "gaussx-infer", git = "https://github.com/jejjohnson/gaussx.git?subdirectory=packages%2Fgaussx-infer&tag=gaussx-v0.10.0" },
     { name = "pre-commit", specifier = ">=4.6.0" },
     { name = "pynndescent", specifier = ">=0.5.13" },
     { name = "pytest", specifier = ">=9.1.1" },
@@ -1256,6 +1293,7 @@ dev = [
     { name = "scikit-learn", specifier = ">=1.6" },
 ]
 docs = [
+    { name = "gaussx-infer", git = "https://github.com/jejjohnson/gaussx.git?subdirectory=packages%2Fgaussx-infer&tag=gaussx-v0.10.0" },
     { name = "ipykernel", specifier = ">=7.3.0" },
     { name = "jupytext", specifier = ">=1.19.3" },
     { name = "matplotlib", specifier = ">=3.11.1" },

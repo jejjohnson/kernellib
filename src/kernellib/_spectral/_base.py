@@ -13,7 +13,7 @@ from __future__ import annotations
 from abc import abstractmethod
 
 import equinox as eqx
-import gaussx as gx
+import gaussx_linalg
 import jax.numpy as jnp
 import lineax as lx
 from jaxtyping import Array, Float
@@ -68,14 +68,14 @@ class AbstractFeatureMap(eqx.Module):
             )
         return self.features(X)
 
-    def operator(self, X: Float[Array, "N D"]) -> gx.LowRankUpdate:
-        """``Φ(X) Φ(X)ᵀ`` as a zero-base, symmetric PSD `gaussx.LowRankUpdate`.
+    def operator(self, X: Float[Array, "N D"]) -> gaussx_linalg.LowRankUpdate:
+        """``Φ(X) Φ(X)ᵀ`` as a zero-base, symmetric PSD `gaussx_linalg.LowRankUpdate`.
 
         Add noise by passing it to a solver or by swapping in a diagonal base;
         the ``N x N`` matrix is never formed.
         """
         Phi = self(X)
-        return gx.LowRankUpdate(
+        return gaussx_linalg.LowRankUpdate(
             base=lx.DiagonalLinearOperator(jnp.zeros(Phi.shape[0], dtype=Phi.dtype)),
             U=Phi,
             d=jnp.ones(Phi.shape[1], dtype=Phi.dtype),

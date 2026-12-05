@@ -5,7 +5,7 @@
 One package, `kernellib` (import `kernellib as kl`), installed from GitHub: `uv add "kernellib @ git+https://github.com/jejjohnson/kernellib.git"`; extras `[sklearn]` (the `kernellib.sklearn` adapters) and `[neighbors]` (approximate nearest neighbours). Priors and GP models live in pyrox-gp, which wraps these kernels. Before writing a helper, search the capability index — every public name with a one-line summary, plus gaussx and geonnax. Code you add should keep three rules:
 
 - **Hyperparameters are leaves:** build kernels with array hyperparameters (`kl.RBF(lengthscale=ell)`) and rebuild rather than mutate them, so `jax.grad` reaches them through fits.
-- **Solves through gaussx:** `gaussx.solve(kl.to_operator(kernel, X, noise=s2), y)`, never `cho_solve` on a Gram; `implicit=True` and an iterative strategy (or `kl.KRR(preconditioner=...)`) for large N.
+- **Solves through gaussx:** `gaussx_linalg.solve(kl.to_operator(kernel, X, noise=s2), y)`, never `cho_solve` on a Gram; `implicit=True` and an iterative strategy (or `kl.KRR(preconditioner=...)`) for large N.
 - **Fits return new objects, randomness takes keys:** `KRR(...).fit(X, y)` and `RandomFourierFeatures(R, key).fit(kernel, X)` return fitted copies; every random routine takes an explicit key.
 
 Claude Code users can install the `kernellib` plugin: `/plugin marketplace add jejjohnson/kernellib`, then `/plugin install kernellib@kernellib`.

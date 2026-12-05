@@ -13,7 +13,7 @@ from collections.abc import Callable
 
 import einx
 import equinox as eqx
-import gaussx
+import gaussx_linalg
 import jax
 import jax.numpy as jnp
 import lineax as lx
@@ -104,7 +104,7 @@ def _rbf_gaussian_term(
     shifted = jnp.diag(squared) + factor * cov
     operator = lx.MatrixLinearOperator(shifted, lx.positive_semidefinite_tag)
     # log det(I + c D⁻¹ Σ) = log det(D + c Σ) − ∑_d log ℓ_d²
-    log_ratio = gaussx.logdet(operator) - jnp.sum(jnp.log(squared))
+    log_ratio = gaussx_linalg.logdet(operator) - jnp.sum(jnp.log(squared))
     return operator, log_ratio
 
 
@@ -263,7 +263,7 @@ class RBF(AbstractStationaryKernel):
         operator, log_ratio = _rbf_gaussian_term(self.lengthscale, cov, 1.0)
         diffs = einx.subtract("n d, d -> n d", nodes, mean)
         # (D + Σ)⁻¹ (x_n − μ)
-        solved = jax.vmap(lambda diff: gaussx.solve(operator, diff))(diffs)
+        solved = jax.vmap(lambda diff: gaussx_linalg.solve(operator, diff))(diffs)
         # (x_n − μ)ᵀ (D + Σ)⁻¹ (x_n − μ)
         quadratic = einsum(diffs, solved, "n d, n d -> n")
         return self.variance * jnp.exp(-0.5 * (log_ratio + quadratic))
