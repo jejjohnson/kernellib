@@ -238,6 +238,7 @@ from kernellib._geo import (
     Wendland,
     empirical_variogram,
     fit_variogram,
+    localization_matrix,
     tapered_operator,
     vector_inputs,
 )
@@ -416,6 +417,7 @@ __all__ = [
     "laplacian_penalty",
     "lengthscale_grid",
     "lengthscale_to_gamma",
+    "localization_matrix",
     "matern_graph_kernel",
     "mesh_graph",
     "mmd_squared",

@@ -20,6 +20,7 @@ from kernellib._geo._great_circle import (
     GreatCircleSpherical,
     GreatCircleWendland,
 )
+from kernellib._geo._localization import localization_matrix
 from kernellib._geo._mesh import AbstractMeshKernel, MeshHeat, MeshMatern
 from kernellib._geo._models import (
     Cubic,
@@ -83,6 +84,7 @@ __all__ = [
     "Wendland",
     "empirical_variogram",
     "fit_variogram",
+    "localization_matrix",
     "tapered_operator",
     "vector_inputs",
 ]

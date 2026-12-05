@@ -95,6 +95,14 @@ ALLOWED_SHARED_NAMES: dict[str, str] = {
         "kernellib's is a stationary covariance with variance and lengthscale;"
         " functax.interp's is the radial interpolation kernel with a support"
     ),
+    "gaspari_cohn": (
+        "the taper moved here from gaussx (kernellib#325); gaussx's copy goes in"
+        " gaussx#930, after filterax imports this one"
+    ),
+    "localization_matrix": (
+        "moved here from gaussx with gaspari_cohn (kernellib#325); gaussx's copy"
+        " goes in gaussx#930"
+    ),
     "lonlat_to_unit": (
         "kernellib.functional's wraps functax.geometry's with kernellib's"
         " (N, 2) check and its default of degrees"
