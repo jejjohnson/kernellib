@@ -29,7 +29,7 @@ dependencies = [
     "gaussx>=0.6.5",
     # functax is declared via a PEP 508 direct URL until it ships to PyPI.
     "functax[jax] @ git+https://github.com/jejjohnson/functax.git@v0.0.17",
-    # Great-circle distance and the Earth's radius (kernellib#326).
+    # Great-circle distance (kernellib#326).
     "geophysix>=0.0.12",
 ]
 
