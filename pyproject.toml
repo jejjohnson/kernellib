@@ -29,6 +29,8 @@ dependencies = [
     "gaussx>=0.6.5",
     # functax is declared via a PEP 508 direct URL until it ships to PyPI.
     "functax[jax] @ git+https://github.com/jejjohnson/functax.git@v0.0.17",
+    # Great-circle distance (kernellib#326).
+    "geophysix>=0.0.12",
 ]
 
 [project.optional-dependencies]
@@ -48,9 +50,6 @@ dev = [
     "pytest-cov>=7.1.0",
     "pre-commit>=4.6.0",
     "pytest-xdist>=3.8",
-    # Test-only: tests/test_geophysix_constants.py compares EARTH_RADIUS_KM with
-    # geophysix's. kernellib sits below geophysix and never imports it at run time.
-    "geophysix",
 ]
 lint = [
     "ruff>=0.15.22",
@@ -86,12 +85,21 @@ docs = [
     "pygments>=2.20.0,<2.22",
 ]
 
+[tool.uv]
+# geophysix sources pipekit-array at another tag of the pipekit repository than
+# the docs group's pipekit-train, and uv takes one git ref per package: hold
+# every pipekit package on the tag of the sources below.
+override-dependencies = [
+    "pipekit-array[numpy,compat] @ git+https://github.com/jejjohnson/pipekit.git@pipekit-train-v0.3.3#subdirectory=packages/pipekit-array",
+    "pipekit-ops @ git+https://github.com/jejjohnson/pipekit.git@pipekit-train-v0.3.3#subdirectory=packages/pipekit-ops",
+]
+
 [tool.uv.sources]
 # gaussx is not yet on PyPI; resolve the release tag from GitHub. The
 # `>=` floor in `dependencies` is what a PyPI release will satisfy later.
 gaussx = { git = "https://github.com/jejjohnson/gaussx.git", tag = "v0.6.5" }
-# geophysix is a test-only dependency, pinned by release tag.
-geophysix = { git = "https://github.com/jejjohnson/geophysix.git", tag = "v0.0.3" }
+# geophysix is not on PyPI either; pinned by release tag.
+geophysix = { git = "https://github.com/jejjohnson/geophysix.git", tag = "v0.0.12" }
 # pipekit is a docs-only dependency, pinned by release tag (roadmap decision 7).
 # Every pipekit source uses the one tag pipekit-train-v0.3.3, which carries
 # ArrayDataset and History: the members point at each other at the same

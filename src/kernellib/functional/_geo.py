@@ -5,12 +5,12 @@ Geographic inputs are ``(N, 2)`` arrays of ``(lon, lat)``, longitude first
 Distances come back in units of ``radius``: ``radius=1.0`` gives the
 great-circle angle in radians, ``radius=EARTH_RADIUS_KM`` kilometres.
 
-Both distances go through the unit vectors $u, v$. The great-circle angle uses
-$\tan(\theta/2) = \lVert u - v\rVert / \lVert u + v\rVert$, which is accurate
-at every separation (the haversine loses precision near antipodes, the arccos
-form near zero), and the chordal distance is $R\,\lVert u - v\rVert =
-2R\sin(\theta/2)$. Square roots are guarded so gradients stay finite at
-coincident points, the diagonal of a Gram matrix.
+The great-circle distance is computed by `geophysix.earth.great_circle_distance`
+(the spherical case of Vincenty's formula, accurate from coincident points to
+antipodes); this module pairs the points and scales the angle to ``radius``.
+The chordal distance goes through the unit vectors $u, v$,
+$R\,\lVert u - v\rVert = 2R\sin(\theta/2)$. Square roots are guarded in both,
+so gradients stay finite at coincident points, the diagonal of a Gram matrix.
 """
 
 from __future__ import annotations
@@ -20,13 +20,16 @@ import functax.geometry as fxg
 import jax.numpy as jnp
 from jaxtyping import Array, Float
 
+from kernellib._einx import rearrange
+
 
 EARTH_RADIUS_KM: float = 6371.008771415059
 """IUGG mean Earth radius R₁ = (2a + b) / 3 of WGS84, in kilometres.
 
 Equals ``geophysix.earth.SPHERE.semi_major`` / 1000, checked by
-``tests/test_geophysix_constants.py``. kernellib sits below geophysix, so it
-repeats the value instead of importing it.
+``tests/test_geophysix_constants.py``. The value is repeated here because
+importing geophysix loads its array backend, and ``import kernellib`` stays
+free of it: `great_circle_distance` imports geophysix when it is called.
 """
 
 
@@ -58,12 +61,17 @@ def lonlat_to_unit(
         >>> (lonlat_to_unit(jnp.array([[90.0, 0.0]])).round(6) + 0.0).tolist()
         [[0.0, 1.0, 0.0]]
     """
+    return fxg.lonlat_to_unit(_lonlat(X), unit="degrees" if degrees else "radians")
+
+
+def _lonlat(X: Float[Array, "N 2"]) -> Float[Array, "N 2"]:
+    """``X`` as a floating ``(N, 2)`` array of ``(lon, lat)`` rows."""
     X = jnp.asarray(X)
     if X.ndim != 2 or X.shape[-1] != 2:
         raise ValueError(f"X must be (N, 2) (lon, lat); got shape {X.shape}.")
     if not jnp.issubdtype(X.dtype, jnp.floating):
         X = X.astype(jnp.result_type(float))
-    return fxg.lonlat_to_unit(X, unit="degrees" if degrees else "radians")
+    return X
 
 
 def _chord_and_sum(
@@ -87,8 +95,10 @@ def great_circle_distance(
 ) -> Float[Array, "N1 N2"]:
     r"""Pairwise great-circle distance $R\,\theta$ between ``(lon, lat)`` points.
 
-    $\theta = 2\operatorname{atan2}(\lVert u - v\rVert, \lVert u + v\rVert)$
-    for the unit vectors $u, v$, accurate from coincident points to antipodes.
+    $\theta$ is the angle between the two points,
+    `geophysix.earth.great_circle_distance` on the unit sphere: the spherical
+    case of Vincenty's formula, accurate from coincident points to antipodes,
+    with a zero gradient where the two points coincide.
 
     Args:
         X1: ``(N1, 2)`` longitude/latitude.
@@ -109,10 +119,21 @@ def great_circle_distance(
         >>> round(float(d[0, 0]), 1)  # km
         343.6
     """
-    chord2, sum2 = _chord_and_sum(
-        lonlat_to_unit(X1, degrees=degrees), lonlat_to_unit(X2, degrees=degrees)
+    # Imported here so that `import kernellib` does not load geophysix's array
+    # backend (tests/test_imports.py).
+    from geophysix.earth import great_circle_distance as sphere_distance, sphere
+
+    X1, X2 = _lonlat(X1), _lonlat(X2)
+    # θ for every pair: columns of X1 against rows of X2
+    theta = sphere_distance(
+        rearrange(X1[:, 0], "n -> n 1"),
+        rearrange(X1[:, 1], "n -> n 1"),
+        rearrange(X2[:, 0], "m -> 1 m"),
+        rearrange(X2[:, 1], "m -> 1 m"),
+        earth=sphere(1.0),
+        degrees=degrees,
     )
-    return radius * 2.0 * jnp.arctan2(_safe_sqrt(chord2), _safe_sqrt(sum2))
+    return radius * theta
 
 
 def chordal_distance(
