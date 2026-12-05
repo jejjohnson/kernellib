@@ -190,7 +190,17 @@ Each card below says what a library under this skill guarantees.
 A card is enough to call it.
 Load a skill only when its card's last line applies.
 
-### functax · base dependency · 1 of 9 units
+### functax · base dependency · 2 of 10 units
+
+#### Geometry · ⓪ · skill `functax:function-approximation-with-functax`
+
+- **Provides.** CRS-free geometry: one axis, three kinds of grid, scattered points, and the sphere's coordinates, frames and point sets.
+- **Nouns.** `functax.geometry.Axis`, `functax.geometry.AffineGrid`, `functax.geometry.RectilinearGrid`, `functax.geometry.CurvilinearGrid`, `functax.geometry.Points`.
+- **Verbs.** `functax.geometry.lonlat_to_unit`, `functax.geometry.geodesic_distance`, `functax.geometry.pairwise_distance`; `functax.geometry.fibonacci_sphere` and `functax.geometry.gauss_legendre_grid` return points with quadrature weights; `functax.geometry.to_pixel`, `functax.geometry.from_pixel` and `functax.geometry.window` for a raster.
+- **Adverbs.** `period=`, `closed=` and `edges=` on an axis; `metric=` on points (`"euclidean"`, `"chord"`, `"geodesic"`); `unit=` (`"radians"` or `"degrees"`) wherever a longitude and latitude go in.
+- **Keep.** A grid is flattened row-major, so a field on it has shape `(..., N)`; an axis is strictly monotone; coordinates carry no CRS, so reproject before you build one.
+- **Never.** Import `functax.geometry` on a NumPy-only path: only `functax.geometry.affine` runs without the `functax[jax]` extra.
+- **One rung down.** Open `functax:function-approximation-with-functax` to choose between the grids, to work in a local tangent frame or to build a sphere point set.
 
 #### Bases · ① · skill `functax:bases-quadrature-and-transforms`
 
@@ -207,9 +217,9 @@ Load a skill only when its card's last line applies.
 #### Structures and primitives · ⓪ ① · skill `gaussx:structured-gaussian-linalg`
 
 - **Provides.** Covariance and precision operators that keep their structure, and the verbs that use it.
-- **Nouns.** `gaussx_linalg.Kronecker`, `gaussx_linalg.SumOfKroneckers`, `gaussx_linalg.BlockDiag`, `gaussx_linalg.BlockTriDiag`, `gaussx_linalg.Toeplitz`, `gaussx_linalg.SparseOperator`, `gaussx_linalg.low_rank_plus_diag`; any `lineax.AbstractLinearOperator`, tagged.
-- **Verbs.** `gaussx_linalg.solve`, `gaussx_linalg.logdet`, `gaussx_linalg.cholesky`, `gaussx_linalg.sqrt`, `gaussx_linalg.inv`, `gaussx_linalg.diag`, `gaussx_linalg.trace`; `gaussx_linalg.solve_matrix`, `gaussx_linalg.woodbury_solve`, `gaussx_linalg.safe_cholesky`.
-- **Adverbs.** `solver=` on `gaussx_linalg.solve`; left out, the verb dispatches on the structure.
+- **Nouns.** `gaussx.Kronecker`, `gaussx.SumOfKroneckers`, `gaussx.BlockDiag`, `gaussx.BlockTriDiag`, `gaussx.Toeplitz`, `gaussx.SparseOperator`, `gaussx.low_rank_plus_diag`; any `lineax.AbstractLinearOperator`, tagged.
+- **Verbs.** `gaussx.solve`, `gaussx.logdet`, `gaussx.cholesky`, `gaussx.sqrt`, `gaussx.inv`, `gaussx.diag`, `gaussx.trace`; `gaussx.solve_matrix`, `gaussx.woodbury_solve`, `gaussx.safe_cholesky`.
+- **Adverbs.** `solver=` on `gaussx.solve`; left out, the verb dispatches on the structure.
 - **Keep.** A dense matrix enters as `lx.MatrixLinearOperator(K, lx.positive_semidefinite_tag)`; factors are operators, not arrays.
 - **Never.** Call `as_matrix()` and then a dense `jnp.linalg` solve, or build `jnp.kron(A, B)`.
 - **One rung down.** Open `gaussx:structured-gaussian-linalg` to build a new structure or to see which verb has a fast path for which noun.
@@ -217,13 +227,21 @@ Load a skill only when its card's last line applies.
 #### Strategies · ②, setup · skill `gaussx:solvers-and-preconditioners`
 
 - **Provides.** The ways a solve or a log-determinant is computed, as objects a caller passes in.
-- **Nouns.** `gaussx_linalg.AutoSolver`, `gaussx_linalg.DenseSolver`, `gaussx_linalg.CGSolver`, `gaussx_linalg.PreconditionedCGSolver`, `gaussx_linalg.BBMMSolver`, `gaussx_linalg.MINRESSolver`, `gaussx_linalg.LSMRSolver`, `gaussx_linalg.SparseCholeskySolver`; `gaussx_linalg.SLQLogdet`, `gaussx_linalg.DenseLogdet`; `gaussx_linalg.NystromPreconditioner`, `gaussx_linalg.PartialCholeskyPreconditioner`.
-- **Verbs.** `strategy.solve(operator, vector)` and `strategy.logdet(operator, key=key)`; `gaussx_linalg.linear_solve(operator, vector, solver=...)` for an operator or a `(matvec, shape)` pair.
-- **Adverbs.** `preconditioner=` on the CG family; `key=` for a stochastic log-determinant, or `gaussx_linalg.KeyedSolver`; `gaussx_linalg.ComposedSolver` to take the solve from one strategy and the log-determinant from another.
-- **Keep.** A function above gaussx takes `solver: gaussx_linalg.AbstractSolverStrategy | None = None` and hands it down unchanged; `None` means structural dispatch.
+- **Nouns.** `gaussx.AutoSolver`, `gaussx.DenseSolver`, `gaussx.CGSolver`, `gaussx.PreconditionedCGSolver`, `gaussx.BBMMSolver`, `gaussx.MINRESSolver`, `gaussx.LSMRSolver`, `gaussx.SparseCholeskySolver`; `gaussx.SLQLogdet`, `gaussx.DenseLogdet`; `gaussx.NystromPreconditioner`, `gaussx.PartialCholeskyPreconditioner`.
+- **Verbs.** `strategy.solve(operator, vector)` and `strategy.logdet(operator, key=key)`; `gaussx.linear_solve(operator, vector, solver=...)` for an operator or a `(matvec, shape)` pair.
+- **Adverbs.** `preconditioner=` on the CG family; `key=` for a stochastic log-determinant, or `gaussx.KeyedSolver`; `gaussx.ComposedSolver` to take the solve from one strategy and the log-determinant from another.
+- **Keep.** A function above gaussx takes `solver: gaussx.AbstractSolverStrategy | None = None` and hands it down unchanged; `None` means structural dispatch.
 - **Never.** Write a CG, Lanczos or Hutchinson loop, or fix a solver inside a function that could take one.
 - **One rung down.** Open `gaussx:solvers-and-preconditioners` to choose between strategies, tune a preconditioner or build a randomized factorisation.
 
-Used by (pointers, not skills to load): manipy, plumax, pyrox.
+### geophysix · base dependency · no skill yet
+
+- **Provides.** Physical facts about the Earth as closed forms, on NumPy, JAX and other array libraries: constants and trace gases, the ellipsoid and the sphere, rotation, the gas law, sea-water density, column units and the wind.
+- **Start from.** `geophysix.constants.STANDARD`, `geophysix.earth.WGS84`, `geophysix.earth.SPHERE`, `geophysix.earth.cell_area`, `geophysix.rotation.coriolis`, `geophysix.thermo.number_density`, `geophysix.columns.convert`, `geophysix.seawater.linear_density`, `geophysix.wind.wind_speed`.
+- **Keep.** SI units, degrees for angles, and constants as records: pass another `earth=` or `constants=` record for a sphere or an old value; no function reads a global.
+- **Never.** Write an Earth radius, g₀, Ω, k_B or a molar mass as a literal, or import a constant from a library above this one; take it from the record.
+- **Open the repository when.** You need more than these names, or a formula it does not have: it has no skill yet, so read its `AGENTS.md` and its section of GeoStack's capability index.
+
+Used by (pointers, not skills to load): filterax, manipy, plumax, pyrox.
 
 <!-- skill-tree:end -->
