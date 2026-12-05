@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.0.24](https://github.com/jejjohnson/kernellib/compare/v0.0.23...v0.0.24) (2026-12-05)
+
+
+### Features
+
+* **geo:** add the localisation tapers and localization_matrix ([#328](https://github.com/jejjohnson/kernellib/issues/328)) ([aca0391](https://github.com/jejjohnson/kernellib/commit/aca0391bfd94f299b21b88adde4b50f4ebbbe109)), closes [#325](https://github.com/jejjohnson/kernellib/issues/325)
+* **kernels:** closed-form kernel means and initial errors for RBF and Matérn ([#322](https://github.com/jejjohnson/kernellib/issues/322)) ([663b0c5](https://github.com/jejjohnson/kernellib/commit/663b0c5aff83b9732328e8cd8816f648b3c887f8)), closes [#321](https://github.com/jejjohnson/kernellib/issues/321)
+
 ## [0.0.23](https://github.com/jejjohnson/kernellib/compare/v0.0.22...v0.0.23) (2026-12-01)
 
 

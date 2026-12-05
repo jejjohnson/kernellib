@@ -204,7 +204,7 @@ from kernellib._spectral import (
 from kernellib.functional._geo import EARTH_RADIUS_KM
 
 
-__version__ = "0.0.23"
+__version__ = "0.0.24"
 
 from kernellib._geo import (
     AbstractMeshKernel,
