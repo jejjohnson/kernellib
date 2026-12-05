@@ -415,6 +415,41 @@ corrections (Kaufman, Schervish & Nychka 2008) are not included.
 
 ::: kernellib.tapered_operator
 
+### Localisation tapers
+
+An ensemble filter tapers a sample covariance the same way, to remove the
+spurious long-range correlations of a small ensemble. Its tapers are functions
+of a distance $r$ rather than kernels of coordinates, and
+`localization_matrix` applies the Gaspari-Cohn one to the pairwise distance of
+two point sets, state points against observation points for instance. The
+result is dense.
+
+```python
+import functools
+
+import kernellib as kl
+from kernellib import functional as F
+
+T = kl.localization_matrix(X_state, X_obs, c=0.3)  # Euclidean distance
+
+metric = functools.partial(F.great_circle_distance, radius=kl.EARTH_RADIUS_KM)
+T_geo = kl.localization_matrix(X_lonlat, X_lonlat, c=1000.0, metric=metric)
+```
+
+| Taper | Support | Parameter |
+|---|---|---|
+| `gaspari_cohn` | compact, $r < c$ | support radius $c$ |
+| `gaussian_taper` | none | length scale $L$ |
+| `soar_taper` | none | length scale $L$ |
+
+::: kernellib.functional.gaspari_cohn
+
+::: kernellib.functional.gaussian_taper
+
+::: kernellib.functional.soar_taper
+
+::: kernellib.localization_matrix
+
 ## Spectral kernels on the sphere
 
 The intrinsic kernels on $S^2$ are functions of the Laplace–Beltrami

@@ -59,6 +59,7 @@ from kernellib.functional._statistics import (
     hsic,
     mmd_squared,
 )
+from kernellib.functional._tapers import gaspari_cohn, gaussian_taper, soar_taper
 
 
 __all__ = [
@@ -72,6 +73,8 @@ __all__ = [
     "cosine_kernel",
     "cubic_kernel",
     "distance_kernel",
+    "gaspari_cohn",
+    "gaussian_taper",
     "generalized_cauchy_kernel",
     "graph_heat_spectrum",
     "graph_matern_spectrum",
@@ -89,6 +92,7 @@ __all__ = [
     "polynomial_kernel",
     "rational_quadratic_kernel",
     "rbf_kernel",
+    "soar_taper",
     "spherical_kernel",
     "stable_kernel",
     "stable_rbf_kernel",
