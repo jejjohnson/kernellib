@@ -1,0 +1,32 @@
+name: Add to project
+
+# Adds every new issue to the GitHub Project named by the repository's
+# variables, and sets its Initiative and Layer fields. Off until the
+# repository sets the PROJECT_NUMBER variable and the PROJECT_TOKEN secret
+# (a classic token with the `project` scope). See docs/contributing.md.
+
+on:
+  issues:
+    types: [opened, transferred]
+
+permissions:
+  contents: read
+
+jobs:
+  add:
+    if: ${{ vars.PROJECT_NUMBER != '' }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          sparse-checkout: .github/scripts
+      - name: Add the issue and set its fields
+        env:
+          GH_TOKEN: ${{ secrets.PROJECT_TOKEN }}
+          OWNER: ${{ vars.PROJECT_OWNER || github.repository_owner }}
+          NUMBER: ${{ vars.PROJECT_NUMBER }}
+          ISSUE_ID: ${{ github.event.issue.node_id }}
+          FIELDS: >-
+            Initiative=${{ vars.PROJECT_INITIATIVE || github.event.repository.name }}
+            Layer=${{ vars.PROJECT_LAYER }}
+        run: bash .github/scripts/add-to-project.sh

@@ -10,7 +10,8 @@ Every issue carries exactly one `type:*`, one or more `area:*`, at most one `lay
 
 | Scope | Labels |
 |---|---|
-| **Type** | `type:epic-wave`, `type:epic-theme`, `type:feature`, `type:design`, `type:chore`, `type:docs`, `type:bug`, `type:research` |
+| **Type** | `type:epic`, `type:feature`, `type:design`, `type:refactor`, `type:chore`, `type:docs`, `type:bug`, `type:research` |
+| **Kind** | `docs:fix`, `docs:tutorial`, `research:survey`, `research:experiment` — the second label on a docs or research issue |
 | **Area** | `area:engineering`, `area:testing`, `area:docs`, `area:code` — extend per project (e.g. `area:algorithmic`, `area:integration`) |
 | **Layer** | `layer:0-primitives`, `layer:1-components`, `layer:2-models` — only if the project has a formal layer stack |
 | **Wave** | `wave:0`, `wave:1`, `wave:2`, … — release-scoped phases (add `wave:N-<slug>` variants for descriptive labels) |
@@ -26,24 +27,11 @@ The script lives at `.github/scripts/create-labels.sh`. Edit the hard-coded `cre
 
 ---
 
-## Two-Layer Epic Model
+## Epics
 
-Work is organised as **Wave → Theme → Issue**:
+An epic (`type:epic`) groups issues that ship together. Its children are native sub-issues, and an epic can sit under another epic, so a roadmap is an epic whose children are epics. The body says why the issues ship together, why they run in the order they do, and the gates between steps; it does not list the children, because the Sub-issues panel already does.
 
-```
-[EPIC] Wave N   (L1)   —   release-scoped mega-epic, owns a milestone
-  ├── [EPIC] <theme>   (L2)   —   parallel-safe group of issues
-  │     ├── feature / design / chore / bug issue
-  │     └── …
-  └── [EPIC] <theme>   (L2)
-        └── …
-```
-
-- **Wave epic** (`type:epic-wave`) maps one-to-one with a milestone (`vX.Y-<slug>`). Groups several Theme epics that can run in parallel.
-- **Theme epic** (`type:epic-theme`) groups concrete issues that ship together as a coherent slice. Themes inside a wave are parallel-safe unless the body says otherwise.
-- **Issue** (feature / design / chore / bug) is the leaf — a single substantial deliverable that rolls up to a Theme epic.
-
-Stragglers are discouraged: any `type:feature` issue should attach to a Theme epic. If no suitable theme exists, create one first.
+A feature that belongs to a larger piece of work attaches to its epic as a sub-issue. If no suitable epic exists, create one first.
 
 ---
 
@@ -53,19 +41,18 @@ Issue templates live in `.github/ISSUE_TEMPLATE/`:
 
 | Template | When to use |
 |---|---|
-| `Epic — Wave (L1)` | Opening a new release-scoped wave |
-| `Epic — Theme (L2)` | Grouping related issues inside a wave |
-| `Feature / Enhancement` | One substantial deliverable |
-| `Design / ADR` | Resolve an open design question for a new API |
-| `Bug report` | Something isn't working |
-| `Research / Comparative Analysis` | Study prior art (external repo, paper) and produce a prioritized roadmap of follow-up issues |
+| `Bug` | A wrong result, a crash, a failure under `jit` / `grad` / `vmap`, or a dtype or speed regression |
+| `Feature` | One deliverable, such as a function, operator, module or strategy |
+| `Design` | Settle one open question about an API, a contract, a dependency or a package boundary |
+| `Refactor` | Change how the code is built without changing what it computes |
+| `Chore` | Maintenance with no new behaviour, such as a dependency bump, CI, pins or a release |
+| `Docs — fix` | An existing page, section or notebook that is wrong, out of date or unclear |
+| `Docs — tutorial` | A new tutorial or notebook that teaches one idea end to end |
+| `Research — survey` | Map an external library, paper or prior art onto this project |
+| `Research — experiment` | Settle an open question by experiment |
+| `Epic` | Issues that ship together, with the children as native sub-issues |
 
-Feature + Design templates include two **optional** sections for context-heavy issues:
-
-- **Design Snapshot** — paste API sketches, code examples, or excerpts from private / external design docs so the issue is self-contained.
-- **Mathematical Notes** — equations, sign conventions, numerical considerations.
-
-Delete either section if not relevant. Both exist so that an implementer (human or AI agent) can work on the issue without opening other repos or channels.
+Each section carries a one-line hint. Delete a section the hint marks as optional when it does not apply. Every template ends with `## Related`, for issues that give context; parents, children and blockers are native links, not lists in the body.
 
 ---
 
@@ -101,22 +88,13 @@ After the issue is created, apply native parent / blocked-by links via the Makef
 
 ### From Claude Code
 
-The `create-gh-issue` skill (at `.claude/skills/create-gh-issue/SKILL.md`) guides Claude through:
-
-- **Picking the right template** (decision tree covering feature / design / bug / research / epic-wave / epic-theme)
-- **Drafting the body** with required sections + rename guidance for optional sections (`Design Snapshot` → `Demo To Implement`, etc.)
-- **Applying the correct label set** (which `type:*` + `area:*` + `layer:*` + `wave:*` + `priority:*` combos are valid for each work type)
-- **Setting the milestone** (which `vX.Y-<slug>` corresponds to the wave)
-- **Applying relationships** (chains to `link-gh-issues` skill for native sub-issue + blocked-by links)
-- **Style conventions** — unicode math, `text` code fences, code-first-prose-last
-- **Bulk workflow** — publishing a `.plans/<wave>-backlog.md` file into real GitHub issues (multi-pass: wave epic → theme epics → leaf issues → relationships), with draft-ID → GH-number mapping
+The maintainer's personal `report` skill writes the body, following these templates, and the `gh-issue` skill files it over REST and applies the native sub-issue and blocked-by links. The `link-gh-issues` skill in this repo applies links in bulk.
 
 Example prompts:
 
-- "Open a feature issue for the diagonal BLR update step, child of theme epic #27"
+- "Open a feature issue for the diagonal BLR update step, under epic #27"
 - "File a design issue for the per-parameter prior question"
-- "Publish the drafts in `.plans/wave-1-backlog.md` as real issues and wire up the sub-issue links"
-- "Open a research issue comparing pof vs this project, based on my notes in `<path>`"
+- "Open a research survey comparing pof with this project, based on my notes in `<path>`"
 
 ---
 
@@ -143,28 +121,19 @@ Workflow:
 
 ## Relationships
 
-Use an explicit `## Relationships` block at the bottom of each issue / epic body:
+Parents, children and blockers are GitHub's **native** links, applied after the issue is opened; the body does not repeat them as lists. The body keeps one block at the bottom, for issues that give context but are not part of the work:
 
 ```markdown
-## Relationships
-- Parent: #<theme-epic>
-- Blocked by: #
-- Blocks: #
-- Related: #
+## Related
+- #12 (the same pool, a different bug)
 ```
 
-GitHub's task-list feature links bidirectionally from the parent, so checklist items in a Theme epic body auto-show in the referenced issues.
-
-### Applying native GitHub relationships
-
-The prose `## Relationships` block above is a human-readable record. GitHub also exposes two **native** relationship features that power the UI sub-issue panel and the dependency graph — **apply both**:
-
-| Prose line | Native feature | Mutation |
+| Relationship | Native feature | REST endpoint |
 |---|---|---|
-| `Parent:` / `Theme Epics` / `Issues` checklist | Sub-issues (parent ↔ child hierarchy) | `addSubIssue` / `removeSubIssue` |
-| `Blocked by:` | Typed dependency | `addBlockedBy` |
-| `Blocks:` | Inverse — applied on the OTHER issue | `addBlockedBy` (on the blocked side) |
-| `Related:` | No native feature | prose only |
+| Parent / child | Sub-issues | `POST …/sub_issues` / `DELETE …/sub_issue` |
+| Blocked by | Typed dependency | `POST …/dependencies/blocked_by` |
+| Blocks | The same link, applied on the blocked issue | `POST …/dependencies/blocked_by` |
+| Related | None | the `## Related` block |
 
 #### From the UI
 
@@ -196,29 +165,29 @@ bash .github/scripts/link-issues.sh unblock <issue> <blocker>
 bash .github/scripts/link-issues.sh show    <issue>
 ```
 
-The script resolves issue numbers to GraphQL node IDs automatically, and treats "already linked" as a no-op so re-runs are safe.
+The script calls the REST API, resolves issue numbers to the numeric issue ids the link endpoints take, and treats "already linked" as a no-op so re-runs are safe. Set `GH_REPO=owner/repo` to act on another repository.
 
 #### From Claude Code
 
-The `link-gh-issues` skill (at `.claude/skills/link-gh-issues/SKILL.md`) guides Claude through the same operations — useful for bulk-applying relationships from a drafted wave backlog, parsing the `Issues` checklist out of a theme epic body, or verifying that the native links match the prose.
+The `link-gh-issues` skill (at `.claude/skills/link-gh-issues/SKILL.md`) guides Claude through the same operations — useful for bulk-applying relationships from a drafted backlog, or checking an epic's sub-issues and blockers.
 
 Example prompts:
 
 - "Apply the relationships from epic #29"
 - "Link #42, #43, #44 as sub-issues of #7"
 - "Mark #44 as blocked by #43"
-- "What's blocking #44?" (Claude runs `make gh-show ISSUE=44` or the underlying GraphQL query)
+- "What's blocking #44?" (Claude runs `make gh-show ISSUE=44`)
 
-#### Raw GraphQL (for reference)
+#### Raw REST calls (for reference)
 
-Under the hood the helper runs:
+Under the hood the helper runs these (both link endpoints take the issue's numeric `id`, not its number):
 
-```graphql
-mutation { addSubIssue(input: { issueId: "<parent-node-id>", subIssueId: "<child-node-id>" }) { subIssue { number } } }
-mutation { addBlockedBy(input: { issueId: "<this-node-id>", blockingIssueId: "<blocker-node-id>" }) { issue { number } } }
+```bash
+gh api repos/{owner}/{repo}/issues/<parent>/sub_issues -F sub_issue_id=<child id>
+gh api repos/{owner}/{repo}/issues/<issue>/dependencies/blocked_by -F issue_id=<blocker id>
 ```
 
-Issue node IDs are resolved via `gh api repos/:owner/:repo/issues/<N> --jq .node_id`.
+An issue's id comes from `gh api repos/{owner}/{repo}/issues/<N> --jq .id`. The script uses REST rather than GraphQL because GraphQL is blocked in Claude sessions.
 
 ---
 

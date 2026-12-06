@@ -36,15 +36,18 @@ create() {
 }
 
 echo "Creating type:* labels..."
-create "type:epic-wave"   "5319e7" "Release-scoped mega-epic (L1)"
-create "type:epic-theme"  "8b5cf6" "Parallel-safe theme under a wave (L2)"
+create "type:epic"        "5319e7" "Issues that ship together; children are sub-issues"
 create "type:feature"     "a2eeef" "New feature or enhancement"
 create "type:bug"         "d73a4a" "Something isn't working"
 create "type:design"      "fbca04" "Design / ADR issue for a new API"
+create "type:refactor"    "d4c5f9" "Restructure code without changing what it computes"
 create "type:chore"       "c5def5" "Engineering maintenance"
 create "type:docs"        "0075ca" "Documentation work"
+create "docs:fix"            "0075ca" "Fix or update an existing docs page or notebook"
+create "docs:tutorial"       "0075ca" "A new tutorial or notebook"
 create "type:research"    "bfe5bf" "Comparative analysis / prior-art survey / investigation"
-
+create "research:survey"     "bfe5bf" "Research that maps an external library or paper onto ours"
+create "research:experiment" "bfe5bf" "Research that settles a question by experiment"
 echo "Creating area:* labels..."
 create "area:engineering" "0e8a16" "Build, packaging, CI, tooling"
 create "area:testing"     "bfdadc" "Test suite"

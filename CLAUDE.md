@@ -18,7 +18,7 @@ specific to Claude Code.
     `add-estimator`, `add-dependence-measure`, `add-graph-component`,
     `add-notebook`, `bump-upstream-pins`;
   - shipping: `pre-pr-check`, `kernellib-review`, `squash-commit`;
-  - GitHub housekeeping: `create-gh-issue`, `link-gh-issues`.
+  - GitHub housekeeping: `link-gh-issues`; the maintainer's `report` skill writes an issue body and `gh-issue` files it.
 - **Subagents** (`.claude/agents/`), both read-only, both used by
   `kernellib-review`; run them on any diff that adds code, before
   committing:

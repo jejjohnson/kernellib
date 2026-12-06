@@ -1,60 +1,49 @@
 ---
-name: Bug report
-about: Something isn't working correctly.
-title: "bug: <short description>"
+name: Bug
+about: A wrong result, a crash, a failure under jit / grad / vmap, or a dtype or speed regression.
+title: "fix(<scope>): <what goes wrong>"
 labels: ["type:bug"]
 ---
 
 ## Problem
-<!-- What's broken? One or two sentences. -->
+<!-- What's wrong, and by how much? -->
 
 ## Reproduction
+<!-- The smallest code that shows it. First line: where and when you ran it. -->
 ```python
-# Minimal reproducing example.
+
 ```
 
 ## Expected Behavior
-<!-- What should happen. -->
+<!-- The right answer, and how you know it. -->
 
 ## Actual Behavior
-<!-- What happens instead. Include traceback if relevant. -->
+<!-- What you get instead. -->
+```text
+
+```
+
+## Suspected Cause
+<!-- Where you think it goes wrong. Delete if unknown. -->
+
+## Change
+<!-- The files the fix touches. -->
+-
+
+## Numbers and API
+<!-- Do results or public names change? -->
+- Numbers:
+- Public API:
 
 ## Environment
-- Package version:
-- Python:
-- Platform:
-- Key dependency versions:
-
-## References & Existing Code
-- Related code: `<path>`
-- Related issue / PR: #
-
-## Implementation Steps (fix)
-- [ ] Reproduce locally
-- [ ] Root-cause analysis
-- [ ] Fix at `<path>`
-- [ ] Add regression test
+<!-- The versions that matter. -->
+-
 
 ## Definition of Done
-- [ ] Regression test captures the bug
-- [ ] Fix lands; regression test green
-- [ ] `make test && make lint && make typecheck` green
+- [ ] A regression test reproduces the bug, and fails before the fix
+- [ ] The fix lands, and the test is green
+- [ ] `uv run poe check` is green
 
-## Testing
-- [ ] Regression test at `tests/<path>::<name>` — asserts <what>
-
-## Documentation
-<!-- If user-facing behaviour changed, update relevant pages. -->
-- [ ] N/A, or: update `<path>`
-
-## Relationships
-<!--
-Apply the native GitHub links after the issue is opened:
-  Parent:      make gh-sub PARENT=<parent#> CHILDREN="<this#>"
-  Blocked by:  make gh-block ISSUE=<this#> BLOCKED_BY=<other#>
-  Blocks:      make gh-block ISSUE=<other#> BLOCKED_BY=<this#>
-Helper: `.github/scripts/link-issues.sh` or the `link-gh-issues` skill.
--->
-- Parent (theme epic, if any): #
-- Blocked by: #
-- Blocks: #
+## Related
+<!-- Issues for context only, with a few words on why. Sub-issues and blockers are native links, not lists here. -->
+-
