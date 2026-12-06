@@ -258,7 +258,7 @@ agent can read and follow them):
 | Verify before a PR | `pre-pr-check` |
 | Review a change | `kernellib-review` (+ the read-only `.claude/agents/reuse-reviewer.md` and `numerics-reviewer.md`) |
 | Write a squash commit message | `squash-commit` |
-| Open or link GitHub issues | `create-gh-issue`, `link-gh-issues` (templates in `.github/ISSUE_TEMPLATE/`) |
+| Open or link GitHub issues | `report` (write the body), `gh-issue` (file it), `link-gh-issues` (templates in `.github/ISSUE_TEMPLATE/`) |
 
 Downstream users get kernellib's guidance through the Claude Code plugin in
 `plugins/kernellib/` (published by `.claude-plugin/marketplace.json`) and

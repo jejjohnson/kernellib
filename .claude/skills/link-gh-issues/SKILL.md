@@ -5,7 +5,7 @@ description: Apply native GitHub issue relationships (sub-issues, blocked-by) ov
 
 Apply native GitHub issue relationships (sub-issues and blocked-by) over the REST API.
 
-This is the repo's copy of the linking half of the maintainer's `gh-issue` skill (jejagents), with this repo's helper script and poe tasks. Parents, children and blockers live only as native links (`docs/contributing.md`, "Relationships"); issue bodies do not list them, and keep only a `## Related` block for context.
+This is the repo's copy of the linking half of the maintainer's `gh-issue` skill (jejagents), with this repo's helper script, `.github/scripts/link-issues.sh`, which works whether the repo wraps it in poe tasks or make targets (`gh-sub`, `gh-block`, `gh-show`). Parents, children and blockers live only as native links (`docs/contributing.md`, "Relationships"); issue bodies do not list them, and keep only a `## Related` block for context.
 
 Everything here uses `gh api` over REST, because GraphQL (and so `gh issue create`, `gh issue list`, `gh repo view` and `gh project`) is blocked in Claude sessions. On your own machine both work.
 
@@ -22,9 +22,9 @@ Everything here uses `gh api` over REST, because GraphQL (and so `gh issue creat
 `.github/scripts/link-issues.sh` wraps the endpoints below, resolves numbers to ids, treats an existing link as a no-op and paces bulk calls:
 
 ```bash
-uv run poe gh-sub 7 42 43 44    # 42, 43 and 44 become sub-issues of 7
-uv run poe gh-block 44 43       # 44 is blocked by 43
-uv run poe gh-show 44           # parent, sub-issues, blocked by, blocking
+bash .github/scripts/link-issues.sh sub 7 42 43 44    # 42, 43 and 44 become sub-issues of 7
+bash .github/scripts/link-issues.sh block 44 43       # 44 is blocked by 43
+bash .github/scripts/link-issues.sh show 44           # parent, sub-issues, blocked by, blocking
 ```
 
 `unsub` and `unblock` are only on the script (`bash .github/scripts/link-issues.sh unsub <parent> <child>`). Set `GH_REPO=owner/repo` to act on another repo.
@@ -62,10 +62,10 @@ gh api repos/$R/issues/<n>/dependencies/blocking --jq '.[].number'
 
 Links come from the plan that produced the issues (a backlog file or a draft table of draft ID, number, parent and blockers), not from issue bodies.
 
-1. For each row, link the issue under its parent: `uv run poe gh-sub <parent> <children>`.
-2. Apply each blocker: `uv run poe gh-block <issue> <blocker>`.
+1. For each row, link the issue under its parent: `bash .github/scripts/link-issues.sh sub <parent> <children>`.
+2. Apply each blocker: `bash .github/scripts/link-issues.sh block <issue> <blocker>`.
 3. Leave `## Related` alone; it has no native link.
-4. Read the links back with `uv run poe gh-show <N>` and report them in one table.
+4. Read the links back with `bash .github/scripts/link-issues.sh show <N>` and report them in one table.
 
 ## Common errors
 
