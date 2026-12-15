@@ -150,7 +150,7 @@ test-all: ## 🧪 Run every tier, validation included
 	uv run --script .github/scripts/ci.py run all
 	@printf "$(GREEN)>>> ✅ Passed!$(RESET)\n"
 
-test-cov: ## 📊 Run every tier with a coverage report (fails under 90%)
+test-cov: ## 📊 Run every tier with a coverage report (fails under the coverage gate)
 	@printf "$(YELLOW)>>> Running all tests with coverage...$(RESET)\n"
 	uv run pytest -n auto -m "" --cov=src/kernellib --cov-report=term-missing --cov-report=xml:coverage.xml
 	@printf "$(GREEN)>>> ✅ Coverage report generated!$(RESET)\n"
