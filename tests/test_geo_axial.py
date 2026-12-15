@@ -185,6 +185,7 @@ def test_junstein_derivative_terms_match_finite_differences():
     assert jnp.allclose(k.pairwise(x, y), einsum(ax, fd, ay, "i, i j, j ->"), atol=1e-6)
 
 
+@pytest.mark.slow
 def test_junstein_degrees_match_radians():
     a, b, c = _smooth_fns(5)
     deg = kl.JunStein(kl.Chordal(BASE.kernel), a, b, c)

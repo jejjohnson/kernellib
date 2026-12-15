@@ -62,6 +62,7 @@ def test_gradient_matches_rbf_closed_form():
     assert jnp.allclose(kl.gradient(model.predict, Xq), grad, rtol=0, atol=1e-10)
 
 
+@pytest.mark.slow
 def test_hessian_matches_rbf_closed_form_and_is_symmetric():
     model = _rbf_model()
     Xq = jax.random.normal(jax.random.key(2), (50, 3))
