@@ -40,7 +40,7 @@ part of its contract that differs, not "implicit" or "lazy".
 
 `_operators/__init__.py`, `src/kernellib/__init__.py` (sorted `__all__`),
 `::: kernellib.NewOperator` on `docs/api/operators.md` (mind its naming note),
-the name in the Operators row of `docs/api/index.md`, `make capabilities`.
+the name in the Operators row of `docs/api/index.md`, `uv run poe capabilities`.
 
 ## 4. Tests (`tests/operators/`)
 
@@ -54,6 +54,6 @@ the name in the Operators row of `docs/api/index.md`, `make capabilities`.
 
 ## 5. Verify
 
-`make test`, `uv run pytest -m slow tests/operators`,
+`uv run poe test`, `uv run pytest -m slow tests/operators`,
 `uv run pytest -m integration tests/operators` (the gaussx solver checks
 in `test_gaussx_integration.py` are integration-tier), then `pre-pr-check`.

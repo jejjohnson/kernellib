@@ -66,7 +66,7 @@ step-by-step.
   twin on `docs/api/functional.md` if it is listed there), the name in its module's row of
   `docs/api/index.md`, and the spectral table on `docs/api/spectral.md` if
   it has spectral support.
-- `make capabilities`.
+- `uv run poe capabilities`.
 
 ## 5. Tests
 
@@ -86,6 +86,6 @@ step-by-step.
 
 ## 6. Verify
 
-`make test`, `uv run pytest -m slow tests/test_kernels.py tests/spectral
+`uv run poe test`, `uv run pytest -m slow tests/test_kernels.py tests/spectral
 tests/test_derivative_kernels.py`,
 then the `pre-pr-check` skill.

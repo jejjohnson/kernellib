@@ -13,8 +13,8 @@ honestly: what ran, what passed, what was skipped and why.
 ```bash
 uv run --group lint ruff check .          # entire repo: tests/, scripts/, notebook cells
 uv run --group lint ruff format --check .
-make typecheck                            # ty on src/kernellib and scripts (what CI runs)
-make test                                 # fast tier + the fast doctests (--doctest-modules)
+uv run poe typecheck                            # ty on src/kernellib and scripts (what CI runs)
+uv run poe test                                 # fast tier + the fast doctests (--doctest-modules)
 ```
 
 ## The tiers of what you touched
@@ -31,12 +31,12 @@ uv run pytest -n auto -m integration tests/<area>   # scikit-learn checks, capab
 A kernel change runs `tests/test_kernels.py`, `tests/spectral` and
 `tests/test_derivative_kernels.py`; an operator change `tests/operators`
 and `tests/regression`; anything in `kernellib.sklearn`
-`tests/sklearn`. `make test-cov` runs every tier with the coverage report.
+`tests/sklearn`. `uv run poe test-cov` runs every tier with the coverage report.
 
 ## When the public API changed
 
 ```bash
-make capabilities
+uv run poe capabilities
 uv run pytest -m "" tests/test_capabilities.py tests/test_public_api.py   # every tier
 ```
 
@@ -53,11 +53,11 @@ function that needs them, with an install hint.
 
 ## When docs or docstrings changed
 
-- Every `Examples:` block runs: under `make test`, except those listed in
+- Every `Examples:` block runs: under `uv run poe test`, except those listed in
   `_SLOW_DOCTESTS` (`tests/conftest.py`, slow tier; list one that takes
   over a second) and those in `kernellib.sklearn` (integration tier).
-- `make docs-api` (MkDocs, strict) for docstrings and `docs/api/`;
-  `make docs-check` (strict, both halves) and `make docs` (the assembled
+- `uv run poe docs-api` (Zensical, strict) for docstrings and `docs/api/`;
+  `uv run poe docs-check` (strict, both halves) and `uv run poe docs` (the assembled
   site with link checking) for prose and notebooks — both need the mystmd
   CLI; if the theme download is blocked, see `docs/README.md`.
 

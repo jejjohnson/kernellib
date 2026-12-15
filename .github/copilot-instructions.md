@@ -29,9 +29,9 @@ The essentials, in case you only read this file:
   - **einx** for every dense-array transpose, reshape, axis reduction and
     inserted-axis broadcast (not lint-enforced: grep your diff).
 - Every docstring `Examples:` block runs (`--doctest-modules`).
-- Before committing, from the repo root: `make test`,
+- Before committing, from the repo root: `uv run poe test`,
   `uv run --group lint ruff check .`, `uv run --group lint ruff format --check .`,
-  `make typecheck`; `make capabilities` after a public API change.
+  `uv run poe typecheck`; `uv run poe capabilities` after a public API change.
 - Step-by-step recipes (add a kernel, feature map, operator, estimator,
   dependence measure, graph component, notebook; pre-PR check; review) are
   plain Markdown in `.claude/skills/<name>/SKILL.md`, and the two review

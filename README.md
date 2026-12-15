@@ -333,11 +333,11 @@ Spatial-spectral eigenmaps on a synthetic hyperspectral scene with two spectrall
 ```bash
 git clone https://github.com/jejjohnson/kernellib.git
 cd kernellib
-make install      # all dependency groups + pre-commit hooks
-make test         # fast tier: tests + doctests
-make lint         # ruff check .  (entire repo)
-make typecheck    # ty check src/kernellib scripts
-make docs         # build both halves of the docs and verify links
+uv run poe install      # all dependency groups + pre-commit hooks
+uv run poe test         # fast tier: tests + doctests
+uv run poe lint         # ruff check .  (entire repo)
+uv run poe typecheck    # ty check src/kernellib scripts
+uv run poe docs         # build both halves of the docs and verify links
 ```
 
 Commit messages and PR titles follow [Conventional Commits](https://www.conventionalcommits.org/); releases are cut by Release Please.

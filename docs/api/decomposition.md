@@ -191,9 +191,9 @@ le = kl.LaplacianEigenmaps(n_components=2, eigen_solver="lobpcg").fit(X)
 le.embedding, le.n_iter
 ```
 
-The [spatial-spectral Schrödinger eigenmaps example](../../spatial-spectral-eigenmaps/)
+The [spatial-spectral Schrödinger eigenmaps example](../spatial-spectral-eigenmaps/)
 runs this on a synthetic hyperspectral cube, and the
-[graphs and spatial models example](../../graphs-and-spatial/) covers grid
+[graphs and spatial models example](../graphs-and-spatial/) covers grid
 graphs, graph Matérn priors, proximity graphs and ICAR structure matrices.
 
 **Out of sample.** The projections embed new points. SEP is LPP with a

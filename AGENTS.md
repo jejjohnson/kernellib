@@ -77,7 +77,7 @@ in-function imports in `_kernels/_feature.py` and `_kernels/_residual.py`
    lists every public name in `kernellib`, `kernellib.functional` and
    `kernellib.sklearn`, grouped by defining module, with a one-line summary;
    then gaussx and functax's bases, geometry, quadrature and interpolation. It is generated
-   (`make capabilities`) and checked by `tests/test_capabilities.py`.
+   (`uv run poe capabilities`) and checked by `tests/test_capabilities.py`.
 2. **If it is missing, add it at its layer**, in the subpackage that owns the
    concept; a helper two modules need goes in the owning subpackage (or
    `_einx.py` / `_testing.py`), not inline in one caller.
@@ -218,7 +218,7 @@ in-function imports in `_kernels/_feature.py` and `_kernels/_residual.py`
   module joins `SUBMODULES` there with its own sorted `__all__`.
 - Each public name gets `::: kernellib.<Name>` on its page in `docs/api/` and
   a row in `docs/api/index.md` (no test checks this), and
-  `make capabilities`.
+  `uv run poe capabilities`.
 - Google-style docstrings with jaxtyping shapes and an **executable**
   `Examples:` block: `--doctest-modules` runs every one in the fast tier, so
   verify the expected output against what the code prints. A doctest over
@@ -275,18 +275,18 @@ Always run Python tools through `uv run` (never the system Python); `git`,
 `ls` and other non-Python commands need no `uv run`.
 
 ```bash
-make install              # uv sync --all-groups + pre-commit hooks
-make test                 # the unit tier: unmarked tests and doctests (no coverage)
-make test-docs            # the tests that read a README, a page or a notebook
-make test-extended        # the slow and integration tests (CI runs them after the merge)
-make test-all             # every tier
-make test-cov             # every tier with coverage
-make lint                 # ruff check .   (entire repo, incl. notebook cells)
-make format               # ruff format . && ruff check --fix .
-make typecheck            # ty check src/kernellib scripts
-make capabilities         # regenerate docs/api/capabilities.md
-make docs-api             # API reference only (MkDocs, strict; fast, no Node)
-make docs                 # both halves + link check (needs mystmd: npm install -g mystmd)
+uv run poe install              # uv sync --all-groups + pre-commit hooks
+uv run poe test                 # the unit tier: unmarked tests and doctests (no coverage)
+uv run poe test-docs            # the tests that read a README, a page or a notebook
+uv run poe test-extended        # the slow and integration tests (CI runs them after the merge)
+uv run poe test-all             # every tier
+uv run poe test-cov             # every tier with coverage
+uv run poe lint                 # ruff check .   (entire repo, incl. notebook cells)
+uv run poe format               # ruff format . && ruff check --fix .
+uv run poe typecheck            # ty check src/kernellib scripts
+uv run poe capabilities         # regenerate docs/api/capabilities.md
+uv run poe docs-api             # API reference only (Zensical, strict; fast, no Node)
+uv run poe docs                 # both halves + link check (needs mystmd: npm install -g mystmd)
 ```
 
 Run one test with `uv run pytest tests/test_kernels.py -k RBF -v` (from the
@@ -326,14 +326,14 @@ Coverage of the unit tier is gated by `fail_under` in `pyproject.toml`, a ratche
 
 All of these must pass, from the repo root:
 
-1. `make test` (unit tier + doctests) and `make test-docs`; `make test-extended` too when your change touches code the slow and integration tiers cover.
+1. `uv run poe test` (unit tier + doctests) and `uv run poe test-docs`; `uv run poe test-extended` too when your change touches code the slow and integration tiers cover.
 2. `uv run --group lint ruff check .` — the **entire** repo, which includes
    `tests/`, `scripts/` and the code cells of `docs/notebooks/*.ipynb`.
 3. `uv run --group lint ruff format --check .`
-4. `make typecheck` (`src/kernellib` and `scripts`).
-5. After changing a public API: `make capabilities`, the `docs/api` page and
+4. `uv run poe typecheck` (`src/kernellib` and `scripts`).
+5. After changing a public API: `uv run poe capabilities`, the `docs/api` page and
    the `docs/api/index.md` row.
-6. After changing docs: `make docs-api` at least; `make docs` when prose,
+6. After changing docs: `uv run poe docs-api` at least; `uv run poe docs` when prose,
    notebooks or cross-references changed.
 7. After changing a dependency: `uv lock`, and commit `uv.lock`.
 
@@ -448,13 +448,13 @@ The docs are built by **two tools** and deployed as one site
 | Half | Tool | Source | Deployed at |
 |---|---|---|---|
 | Prose — home, guides, notebooks, roadmap | mystmd | `docs/*.md`, `docs/guide/`, `docs/notebooks/`, `docs/roadmap/` | `/` |
-| API reference | MkDocs + mkdocstrings | `docs/api/` | `/reference/` |
+| API reference | Zensical + mkdocstrings | `docs/api/` | `/reference/` |
 
-`scripts/build_docs.py` (`make docs`) builds the API half, serves it on port
+`scripts/build_docs.py` (`uv run poe docs`) builds the API half, serves it on port
 8910 so mystmd can read its `objects.inv`, builds the prose half with
 `--strict`, assembles both into `public/`, rewrites the API URLs and checks
 every internal link. mystmd is a Node CLI (`npm install -g mystmd`), not a uv
-dependency; `make docs-api` needs neither.
+dependency; `uv run poe docs-api` needs neither.
 
 - **Prose is MyST Markdown**, not MkDocs-Material: `:::{note}` /
   `:::{tab-set}` / `:::{dropdown}` directives. Cross-reference the API with
@@ -463,7 +463,7 @@ dependency; `make docs-api` needs neither.
 - **URLs are flat**: mystmd derives a page's URL from its basename
   (`guide/architecture.md` → `/architecture/`, underscores → hyphens), so keep
   basenames unique across `docs/guide/` and `docs/notebooks/`.
-- **API pages** (`docs/api/*.md`) are MkDocs: hand-written prose plus one
+- **API pages** (`docs/api/*.md`) are Zensical: hand-written prose plus one
   `::: kernellib.<Name>` per object, `!!!` admonitions.
 - **Notebooks** in `docs/notebooks/` are executed `.ipynb` files with outputs
   committed (mystmd does not re-execute them). Author in jupytext percent

@@ -422,7 +422,7 @@ In order:
 
 1. **File the issues.** File one issue per phase in the owning repo, each
    linking to its roadmap section, with "blocked by" links from §2. Add
-   one epic per repo. kernellib's `make gh-sub` and `make gh-block`
+   one epic per repo. kernellib's `uv run poe gh-sub` and `uv run poe gh-block`
    helpers (and the same scripts in gaussx and pyrox) set the native
    links.
 2. **Ship K12** (kernellib#93, #94): small, independent, fixes live bugs.

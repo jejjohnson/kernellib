@@ -70,7 +70,7 @@ embeddings subclass `_GraphEmbedding`.
 - Export from the subpackage, `src/kernellib/__init__.py` (sorted
   `__all__`) and `kernellib.sklearn.__init__`; `:::` entries on
   `docs/api/regression.md` / `decomposition.md` / `sklearn.md`; the name in its module's row of
-  `docs/api/index.md`; `make capabilities`.
+  `docs/api/index.md`; `uv run poe capabilities`.
 - Tests (`tests/regression/` or `tests/decomposition/`): agreement with a
   dense closed form (exact KRR on the same data), multi-output targets,
   the unfitted error, missing-key error, gradients through `fit`, `jit`;
@@ -78,6 +78,6 @@ embeddings subclass `_GraphEmbedding`.
 
 ## 5. Verify
 
-`make test`, `uv run pytest -n auto -m "slow and not integration" tests/<area>`,
+`uv run poe test`, `uv run pytest -n auto -m "slow and not integration" tests/<area>`,
 `uv run pytest -n auto -m integration tests/sklearn` for the adapter checks,
 then `pre-pr-check`.
