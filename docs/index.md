@@ -28,7 +28,7 @@ uv add "kernellib @ git+https://github.com/jejjohnson/kernellib.git"
 ```bash
 git clone https://github.com/jejjohnson/kernellib.git
 cd kernellib
-make install
+uv run poe install
 ```
 :::
 ::::

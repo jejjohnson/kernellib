@@ -6,9 +6,9 @@ arrays of ``(lon, lat)``, longitude first, in degrees by default
 ``radius=1.0`` gives the great-circle angle in radians and
 ``radius=EARTH_RADIUS_KM`` kilometres.
 
-See also the [Kernels on the Earth guide](../../geo/), which says which
+See also the [Kernels on the Earth guide](../geo/), which says which
 distance and kernel to choose, and the
-[Kernels on the Earth notebook](../../geo-kernels/), which works through every
+[Kernels on the Earth notebook](../geo-kernels/), which works through every
 section of this page with physical units and figures.
 
 !!! note "Positive-definiteness on the sphere"

@@ -52,7 +52,7 @@ Read "2. Operators and feature maps" in `AGENTS.md`'s contracts first.
   `tests/sklearn/test_estimator_checks.py`.
 - `::: kernellib.NewFeatures` and its row in the table on `docs/api/spectral.md`
   (and on `docs/api/sklearn.md` for the adapter), the name in its module's row of
-  `docs/api/index.md`, `make capabilities`.
+  `docs/api/index.md`, `uv run poe capabilities`.
 
 ## 4. Tests (`tests/spectral/test_feature_maps.py`)
 
@@ -67,5 +67,5 @@ Read "2. Operators and feature maps" in `AGENTS.md`'s contracts first.
 
 ## 5. Verify
 
-`make test`, `uv run pytest -m slow tests/spectral`,
+`uv run poe test`, `uv run pytest -m slow tests/spectral`,
 `uv run pytest -m integration tests/sklearn`, then `pre-pr-check`.

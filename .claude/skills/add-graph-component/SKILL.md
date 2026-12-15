@@ -47,7 +47,7 @@ graph belong to gaussx / pyrox-lgm.
 
 - `_graph/__init__.py` (or `_decomposition/__init__.py`),
   `src/kernellib/__init__.py`, `:::` entries on `docs/api/graph.md` /
-  `decomposition.md`, the name in its module's row of `docs/api/index.md`, `make capabilities`.
+  `decomposition.md`, the name in its module's row of `docs/api/index.md`, `uv run poe capabilities`.
 - Tests (`tests/graph/`, `tests/decomposition/`): against a hand-built
   small graph (path, cycle, lattice with known spectrum), symmetry and PSD
   of kernels, sparse vs dense agreement, the gradient of the weights, and
@@ -55,5 +55,5 @@ graph belong to gaussx / pyrox-lgm.
 
 ## 4. Verify
 
-`make test`, `uv run pytest -n auto -m "slow and not integration" tests/graph
+`uv run poe test`, `uv run pytest -n auto -m "slow and not integration" tests/graph
 tests/decomposition`, then `pre-pr-check`.

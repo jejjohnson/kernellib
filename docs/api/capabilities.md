@@ -9,7 +9,7 @@ functax's bases, geometry, quadrature and interpolation, which kernellib
 builds on. Search this
 page before writing a helper: if what you need is here, compose it; if
 it is almost here, extend it where it lives. Regenerate with
-`make capabilities` after changing a public API
+`uv run poe capabilities` after changing a public API
 (`tests/test_capabilities.py` checks it is current).
 
 ## `kernellib`

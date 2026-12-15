@@ -1,5 +1,5 @@
 # ---------------------------------------------------------------------------
-# MkDocs builds ONLY the API reference, which is deployed as the `/reference/`
+# Zensical builds ONLY the API reference from this file (it reads mkdocs.yml as is), which is deployed as the `/reference/`
 # subtree of the MyST site. Prose, guides, and notebooks are built by mystmd
 # from `docs/myst.yml`. See `docs/README.md` for the split and the rationale.
 #
@@ -26,6 +26,8 @@ validation:
 
 theme:
   name: material
+  # Zensical's Material-compatible look; `modern` is its newer default.
+  variant: classic
   features:
     - navigation.sections
     - navigation.top

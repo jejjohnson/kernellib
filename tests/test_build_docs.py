@@ -16,6 +16,9 @@ from types import ModuleType
 import pytest
 
 
+pytestmark = pytest.mark.docs
+
+
 def _load() -> ModuleType:
     path = Path(__file__).resolve().parent.parent / "scripts" / "build_docs.py"
     spec = importlib.util.spec_from_file_location("build_docs", path)
@@ -68,7 +71,7 @@ class TestParseInventory:
         """Guards against drift in what mkdocstrings actually emits."""
         real = Path(__file__).resolve().parent.parent / "site" / "objects.inv"
         if not real.is_file():
-            pytest.skip("run `mkdocs build` first")
+            pytest.skip("run `zensical build` first")
         entries = build_docs.parse_inventory(real.read_bytes())
         assert "kernellib.RBF" in entries
         assert all("$" not in uri for uri in entries.values())
@@ -297,7 +300,6 @@ class TestNavBaseUrlProblems:
         html = '<a href="/proj/reference/">x</a><script>{"nav":[]}</script>'
         assert build_docs.nav_base_url_problems(html) == []
 
-    @pytest.mark.docs
     def test_the_real_nav_url_is_absolute(self) -> None:
         """`docs/myst.yml` must keep the nav URL absolute."""
         config = (
@@ -308,7 +310,6 @@ class TestNavBaseUrlProblems:
         assert url.startswith("http"), f"nav url must be absolute, got {url!r}"
 
 
-@pytest.mark.docs
 def test_port_matches_the_myst_config() -> None:
     """`docs/myst.yml` and this script must agree on the inventory port."""
     config = (Path(__file__).resolve().parent.parent / "docs" / "myst.yml").read_text(

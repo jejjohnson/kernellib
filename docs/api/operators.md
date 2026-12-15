@@ -9,7 +9,7 @@ solver strategy.
 Most code should not build these directly: `to_operator(kernel, X, ...)` and
 `to_cross_operator(kernel, X1, X2, ...)` turn a kernel object into the right
 operator and set its tags. See the
-[matrix-free GP example](../../matrix-free-gp/) for an end-to-end walkthrough.
+[matrix-free GP example](../matrix-free-gp/) for an end-to-end walkthrough.
 
 ## Choosing between the three kernel operators
 
@@ -116,7 +116,7 @@ A pure low-rank Gram (no `White`, no `noise`) is singular for rank below
 Nyström ($K \approx K_{nm} K_{mm}^{-1} K_{mn}$), random-Fourier-feature and
 FastFood approximations, returned as `gaussx_linalg.LowRankUpdate` so solves and
 log-determinants go through Woodbury automatically. See the
-[kernel approximations example](../../kernel-approximations/).
+[kernel approximations example](../kernel-approximations/).
 
 ::: kernellib.nystrom_operator
 

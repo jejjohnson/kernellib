@@ -46,7 +46,7 @@ statistic, not a new function.
   capability index allows a top-level name shared with one
   `kernellib.functional` or `kernellib.sklearn` name.
 - `:::` entries on `docs/api/dependence.md` (and `sklearn.md`; the
-  functional page renders the whole module, so update its prose list), the name in its module's row of `docs/api/index.md`, `make capabilities`.
+  functional page renders the whole module, so update its prose list), the name in its module's row of `docs/api/index.md`, `uv run poe capabilities`.
 
 ## 4. Tests (`tests/dependence/`)
 
@@ -63,6 +63,6 @@ statistic, not a new function.
 
 ## 5. Verify
 
-`make test`, `uv run pytest -n auto -m "slow and not integration" tests/dependence`,
+`uv run poe test`, `uv run pytest -n auto -m "slow and not integration" tests/dependence`,
 `uv run pytest -n auto -m integration tests/sklearn` (adapter), then
 `pre-pr-check`.
