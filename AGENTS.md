@@ -276,10 +276,10 @@ Always run Python tools through `uv run` (never the system Python); `git`,
 
 ```bash
 make install              # uv sync --all-groups + pre-commit hooks
-make test                 # fast tier (+ doctests): uv run pytest -n auto
-make test-slow            # -m "slow and not integration"
-make test-integration     # -m integration (sklearn checks, optional backends, cross-library)
-make test-all             # every tier: -m ""
+make test                 # the unit tier: unmarked tests and doctests (no coverage)
+make test-docs            # the tests that read a README, a page or a notebook
+make test-extended        # the slow and integration tests (CI runs them after the merge)
+make test-all             # every tier
 make test-cov             # every tier with coverage
 make lint                 # ruff check .   (entire repo, incl. notebook cells)
 make format               # ruff format . && ruff check --fix .
@@ -295,16 +295,22 @@ it).
 
 ### Test tiers
 
-- **Unmarked (fast, the default):** unit tests and doctests, under ~1 s each.
-- **`@pytest.mark.slow`:** over ~1 s (heavy numerics, `jit`+`grad`+`vmap`
-  sweeps, Monte Carlo / RFF-convergence checks).
-- **`@pytest.mark.integration`:** end-to-end workflows — scikit-learn
-  `check_estimator`, optional backends, cross-library pipelines.
+The tiers, their names and the workflows are the same in every repository of the stack; the rules are in geostack's [testing strategy](https://github.com/jejjohnson/geostack/blob/main/docs/design/testing_strategy.md).
 
-`addopts` selects `-m "not slow and not integration"`; the last `-m` wins, so
-`-m slow`, `-m integration` or `-m ""` select the other tiers. CI runs the
-three tiers as parallel jobs and gates coverage (90 %) on their union, so no
-single tier has to reach it.
+- **Unmarked (unit):** offline, deterministic, at most 5 s. CI fails an unmarked test that takes longer when the pull request changes its file, and lists the others in the job summary, because the first test to need a compiled JAX function pays for it.
+- **`@pytest.mark.docs`:** reads a README, a docs page, a notebook or a skill card. A docs-only pull request runs only these, so CI fails an unmarked test that opens such a file.
+- **`@pytest.mark.slow`:** correct but over 5 s (heavy numerics, `jit`+`grad`+`vmap` sweeps, Monte Carlo / RFF-convergence checks). Make it smaller first. For a parametrised test, mark only the expensive cases (`pytest.param(64, marks=pytest.mark.slow)`).
+- **`@pytest.mark.integration`:** an end-to-end workflow, such as scikit-learn `check_estimator`, an optional backend, or several stack libraries together.
+- **`@pytest.mark.validation`:** compares with a reference outside the repository: published numbers, data, another implementation.
+
+| Event | Tiers |
+|---|---|
+| Pull request | unit and docs, by what changed |
+| Pull request with the `ci:full` label (add it when a kernel, feature map or estimator changes) | slow and integration too |
+| Push to main, or `gh workflow run ci.yml --ref <branch>` | unit, docs, slow, integration |
+| Weekly (`full-tests.yml`) | all, on the lowest and the newest Python |
+
+Coverage of the unit tier is gated by `fail_under` in `pyproject.toml`, a ratchet that is never lowered to make a PR pass. A failure on main files an issue labelled `ci-failure`, and the next run that passes the same tests closes it. `uv run --script .github/scripts/ci.py plan origin/main` shows what a branch would run. What differs from other repositories goes in `[tool.geostack.ci]` in `pyproject.toml`; `ci.yml` and the `ci*.py` scripts are synced from pypackage_template and are never edited here.
 
 ### Tests that assert on random draws
 
@@ -320,9 +326,7 @@ single tier has to reach it.
 
 All of these must pass, from the repo root:
 
-1. `make test` (fast tier + doctests); `make test-slow` /
-   `make test-integration` too when your change touches code those tiers
-   cover.
+1. `make test` (unit tier + doctests) and `make test-docs`; `make test-extended` too when your change touches code the slow and integration tiers cover.
 2. `uv run --group lint ruff check .` — the **entire** repo, which includes
    `tests/`, `scripts/` and the code cells of `docs/notebooks/*.ipynb`.
 3. `uv run --group lint ruff format --check .`

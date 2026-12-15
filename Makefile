@@ -63,9 +63,9 @@ check-env-%:
 # ---------------------------------------------------------------------------
 # Phony declarations
 # ---------------------------------------------------------------------------
-.PHONY: help install lint format typecheck test test-slow test-integration test-all test-cov \
-        precommit build clean version docs docs-check docs-api docs-serve \
-        gh-labels gh-sub gh-block gh-show capabilities
+.PHONY: test test-docs test-extended test-all help install lint format typecheck test-cov \
+ precommit build clean version docs docs-check docs-api docs-serve \
+ gh-labels gh-sub gh-block gh-show capabilities
 
 .DEFAULT_GOAL := help
 
@@ -130,25 +130,25 @@ typecheck: ## 🔬 Type-check with ty
 ##@ Testing
 # ===========================================================================
 
-test: ## 🧪 Run the fast tier (the default pytest selection)
-	@printf "$(YELLOW)>>> Running fast tests...$(RESET)\n"
-	uv run pytest -n auto
-	@printf "$(GREEN)>>> ✅ Fast tests passed!$(RESET)\n"
+test: ## 🧪 Run the unit tier: unmarked tests, no coverage
+	@printf "$(YELLOW)>>> Running the unit tests...$(RESET)\n"
+	uv run --script .github/scripts/ci.py run unit
+	@printf "$(GREEN)>>> ✅ Passed!$(RESET)\n"
 
-test-slow: ## 🐢 Run the slow tier
-	@printf "$(YELLOW)>>> Running slow tests...$(RESET)\n"
-	uv run pytest -n auto -m "slow and not integration"
-	@printf "$(GREEN)>>> ✅ Slow tests passed!$(RESET)\n"
+test-docs: ## 📚 Run the tests that read a README, a page or a notebook
+	@printf "$(YELLOW)>>> Running the docs tests...$(RESET)\n"
+	uv run --script .github/scripts/ci.py run docs
+	@printf "$(GREEN)>>> ✅ Passed!$(RESET)\n"
 
-test-integration: ## 🔗 Run the integration tier
-	@printf "$(YELLOW)>>> Running integration tests...$(RESET)\n"
-	uv run pytest -n auto -m integration
-	@printf "$(GREEN)>>> ✅ Integration tests passed!$(RESET)\n"
+test-extended: ## 🐢 Run the slow and integration tests (CI runs them after the merge)
+	@printf "$(YELLOW)>>> Running the extended tests...$(RESET)\n"
+	uv run --script .github/scripts/ci.py run extended
+	@printf "$(GREEN)>>> ✅ Passed!$(RESET)\n"
 
-test-all: ## 🧪 Run every tier
-	@printf "$(YELLOW)>>> Running all tests...$(RESET)\n"
-	uv run pytest -n auto -m ""
-	@printf "$(GREEN)>>> ✅ All tests passed!$(RESET)\n"
+test-all: ## 🧪 Run every tier, validation included
+	@printf "$(YELLOW)>>> Running every test...$(RESET)\n"
+	uv run --script .github/scripts/ci.py run all
+	@printf "$(GREEN)>>> ✅ Passed!$(RESET)\n"
 
 test-cov: ## 📊 Run every tier with a coverage report (fails under 90%)
 	@printf "$(YELLOW)>>> Running all tests with coverage...$(RESET)\n"
