@@ -35,6 +35,7 @@ def test_one_batch_is_unbiased_cka():
     assert int(acc.n_batches) == 1
 
 
+@pytest.mark.slow
 def test_batch_size_does_not_bias_the_estimate():
     # Unbiased per-batch HSIC keeps the ratio consistent: batch 10 and batch
     # 1000 agree, where a biased accumulator drifts by O(1/B) (keras-fairkl#19

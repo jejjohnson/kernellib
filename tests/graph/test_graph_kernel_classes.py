@@ -94,6 +94,7 @@ def test_gradients_finite():
         assert float(jnp.abs(grads.lengthscale)) > 0
 
 
+@pytest.mark.slow
 def test_jit():
     k = kl.GraphMatern(_graph(), nu=1.5)
     assert np.allclose(eqx.filter_jit(k)(IDX, IDX2), k(IDX, IDX2))

@@ -125,6 +125,7 @@ def test_diag_is_variance():
         assert jnp.allclose(jnp.diag(k(X, X)), 1.7)
 
 
+@pytest.mark.slow
 def test_gradients_wrt_mlp_field_are_finite():
     X = _points(12)
     mlp = eqx.nn.MLP(2, "scalar", 8, 2, key=jax.random.key(0))

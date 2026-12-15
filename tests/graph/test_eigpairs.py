@@ -37,6 +37,7 @@ def _assert_signs_fixed(U):
 
 
 class TestKronecker:
+    @pytest.mark.slow
     @pytest.mark.parametrize(
         ("shape", "periodic", "axis_weights"),
         [
@@ -63,6 +64,7 @@ class TestKronecker:
         k = np.arange(5)
         assert np.allclose(lam, 2 - 2 * np.cos(np.pi * k / 50), atol=1e-12)
 
+    @pytest.mark.slow
     @pytest.mark.parametrize("dtype", [jnp.float32, jnp.float64])
     @pytest.mark.parametrize(
         ("shape", "periodic", "axis_weights"),
@@ -281,6 +283,7 @@ class TestLanczosResidualCheck:
         monkeypatch.setattr(_eigpairs.gaussx_linalg, "eig", spy)
         return ranks
 
+    @pytest.mark.slow
     def test_fires_on_an_undersized_krylov_space(self, monkeypatch):
         # Krylov dimension n + 1 and no restart: one run, which fails.
         ranks = self._spy_ranks(monkeypatch)

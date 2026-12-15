@@ -42,6 +42,7 @@ def _curl(J):
 # Exact invariants ---------------------------------------------------------
 
 
+@pytest.mark.slow
 @pytest.mark.parametrize("boundary", ["dirichlet", "neumann"])
 def test_divergence_free_columns_have_zero_divergence(boundary):
     X = _points(8)
@@ -61,6 +62,7 @@ def test_curl_free_columns_have_zero_curl(boundary):
     assert jnp.max(jnp.abs(_divergence(J))) > 0.1
 
 
+@pytest.mark.slow
 def test_helmholtz_is_the_concatenation_and_has_both_parts():
     X = _points(6, key=2)
     k2 = kl.RBF(lengthscale=0.8)
@@ -150,6 +152,7 @@ def test_helmholtz_gram_converges_to_the_helmholtz_kernel():
     assert jnp.max(jnp.abs(Phi @ Phi.T - target)) < 1e-5
 
 
+@pytest.mark.slow
 def test_matern_gram_gets_closer_with_more_features():
     # Fast-tier sanity check for a non-RBF density (Matern 5/2).
     k = kl.Matern(nu=2.5, lengthscale=0.6)

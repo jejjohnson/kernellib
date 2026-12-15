@@ -95,6 +95,7 @@ def _hsic_problem(n=60, key=4):
     return X, Y, kx, ky
 
 
+@pytest.mark.slow
 @pytest.mark.parametrize("mode", ["point", "dataset"])
 def test_mean_identity(mode):
     if mode == "point":
@@ -246,6 +247,7 @@ def test_order_two_matches_hessian_diagonal():
     )
 
 
+@pytest.mark.slow
 def test_batch_size_and_jit_match_eager():
     model = _krr()
     X = jax.random.normal(jax.random.key(14), (40, 3))

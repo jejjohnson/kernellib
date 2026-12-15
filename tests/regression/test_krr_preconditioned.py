@@ -84,6 +84,7 @@ class TestSolverResolution:
 
 
 class TestAgreement:
+    @pytest.mark.slow
     @pytest.mark.parametrize(
         ("n", "kind"),
         [

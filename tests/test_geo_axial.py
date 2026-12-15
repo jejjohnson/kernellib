@@ -119,6 +119,7 @@ def _one(phi):
     return 1.0 + 0.0 * phi
 
 
+@pytest.mark.slow
 @pytest.mark.parametrize("base", [BASE, SERIES], ids=["chordal", "series"])
 def test_junstein_trivial_operator_is_the_base_kernel(base):
     X = _points()
@@ -127,6 +128,7 @@ def test_junstein_trivial_operator_is_the_base_kernel(base):
     assert jnp.allclose(k.diag(X), base.diag(X), atol=1e-10)
 
 
+@pytest.mark.slow
 def test_junstein_is_axially_symmetric():
     a, b, c = _smooth_fns()
     k = kl.JunStein(BASE, a, b, c)
@@ -137,6 +139,7 @@ def test_junstein_is_axially_symmetric():
     assert not jnp.allclose(k(X, X), k(moved, moved))
 
 
+@pytest.mark.slow
 def test_junstein_is_symmetric_and_pairwise_matches_gram():
     a, b, c = _smooth_fns(3)
     k = kl.JunStein(BASE, a, b, c)
@@ -191,6 +194,7 @@ def test_junstein_degrees_match_radians():
     assert jnp.allclose(deg(X, X), rad(Xr, Xr), atol=1e-10)
 
 
+@pytest.mark.slow
 def test_junstein_is_finite_at_the_poles():
     a, b, c = _smooth_fns()
     k = kl.JunStein(BASE, a, b, c)
@@ -228,6 +232,7 @@ def test_scaled_is_positive_definite():
     assert _min_eig(k(X, X)) >= -1e-10 * X.shape[0]
 
 
+@pytest.mark.slow
 @pytest.mark.parametrize("key", [0, 1])
 @pytest.mark.parametrize("base", [BASE, SERIES], ids=["chordal", "series"])
 def test_junstein_is_positive_definite(base, key):
