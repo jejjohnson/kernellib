@@ -97,6 +97,7 @@ def test_dependence_moves_monotonically_with_the_weight():
     assert down[-1] < 1e-3 * down[0]
 
 
+@pytest.mark.slow
 def test_approx_path_matches_the_exact_one_at_full_rank():
     X, T = _data(n=40)
     exact = kl.KernelPCA(K, n_components=2, target_weight=20.0).fit(X, target=T)
@@ -112,6 +113,7 @@ def test_approx_path_matches_the_exact_one_at_full_rank():
     )
 
 
+@pytest.mark.slow
 def test_pre_image_reconstructs_the_training_points():
     X, _ = _data(n=60)
     m = kl.KernelPCA(

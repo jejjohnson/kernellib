@@ -54,6 +54,7 @@ def _closed_forms(model, Xq):
 # Closed forms on a KRR(RBF ARD) predictor ----------------------------------
 
 
+@pytest.mark.slow
 def test_gradient_matches_rbf_closed_form():
     model = _rbf_model()
     Xq = jax.random.normal(jax.random.key(1), (50, 3))
@@ -61,6 +62,7 @@ def test_gradient_matches_rbf_closed_form():
     assert jnp.allclose(kl.gradient(model.predict, Xq), grad, rtol=0, atol=1e-10)
 
 
+@pytest.mark.slow
 def test_hessian_matches_rbf_closed_form_and_is_symmetric():
     model = _rbf_model()
     Xq = jax.random.normal(jax.random.key(2), (50, 3))
@@ -82,6 +84,7 @@ def test_laplacian_is_hessian_trace_and_closed_form():
     assert jnp.allclose(L, lap, rtol=0, atol=1e-10)
 
 
+@pytest.mark.slow
 def test_derivatives_at_training_points_are_finite_and_exact():
     model = _rbf_model()
     Xt = model.X_train
@@ -112,6 +115,7 @@ def test_gradient_matches_finite_differences_matern52():
     assert jnp.allclose(G, fd, rtol=1e-6, atol=1e-8)
 
 
+@pytest.mark.slow
 def test_matern32_predictor_has_a_hessian():
     # Matern 3/2 is C^2 at x = x_i (k = 1 - 3/2 r^2 + sqrt(3) r^3 + ...).
     X, y = _data(n=10)

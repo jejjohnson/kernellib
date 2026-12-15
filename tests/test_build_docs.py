@@ -297,6 +297,7 @@ class TestNavBaseUrlProblems:
         html = '<a href="/proj/reference/">x</a><script>{"nav":[]}</script>'
         assert build_docs.nav_base_url_problems(html) == []
 
+    @pytest.mark.docs
     def test_the_real_nav_url_is_absolute(self) -> None:
         """`docs/myst.yml` must keep the nav URL absolute."""
         config = (
@@ -307,6 +308,7 @@ class TestNavBaseUrlProblems:
         assert url.startswith("http"), f"nav url must be absolute, got {url!r}"
 
 
+@pytest.mark.docs
 def test_port_matches_the_myst_config() -> None:
     """`docs/myst.yml` and this script must agree on the inventory port."""
     config = (Path(__file__).resolve().parent.parent / "docs" / "myst.yml").read_text(

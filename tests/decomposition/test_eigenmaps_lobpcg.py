@@ -49,6 +49,7 @@ KEY = jax.random.key(0)
 
 
 class TestAgreesWithDense:
+    @pytest.mark.slow
     def test_laplacian(self, roll):
         _, W, g = roll
         lam_d, Y_d = kl.laplacian_eigenmap(W, 2)

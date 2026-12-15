@@ -122,3 +122,5 @@ venv.bak/
 site/
 public/
 docs/_build/
+ci-reports/
+.jax-cache/

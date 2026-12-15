@@ -45,6 +45,7 @@ def _brute(D, k):
     return np.argsort(D, kind="stable")[:, :k], np.sort(D)[:, :k]
 
 
+@pytest.mark.slow
 @pytest.mark.parametrize(
     ("metric", "distance"),
     [("great_circle", great_circle_distance), ("chordal", chordal_distance)],

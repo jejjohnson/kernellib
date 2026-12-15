@@ -159,6 +159,7 @@ def test_great_circle_equals_the_unit_vector_form_on_special_pairs():
     )
 
 
+@pytest.mark.slow
 def test_great_circle_gram_gradient_is_finite_and_equals_the_old_one():
     X = _random_lonlat(jax.random.key(2), 40)
 

@@ -31,6 +31,7 @@ def _fit(kernel, X, solver, key=0, **kwargs):
 
 
 class TestRandomizedKernelPCA:
+    @pytest.mark.slow
     def test_agrees_with_dense_on_a_fast_decaying_spectrum(self):
         # A smooth RBF on 3-D data: eigenvalues decay fast, so the leading
         # subspace is well separated and the range finder captures it.

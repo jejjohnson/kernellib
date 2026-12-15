@@ -127,6 +127,7 @@ class TestStructureMatrix:
             gm = jnp.exp(jnp.mean(jnp.log(var[pair])))
             assert np.isclose(float(gm), 1.0, rtol=1e-6)
 
+    @pytest.mark.slow
     def test_disconnected_grid_is_scaled_per_component(self):
         g = kl.GridGraph((3, 4), axis_weights=jnp.array([0.0, 1.0]))
         R = kl.structure_matrix(g, scaled=True)

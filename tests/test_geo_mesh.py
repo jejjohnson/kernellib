@@ -122,6 +122,7 @@ def test_lanczos_matches_dense(ico2) -> None:
 # --- kernel properties -------------------------------------------------------
 
 
+@pytest.mark.slow
 @pytest.mark.parametrize("cls", [kl.MeshMatern, kl.MeshHeat])
 def test_psd_and_area_weighted_variance(ico2, cls) -> None:
     V, T = ico2
@@ -250,6 +251,7 @@ MESHES = [
 ]
 
 
+@pytest.mark.slow
 @pytest.mark.parametrize("mesh", MESHES)
 def test_fem_matrices_are_a_mass_and_a_laplacian(mesh) -> None:
     V, T = mesh()
@@ -272,6 +274,7 @@ def test_fem_matrices_are_a_mass_and_a_laplacian(mesh) -> None:
     assert jnp.allclose(jnp.sum(C.diagonal), jnp.sum(area), rtol=1e-12)
 
 
+@pytest.mark.slow
 @pytest.mark.parametrize("mesh", MESHES)
 def test_fem_projector_reproduces_vertices_and_linear_functions(mesh) -> None:
     V, T = mesh()

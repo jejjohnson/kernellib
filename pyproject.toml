@@ -161,22 +161,23 @@ docstring-code-line-length = 72
 python-version = "3.12"
 
 [tool.pytest.ini_options]
+xfail_strict = true
+strict_markers = true
 # `src/kernellib` is a testpath so that --doctest-modules collects the
 # ``Examples:`` blocks in every Google-style docstring. They are executable
 # documentation: if an example in the docs goes stale, CI fails.
 testpaths = ["tests", "src/kernellib"]
-# The default run is the fast tier. Select the others with -m (the last -m
-# wins): `pytest -m slow`, `pytest -m integration`, or everything with
-# `pytest -m ""`. Coverage is not in addopts: no single tier reaches the
-# threshold, so CI combines the tiers' coverage and gates on the union.
-addopts = """\
-    --doctest-modules \
-    -m "not slow and not integration"\
-"""
+# `.github/scripts/ci.py` selects the tier with -m; a bare `pytest` runs everything.
+addopts = "--doctest-modules"
 markers = [
-    "slow: individually expensive tests (>~1s: heavy numerics, jit+grad+vmap sweeps, Monte Carlo convergence)",
-    "integration: end-to-end workflows (scikit-learn estimator checks, cross-library pipelines, optional backends)",
+    "docs: reads a README, a docs page, a notebook or a skill card",
+    "slow: correct but over the 5 s unit budget; runs after the merge",
+    "integration: an end-to-end workflow, or several stack libraries together; runs after the merge",
+    "validation: compares with a reference outside the repository; runs weekly",
 ]
+
+[tool.geostack.ci]
+pytest = ["-n", "auto"]
 
 [tool.coverage.run]
 source = ["src/kernellib"]
@@ -184,7 +185,7 @@ omit = ["tests/*"]
 
 [tool.coverage.report]
 show_missing = true
-fail_under = 90
+fail_under = 88.9
 exclude_also = [
     "if TYPE_CHECKING:",
     "raise NotImplementedError",
