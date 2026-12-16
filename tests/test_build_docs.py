@@ -9,6 +9,7 @@ tree, which makes them straightforward to pin down here.
 from __future__ import annotations
 
 import importlib.util
+import re
 import zlib
 from pathlib import Path
 from types import ModuleType
@@ -322,3 +323,39 @@ def test_port_matches_the_myst_config() -> None:
 def test_root_files_exist(name: str) -> None:
     """Every file `assemble` copies to the site root is in `docs/`."""
     assert (build_docs.MYST_DIR / name).is_file()
+
+
+class TestCitations:
+    def test_linked_dois_have_a_local_entry(self) -> None:
+        """A DOI without a local entry is fetched from doi.org on every build.
+
+        `myst build --strict` then fails whenever doi.org does not answer.
+        """
+        docs = Path(__file__).resolve().parent.parent / "docs"
+        myst = (docs / "myst.yml").read_text(encoding="utf-8")
+        local = {
+            doi.lower()
+            for bib in re.findall(r"^\s*- (bib/\S+\.bib)$", myst, re.MULTILINE)
+            for doi in re.findall(
+                r"\bdoi\s*=\s*\{([^}]+)\}", (docs / bib).read_text(encoding="utf-8")
+            )
+        }
+        # Every prose source; `docs/api/` is built by Zensical, which fetches nothing.
+        pages = [
+            *docs.glob("*.md"),
+            *(docs / "guide").rglob("*.md"),
+            *(docs / "roadmap").rglob("*.md"),
+            *(docs / "notebooks").rglob("*.md"),
+            *(docs / "notebooks").rglob("*.ipynb"),
+        ]
+        linked = {
+            (page.name, doi.lower())
+            for page in pages
+            for doi in re.findall(
+                r"\]\(https?://(?:dx\.)?doi\.org/([^\s)\"\\]+)\)",
+                page.read_text(encoding="utf-8"),
+            )
+        }
+        assert linked, "the pattern found no DOI link"
+        missing = sorted((page, doi) for page, doi in linked if doi not in local)
+        assert not missing, f"add these to docs/bib/: {missing}"

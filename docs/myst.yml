@@ -35,6 +35,7 @@ project:
     - bib/geo.bib
     - bib/derivatives.bib
     - bib/density.bib
+    - bib/change_detection.bib
   toc:
     - file: index.md
     - title: Guide
