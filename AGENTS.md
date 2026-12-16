@@ -475,7 +475,9 @@ dependency; `uv run poe docs-api` needs neither.
 
 Plans go in `.plans/` (gitignored, never committed); track work in GitHub
 issues. Long-lived design references the code must agree with go in
-`design_docs/`. The one exception is the published cross-repo roadmap in
-`docs/roadmap/`, which the maintainer chose to render in the docs (PR #92):
-it holds proposals, not shipped features, and says so on every page; work
-from it is still tracked as GitHub issues.
+`design_docs/`. There are two exceptions, both of which the maintainer chose
+to render in the docs. The published cross-repo roadmap in `docs/roadmap/`
+(PR #92) holds proposals, not shipped features, and says so on every page.
+The contents of the tutorial series in `docs/notebooks/tutorials.md` (PR #341)
+list notebooks before they are written, and give every row its status
+(exists, port, new). Work from either is still tracked as GitHub issues.
