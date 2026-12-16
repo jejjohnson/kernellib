@@ -1,8 +1,8 @@
 ---
 title: Kernel tutorials
-subtitle: "The contents: 59 notebooks in six parts"
+subtitle: "The contents: 68 notebooks in six parts"
 short_title: Contents
-description: "The contents of the kernellib tutorials: 59 notebooks in 21 chapters and six parts, with what each chapter is, its essence, its objectives, its key equations, and what exists today."
+description: "The contents of the kernellib tutorials: 68 notebooks in 21 chapters and six parts, with what each chapter is, its essence, its objectives, its key equations, and what exists today."
 ---
 
 +++ {"part": "abstract"}
@@ -33,7 +33,7 @@ The ridge is written $\lambda N$, as in `KRR`, so that $\lambda$ keeps its meani
 ## The contents
 
 ```text
-Kernels (59)
+Kernels (68)
 ├── I · What is a kernel? (11)
 │   ├── 1  One kernel, four readings
 │   │   ├── 1.1  One kernel, read four ways: similarity, features, covariance, penalty
@@ -49,7 +49,7 @@ Kernels (59)
 │       ├── 3.1  Is it valid? Rules, traps, and writing your own
 │       ├── 3.2  How much does it hold? Eigenvalues and effective rank
 │       └── 3.3  How far does it reach? Choosing a lengthscale without a likelihood
-├── II · Kernelise a model (17): what if a straight line isn't enough?
+├── II · Kernelise a model (21): what if a straight line isn't enough?
 │   ├── 4  The recipe
 │   │   ├── 4.1  Two spaces, one answer: a weight per feature, or a weight per sample
 │   │   └── 4.2  Two ways to kernelise anything: swap the inputs, or the dot product
@@ -67,12 +67,16 @@ Kernels (59)
 │   ├── 7  Group and flag
 │   │   ├── 7.1  k-means → kernel k-means and spectral clustering  ⚒
 │   │   └── 7.2  A boundary → one-class: what looks unusual?  ⚒
-│   ├── 8  Add a constraint
-│   │   └── 8.1  Supervised and fair versions: reward or penalise dependence
+│   ├── 8  Fair: fit, but don't depend on that
+│   │   ├── 8.1  What does "fair" mean? Measuring dependence on a protected variable
+│   │   ├── 8.2  Fair regression: a closed form and a trade-off curve
+│   │   ├── 8.3  Fair representations: kernel PCA that hides it, or looks for it
+│   │   └── 8.4  Fair networks: the penalty inside a training loop
 │   └── 9  Don't know the kernel? Learn it
-│       ├── 9.1  Don't know the frequencies? Learn them: spectral mixtures
-│       ├── 9.2  Don't know the inputs? Learn them: a network inside the kernel
-│       └── 9.3  Is a network already a kernel? Arc-cosine and the NTK  ⚒
+│       ├── 9.1  Don't know the lengths? Learn them: gradients through a fit
+│       ├── 9.2  Don't know the frequencies? Learn them: spectral mixtures
+│       ├── 9.3  Don't know the inputs? Learn them: a network inside the kernel
+│       └── 9.4  Is a network already a kernel? Arc-cosine and the NTK  ⚒
 ├── III · Compare and explain (9): what does the data say?
 │   ├── 10 Average
 │   │   ├── 10.1 Where is the data? Density and bandwidth
@@ -102,17 +106,22 @@ Kernels (59)
 │   │   └── 14.5 Rivers: upstream, downstream
 │   └── 15 Currents and winds
 │       └── 15.1 Curl-free, divergence-free, and splitting a flow in two  ⚒
-├── V · Too much data (7): what do you give up when the matrix won't fit?
+├── V · Too much data (12): what do you give up when the matrix won't fit?
 │   ├── 16 Nothing: same kernel, never stored
 │   │   ├── 16.1 Products in batches, at two precisions
 │   │   └── 16.2 Far away, in bulk: fast multipole  ⚒
 │   ├── 17 The kernel: a simpler one
 │   │   ├── 17.1 Put in zeros: tapers and compact support
 │   │   ├── 17.2 Few features: random, orthogonal, fixed
-│   │   ├── 17.3 Few points: Nyström and choosing landmarks
-│   │   └── 17.4 What did it miss? Low rank plus neighbours
-│   └── 18 The exact solution: stop early
-│       └── 18.1 Falkon and EigenPro
+│   │   ├── 17.3 Features beyond flat space: spheres, graphs, meshes, flows
+│   │   ├── 17.4 Few points: Nyström and choosing landmarks
+│   │   └── 17.5 What did it miss? Low rank plus neighbours
+│   └── 18 The exact solution: one solve, or many steps
+│       ├── 18.1 One solve: Cholesky, and every ridge from one decomposition
+│       ├── 18.2 A few clever steps: conjugate gradients, preconditioners, Falkon
+│       ├── 18.3 Many simple steps: gradient descent, where stopping early is a ridge
+│       ├── 18.4 Small batches: SGD, EigenPro and dual descent  ⚒
+│       └── 18.5 The other verbs at scale: averages and eigenvectors
 └── VI · Put it to work (3)
     ├── 19 Climate:    19.1 Which models agree with the record, and did it shift?
     ├── 20 Land:       20.1 A land-cover map from a handful of labels
@@ -263,7 +272,7 @@ The last picture shows what the choice does to a prediction, long before any the
 
 **Note on 2.3.** A tilt $\mat{L}$ that is learned describes how the function varies, not how the inputs are spread, so it is not the same as whitening the data.
 An invertible linear map keeps a kernel stationary, and a nonlinear warp generally does not.
-A map learned by a neural network waits for [9.2](#kern-ch9).
+A map learned by a neural network waits for [9.3](#kern-ch9).
 
 **Note on 2.4.** Any basis works: every family in `functax.basis` gives a valid kernel once its weights have a valid covariance $\mat{S}$.
 What changes is which full kernel you get, and what "equal" means.
@@ -302,7 +311,7 @@ The precision and the differential equation are forms of a Gaussian process, so 
 
 The notebook builds a spectral mixture from parts kernellib already has, in one dimension.
 In more dimensions a product of a kernel with `Cosine` is not the same thing, because `Cosine` uses the distance between two inputs and not a direction; a cosine along a direction is two features, $\cos(\gvect{\mu}^\top \vect{x})$ and $\sin(\gvect{\mu}^\top \vect{x})$, in a `FeatureKernel`.
-Fitting the frequencies to data waits for [9.1](#kern-ch9).
+Fitting the frequencies to data waits for [9.2](#kern-ch9).
 
 **Note on 2.6.** This is the layout the flow kernels of [chapter 15](#kern-ch15) already use.
 Whether sharing between outputs helps a prediction is a separate question, and [5.6](#kern-ch5) answers it.
@@ -347,7 +356,7 @@ The second answer also predicts what will be cheap later, because a matrix that 
 
 **Where each answer is used.** The traps of 3.1 come back on the globe in [13.1](#kern-ch13) and between distributions in [10.3](#kern-ch10).
 The effective dimension of 3.2 sets the number of features and landmarks in [chapter 17](#kern-ch17).
-When a rule of thumb is not enough, [12.1](#kern-ch12) reads the length from a variogram and [chapter 9](#kern-ch9) learns it.
+When a rule of thumb is not enough, [12.1](#kern-ch12) reads the length from a variogram and [9.1](#kern-ch9) learns it.
 
 (kern-part-2)=
 ## Part II · Kernelise a model
@@ -366,6 +375,7 @@ The part explains why this works, applies it to one model after another, and end
 - solve a linear model with one weight per feature or one weight per sample, and say why the answers agree;
 - kernelise an algorithm you have not seen kernelised before, or explain why it can't be done exactly;
 - choose between kernel ridge, a Gaussian process and a smoother for a prediction;
+- hold a model to a constraint such as fairness, and say what that costs;
 - learn a kernel from data, and tell when a neural network is one.
 
 | Linear model | Kernel version | What you do with the matrix |
@@ -501,7 +511,7 @@ The ways to make attention cheaper are the approximations of [chapter 17](#kern-
 | Simplify the kernel by | The attention version |
 | --- | --- |
 | random features ([17.2](#kern-ch17)) | [Performer](https://arxiv.org/abs/2009.14794) |
-| landmarks ([17.3](#kern-ch17)) | [Nyströmformer](https://arxiv.org/abs/2102.03902) |
+| landmarks ([17.4](#kern-ch17)) | [Nyströmformer](https://arxiv.org/abs/2102.03902) |
 | zeros beyond a distance ([17.1](#kern-ch17)) | window attention |
 
 **Note on 5.6.** With no noise and every output seen at the same places, sharing one pattern changes nothing: the joint prediction equals the separate ones.
@@ -585,38 +595,59 @@ A one-class model draws a boundary around the data, so it needs only examples of
 | 7.2 ⚒ | A boundary → one-class: what looks unusual? | a boundary from normal samples only, the share allowed outside, boundary against density | new |
 
 (kern-ch8)=
-### 8 · Add a constraint
+### 8 · Fair: fit, but don't depend on that
 
 **ELI5.**
-Your map of algae looks good until you notice that it follows the angle of the sun.
-The satellite sees a brighter sea when the sun is low, and the model has learned that as if it were algae.
-You can't delete the sun's angle from the data, because it has leaked into every colour.
-What you can do is tell the model: fit the measurements, but your answer may not reveal where the sun was.
-The same request, about gender or age instead of the sun, is what people mean by a fair model.
+A bank trains a model on old loans to decide who gets a new one.
+Women were often refused in the past, so the model learns to refuse them too.
+The bank deletes the gender column and the model still does it, because the job, the part-time hours and the gaps in a career give the answer away.
+So deleting isn't enough, and you have to say out loud: fit the data, but your answer may not reveal this.
+A satellite map of algae has the same problem when it secretly follows the angle of the sun, and the cure is the same.
 
 **What it is.**
-Dependence between a prediction and some other variable can be measured with a kernel, and the measure is a quadratic function of the prediction.
-That makes it a penalty that kernel ridge can absorb while keeping its closed form.
-With the sign reversed, it becomes a reward, and kernel PCA turns into a supervised method that looks for directions related to a target.
+A fair model is one whose predictions don't depend on a protected variable, such as gender, age or a nuisance like the sun's angle.
+Dependence can be measured with a kernel, so it can be put in the objective as a penalty with a dial.
+The chapter first decides what "fair" should mean, because there are several definitions and they disagree.
+It then adds the penalty to three kinds of model: a regression, where the answer keeps its closed form; a representation, where the same term with its sign reversed looks for a target and doesn't hide one; and a neural network, where only gradient descent will do.
 
-**The essence.** Dependence is something you can measure, so it is something you can penalise or reward.
+**The essence.** Dependence is something you can measure, so it is something you can penalise, and the price is a little accuracy that you choose on purpose.
 
 **Objectives.** By the end of the chapter you can:
+- say which definition of fairness a problem needs, and show why deleting the column fails;
 - add a dependence penalty to kernel ridge and trace the trade-off between accuracy and dependence;
-- steer kernel PCA towards a target or away from a nuisance;
-- use the same penalty to train a neural network;
-- say what a measured dependence of zero does and does not promise.
+- hide a nuisance from a representation, or steer it towards a target;
+- train a network with the same penalty, and say when the closed form is not enough;
+- choose the trade-off on held-out data, and say what a measured dependence of zero does not promise.
+
+| You ask for | In symbols, for a prediction $f$, a protected $s$ and an outcome $y$ | What can still differ between groups |
+| --- | --- | --- |
+| equal averages | $\mathbb{E}[f \mid s] = \mathbb{E}[f]$ | the spread and the extremes |
+| independence (demographic parity) | $f \perp s$ | the rate of mistakes |
+| equalised odds | $f \perp s \mid y$ | the average prediction, when the outcomes themselves differ |
 
 **Key equations**
-- Penalised ridge: $\min_{\gvect{\alpha}} \frac{1}{N} {\Vert \vect{y} - \mat{K} \gvect{\alpha} \Vert}^2 + \lambda \gvect{\alpha}^\top \mat{K} \gvect{\alpha} + \mu \gvect{\alpha}^\top \mat{K} \mat{M} \mat{K} \gvect{\alpha}$
-- Dependence on $s$: $\mat{M} = \frac{1}{N^2} \mat{H} \mat{K}_s \mat{H}$, which makes the last term the HSIC between the prediction and $s$
+- Dependence, with a kernel $\mat{K}_f$ on the predictions and $\mat{K}_s$ on the protected variable: $\mathrm{HSIC}(f, s) = \frac{1}{N^2} \mathrm{tr}(\mat{K}_f \mat{H} \mat{K}_s \mat{H})$
+- With a linear kernel on the predictions it is quadratic in them: $\mathrm{HSIC}(f, s) = \vect{f}^\top \mat{M} \vect{f}$ with $\mat{M} = \frac{1}{N^2} \mat{H} \mat{K}_s \mat{H}$
+- Fair kernel ridge: $\min_{\gvect{\alpha}} \frac{1}{N} {\Vert \vect{y} - \mat{K} \gvect{\alpha} \Vert}^2 + \lambda \gvect{\alpha}^\top \mat{K} \gvect{\alpha} + \mu \gvect{\alpha}^\top \mat{K} \mat{M} \mat{K} \gvect{\alpha}$
+- Its closed form: $(\mat{K} + \lambda N \mat{I} + \mu N \mat{M} \mat{K}) \gvect{\alpha} = \vect{y}$, which is kernel ridge at $\mu = 0$
 - Steered kernel PCA: $\max_{\mat{A}} \mathrm{tr}(\mat{A}^\top \tilde{\mat{K}} (\frac{1}{N} \mat{I} + \frac{\gamma}{N^2} \mat{H} \mat{K}_t \mat{H}) \tilde{\mat{K}} \mat{A})$ subject to $\mat{A}^\top \tilde{\mat{K}} \mat{A} = \mat{I}$, supervised for $\gamma > 0$ and fair for $\gamma < 0$
+- Fair network: $\min_{\gvect{\theta}} \frac{1}{N} \sum_n \ell(f_{\gvect{\theta}}(\vect{x}_n), y_n) + \mu \mathrm{CKA}(f_{\gvect{\theta}}(\mat{X}), \vect{s})$
 
 | # | Tutorial | Key concepts | Status |
 | --- | --- | --- | --- |
-| 8.1 | Supervised and fair versions: reward or penalise dependence | a closed-form trade-off curve, supervised and fair kernel PCA, a dependence penalty on a network | exists, [dependence penalties](dependence_penalties.ipynb) |
+| 8.1 | What does "fair" mean? Measuring dependence on a protected variable | why deleting the column fails, three definitions, HSIC against CKA, which kernel sees what | port, keras-fairkl `hsic_vs_cka`, `tutorial_fair_krr_part1` + new, on the three definitions |
+| 8.2 | Fair regression: a closed form and a trade-off curve | one extra term in the solve, the curve of accuracy against dependence, choosing $\mu$ on held-out data, averages made equal and spreads left alone | exists, [dependence penalties](dependence_penalties.ipynb) + port, keras-fairkl `fair_kernel_ridge`, `tutorial_fair_krr_part2` |
+| 8.3 | Fair representations: kernel PCA that hides it, or looks for it | one eigenproblem and the sign of one number, supervised maps, what a classifier can still recover | exists, [dependence penalties](dependence_penalties.ipynb) + port, keras-fairkl `fair_kernel_pca`, `fair_pca` |
+| 8.4 | Fair networks: the penalty inside a training loop | CKA on the output, the two losses competing, batches and their bias, rates per group on census data | exists, [dependence penalties](dependence_penalties.ipynb) + port, keras-fairkl `fair_model_wrapper`, `fair_adult_census` |
 
-The measure itself, HSIC, is taught in [10.4](#kern-ch10).
+**Note on 8.2.** The closed form exists because the kernel on the predictions is linear, and a linear kernel sees only averages.
+However large $\mu$ is, the groups end with the same average prediction and can keep different spreads, so the model has equal averages and not independence.
+Full independence needs a curved kernel on the predictions, which has no closed form; that is why [8.4](#kern-ch8) trains by gradient descent, the family that [chapter 18](#kern-ch18) explains.
+
+**Note on the definitions.** For a yes-or-no outcome whose rate differs between the groups, a useful prediction can't satisfy independence and equalised odds together.
+Which one to ask for is a decision about the problem, and no formula makes it for you.
+
+The measure itself, HSIC, and the test built on it are taught in [10.4](#kern-ch10).
 
 (kern-ch9)=
 ### 9 · Don't know the kernel? Learn it
@@ -630,7 +661,8 @@ With enough freedom you can even let a neural network invent the definition, and
 
 **What it is.**
 The chapter learns a kernel from data, with more freedom each time.
-First the frequencies are unknown, and a spectral mixture finds them.
+First you know the family and not its lengths, and a gradient through the whole fit finds them.
+Then the frequencies are unknown, and a spectral mixture finds them.
 Then the inputs are wrong, and a network learns better ones in front of an ordinary kernel.
 The last notebook turns the question round: an infinitely wide network is a kernel, but a fixed one, chosen by its architecture and not by the data.
 Everything here is learned from held-out error or alignment; learning by the evidence belongs to the [Gaussian-process series](https://jejjohnson.github.io/pyrox/tutorials/), in 5.2 and 12.2.
@@ -638,13 +670,14 @@ Everything here is learned from held-out error or alignment; learning by the evi
 **The essence.** A kernel can be fitted like any other parameter, and the more of it you fit the more you need held-out data.
 
 **Objectives.** By the end of the chapter you can:
-- fit a kernel's parameters by the gradient of a held-out error;
+- fit the lengths and the ridge of a kernel by the gradient of a held-out error, and try many starts at once;
 - start a spectral mixture from a periodogram and extrapolate with it;
 - train a network inside a kernel and see when it overfits;
 - compute the tangent kernel of a network, and say what a real network does that it can't.
 
 | | What it is | Does the kernel change during training? |
 | --- | --- | --- |
+| Learned lengths | one family, with its dials fitted | yes, within the family |
 | Spectral mixture | frequencies and weights that you fit | yes |
 | Deep kernel | a network feeding an ordinary kernel | yes |
 | Arc-cosine | an infinitely wide random network, training the last layer only | no, it is fixed |
@@ -652,6 +685,7 @@ Everything here is learned from held-out error or alignment; learning by the evi
 
 **Key equations**
 - Leave-one-out error from one solve: $y_n - f_{-n}(\vect{x}_n) = \frac{\alpha_n}{[\mat{A}^{-1}]_{nn}}$ with $\mat{A} = \mat{K} + \lambda N \mat{I}$ and $\gvect{\alpha} = \mat{A}^{-1} \vect{y}$, for a ridge $\lambda N$ held fixed
+- Gradient through a solve: $\partial \gvect{\alpha} = -\mat{A}^{-1} (\partial \mat{K}) \gvect{\alpha}$ for a change in the kernel, so each gradient reuses the factorisation of the fit
 - Spectral mixture, 1-D: $k(\tau) = \sum_q w_q \exp(-\frac{1}{2} v_q \tau^2) \cos(\mu_q \tau)$, fitted over $w_q$, $\mu_q$ and $v_q$
 - Deep kernel: $k_{\gvect{\theta}}(\vect{x}, \vect{x}') = k(g_{\gvect{\theta}}(\vect{x}), g_{\gvect{\theta}}(\vect{x}'))$ with $g_{\gvect{\theta}}$ a network
 - Arc-cosine, for ReLU features: $k_1(\vect{x}, \vect{x}') = \frac{1}{\pi} \Vert \vect{x} \Vert \Vert \vect{x}' \Vert (\sin\theta + (\pi - \theta) \cos\theta)$ with $\theta$ the angle between the inputs
@@ -660,11 +694,12 @@ Everything here is learned from held-out error or alignment; learning by the evi
 
 | # | Tutorial | Key concepts | Status |
 | --- | --- | --- | --- |
-| 9.1 | Don't know the frequencies? Learn them: spectral mixtures | starting values from a periodogram, weights over several kernels as the warm-up, extrapolating a cycle, many local optima | new, on `KRR`, `RBF`, `Cosine` |
-| 9.2 | Don't know the inputs? Learn them: a network inside the kernel | learned features, held-out error against training error, how far distances get distorted | new, on `Warped`, `KRR` |
-| 9.3 ⚒ | Is a network already a kernel? Arc-cosine and the NTK | random ReLU features and their limit, gradients as features, the kernel's drift during training against width | new, on `FeatureKernel` |
+| 9.1 | Don't know the lengths? Learn them: gradients through a fit | a held-out error as a function of the dials, gradients through the solve, one length per input, many starts at once, rules of thumb as the first guess | exists in part, [kernels and JAX](kernels_and_jax.ipynb) + new, on `KRR` |
+| 9.2 | Don't know the frequencies? Learn them: spectral mixtures | starting values from a periodogram, weights over several kernels as the warm-up, extrapolating a cycle, many local optima | new, on `KRR`, `RBF`, `Cosine` |
+| 9.3 | Don't know the inputs? Learn them: a network inside the kernel | learned features, held-out error against training error, how far distances get distorted | new, on `Warped`, `KRR` |
+| 9.4 ⚒ | Is a network already a kernel? Arc-cosine and the NTK | random ReLU features and their limit, gradients as features, the kernel's drift during training against width | new, on `FeatureKernel` |
 
-**Note on 9.3.** The tangent kernel follows from [4.1](#kern-ch4): its features are gradients with respect to every weight, and there are far more weights than samples, so the solve happens in sample space.
+**Note on 9.4.** The tangent kernel follows from [4.1](#kern-ch4): its features are gradients with respect to every weight, and there are far more weights than samples, so the solve happens in sample space.
 `FeatureKernel` already builds it for a network of finite width; only the closed forms for infinite width are missing.
 
 (kern-part-3)=
@@ -734,7 +769,7 @@ The chapter covers each question, then what makes an answer trustworthy, and ext
 | 10.3 ⚒ | When each data point is a whole distribution | histograms, ensembles and pixels in a footprint as inputs, regression on distributions, a Wasserstein trap | new, on `mmd_squared` |
 | 10.4 | Are two variables related? HSIC and distance correlation | dependence without correlation, centring, distance correlation as a special case | exists, [similarity measures](similarity_measures.ipynb), [kernel approximations](kernel_approximations.ipynb) |
 | 10.5 | Can you trust the p-value? Permutations, power, sample size | false alarms at the right rate, power against sample size and bandwidth, samples that are not independent | new, on `permutation_test` ([kernellib#86](https://github.com/jejjohnson/kernellib/issues/86)) |
-| 10.6 | How alike are two models? CKA and Taylor diagrams | comparing layers of a network, invariances, bias in small samples, a Taylor diagram with kernels | exists, [representation similarity](representation_similarity.ipynb), [similarity measures](similarity_measures.ipynb) |
+| 10.6 | How alike are two models? CKA and Taylor diagrams | comparing layers of a network, invariances, bias in small samples, a score added up over batches, a Taylor diagram with kernels | exists, [representation similarity](representation_similarity.ipynb), [similarity measures](similarity_measures.ipynb) |
 
 **Note on 10.3.** There are several ways to compare two distributions $P$ and $Q$, and not all of them give a kernel.
 
@@ -855,10 +890,12 @@ The last notebook covers thin plates, which are not quite kernels and work once 
 
 | # | Tutorial | Key concepts | Status |
 | --- | --- | --- | --- |
-| 12.1 | Variograms: how fast do neighbours stop agreeing? | binning pairs, nugget, sill and range, direction and the ellipse, from a variogram to a map (kriging) | exists, [kernels on the Earth](geo_kernels.ipynb) |
+| 12.1 | Variograms: how fast do neighbours stop agreeing? | binning pairs, nugget, sill and range, the classic models, direction and the ellipse, from a variogram to a map (kriging) | exists, [kernels on the Earth](geo_kernels.ipynb) |
 | 12.2 | When the scale changes from place to place: $\ell(x)$ | a length that depends on the input, a local ellipse, why the square root in front is needed | moves here, on `Gibbs`, `PaciorekSchervish` |
 | 12.3 | Space and time together: non-separable, moving fields | separable against not, a plume carried by the wind, an uncertain velocity | moves here; exists in part, [kernels on the Earth](geo_kernels.ipynb), on `Gneiting`, `Advected`, `RandomAdvectionRBF` |
 | 12.4 ⚒ | Thin plates: kernels that need a trend | conditionally valid kernels, the trend and its condition, universal kriging | new ([kernellib#288](https://github.com/jejjohnson/kernellib/issues/288)) |
+
+**Note on 12.1.** Geostatistics has its own catalogue of kernels, and the notebook fits several to one variogram: `Spherical` and `Cubic` reach exactly zero, `Stable` and `GeneralizedCauchy` set how rough the field is or how slowly agreement fades, and `HoleEffect` lets it go negative and come back.
 
 (kern-ch13)=
 ### 13 · On the sphere
@@ -892,8 +929,8 @@ The same idea, restricted to a region, gives a compact basis for a continent or 
 
 | # | Tutorial | Key concepts | Status |
 | --- | --- | --- | --- |
-| 13.1 | Distance on a globe, and the trap in it | the dateline and the poles, a negative eigenvalue, straight-line and great-circle families, a scale that depends on latitude | moves here; exists, [kernels on the Earth](geo_kernels.ipynb), with [the guide](../guide/geo.md) |
-| 13.2 | Kernels by their spectrum: harmonics, heat, Matérn, regions | from a spectrum to a kernel, how many degrees are enough, functions concentrated on a region (Slepian) | exists in part, [kernels on the Earth](geo_kernels.ipynb) + new, on `SphereMatern`, `SphereHeat`, `SlepianFeatures` |
+| 13.1 | Distance on a globe, and the trap in it | the dateline and the poles, a negative eigenvalue, straight-line and great-circle families, a scale that depends on latitude | moves here; exists, [kernels on the Earth](geo_kernels.ipynb), with [the guide](../guide/geo.md), on `Chordal`, `LatitudeScaled`, `JunStein` |
+| 13.2 | Kernels by their spectrum: harmonics, heat, Matérn, regions | from a spectrum to a kernel and back (Funk–Hecke), how many degrees are enough, functions concentrated on a region (Slepian) | exists in part, [kernels on the Earth](geo_kernels.ipynb) + new, on `SphereMatern`, `SphereHeat`, `funk_hecke_coefficients`, `SlepianFeatures` |
 
 (kern-ch14)=
 ### 14 · Networks and surfaces
@@ -936,7 +973,7 @@ Then it moves to triangulated surfaces, where the Laplacian comes from finite el
 | 14.4 | Coastlines and surfaces: kernels on a mesh | finite elements in one page, a peninsula, interpolating from the corners | moves here; exists in part, [kernels on the Earth](geo_kernels.ipynb), on `MeshMatern` |
 | 14.5 | Rivers: upstream, downstream | distance along the stream, flow-connected sites, the two constructions and their mixture | moves here, on `RootedTree`, `TailUp`, `TailDown` |
 
-The same Laplacian read as a sparse precision belongs to 4.2 and 7.1 of the [Gaussian-process series](https://jejjohnson.github.io/pyrox/tutorials/).
+The same Laplacian read as a sparse precision, the `structure_matrix` of a Besag or ICAR model, belongs to 4.2 and 7.1 of the [Gaussian-process series](https://jejjohnson.github.io/pyrox/tutorials/).
 
 (kern-ch15)=
 ### 15 · Currents and winds
@@ -985,6 +1022,7 @@ There are three things you can give up.
 You can give up nothing and pay in time, by never storing the matrix.
 You can replace the kernel by a simpler one.
 Or you can keep the kernel and stop the solve before it is exact.
+The last chapter starts from the exact solve, so that you know what the steps are heading for.
 
 **The essence.** Keep the kernel and pay in time, simplify the kernel and pay in accuracy, or stop early and pay a little of both.
 
@@ -992,7 +1030,7 @@ Or you can keep the kernel and stop the solve before it is exact.
 - multiply by a kernel matrix that would never fit in memory;
 - choose between zeros, features and landmarks from the smoothness of the field and the number of samples;
 - say what each method changed, and measure it;
-- fit a kernel ridge regression to more samples than a dense solve allows.
+- choose between one exact solve and many cheap steps, for any model in this series.
 
 | Give up… | You change | How the error shows |
 | --- | --- | --- |
@@ -1047,6 +1085,7 @@ Each is quick, and each is a slightly different question from the one you asked,
 
 **What it is.**
 Three simplifications, and then a way to combine them.
+The second gets two notebooks, one for flat space and one for spheres, graphs, meshes and flows.
 A taper puts exact zeros in the matrix, which keeps the short range right.
 Features and landmarks keep the long range right with few numbers, the first from the kernel alone and the second from the data as well.
 What they miss is itself a valid kernel in the case of landmarks, and it is short-ranged, so a taper can handle it.
@@ -1056,6 +1095,7 @@ What they miss is itself a valid kernel in the case of landmarks, and it is shor
 **Objectives.** By the end of the chapter you can:
 - taper a kernel and solve with a sparse factorisation;
 - choose between random, orthogonal and fixed features, and predict how many you need;
+- build features for data that live on a globe, a graph, a surface or in a flow;
 - pick landmarks, and say when a better choice beats a larger number;
 - add back what a low-rank kernel missed.
 
@@ -1064,6 +1104,7 @@ What they miss is itself a valid kernel in the case of landmarks, and it is shor
 - Features: $\mat{K} \approx \gmat{\Phi} \gmat{\Phi}^\top$ with $\gmat{\Phi}$ of size $N \times M$, so a solve costs $O(N M^2)$
 - Random frequencies: $\phi(\vect{x}) = \sigma \sqrt{2/M} \cos(\mat{W} \vect{x} + \vect{b})$ with the rows of $\mat{W}$ drawn from the kernel's spectrum and $\vect{b}$ uniform on $[0, 2\pi]$
 - Fixed frequencies: $k(\vect{x}, \vect{x}') \approx \sum_{j=1}^M S(\sqrt{\lambda_j}) \phi_j(\vect{x}) \phi_j(\vect{x}')$ with the sines of a box
+- On any domain: $k(\vect{x}, \vect{x}') \approx \sum_{j=1}^M \Phi(\lambda_j) \phi_j(\vect{x}) \phi_j(\vect{x}')$ with $\lambda_j$ and $\phi_j$ the eigenvalues and eigenfunctions of its Laplacian, and $\Phi$ the kernel's spectrum as in [14.2](#kern-ch14)
 - Landmarks (Nyström): $\tilde{k}(\vect{x}, \vect{x}') = \vect{k}_Z(\vect{x})^\top \mat{K}_{ZZ}^{-1} \vect{k}_Z(\vect{x}')$ for $M$ landmarks $\mat{Z}$
 - What was missed: $k - \tilde{k}$, valid again for Nyström, so $k \approx \tilde{k} + (k - \tilde{k}) t$ with a taper $t$
 
@@ -1071,43 +1112,83 @@ What they miss is itself a valid kernel in the case of landmarks, and it is shor
 | --- | --- | --- | --- |
 | 17.1 | Put in zeros: tapers and compact support | Wendland tapers, sparse Cholesky, the taper's range as the dial, localisation in ensemble methods | exists in part, [kernels on the Earth](geo_kernels.ipynb) + new, on `Tapered`, `tapered_operator`, `localization_matrix` |
 | 17.2 | Few features: random, orthogonal, fixed | random against orthogonal draws, FastFood, sines on a box, accuracy per feature as the dimension grows, back to the primal | exists in part, [kernel approximations](kernel_approximations.ipynb) + new ([kernellib#84](https://github.com/jejjohnson/kernellib/issues/84)) |
-| 17.3 | Few points: Nyström and choosing landmarks | uniform, leverage and pivoted choices, landmarks against features | exists, [kernel approximations](kernel_approximations.ipynb) |
-| 17.4 | What did it miss? Low rank plus neighbours | the residual as a kernel, tapering it, large scales by landmarks and small ones by zeros | new, on `nystrom_kernel`, `Residual`, `Tapered` |
+| 17.3 | Features beyond flat space: spheres, graphs, meshes, flows | one recipe for every domain, how many functions a scale needs, products for space and time, features that keep a flow divergence-free | exists in part, [kernels on the Earth](geo_kernels.ipynb), [graphs and spatial models](graphs_and_spatial.ipynb) + new, on the features below |
+| 17.4 | Few points: Nyström and choosing landmarks | uniform, leverage and pivoted choices, landmarks against features | exists, [kernel approximations](kernel_approximations.ipynb) |
+| 17.5 | What did it miss? Low rank plus neighbours | the residual as a kernel, tapering it, large scales by landmarks and small ones by zeros | new, on `nystrom_kernel`, `Residual`, `Tapered` |
+
+**Note on 17.3.** Each domain of [Part IV](#kern-part-4) has its features: `SphericalHarmonicFeatures` for a globe and `SlepianFeatures` for a region of it, `GraphEigenFeatures` for a network, `MeshLaplaceFeatures` for a surface, `KroneckerFeatures` for a product such as space and time, and `CurlFreeFeatures`, `DivergenceFreeFeatures` and `HelmholtzFeatures` for a flow.
 
 **Back to the primal.** Features undo the step that made kernels possible.
 [4.1](#kern-ch4) moved to one weight per sample because there were too many features; with a million samples and a few hundred features, one weight per feature is cheap again.
 
 (kern-ch18)=
-### 18 · Stop early
+### 18 · One solve, or many steps
 
 **ELI5.**
-Imagine cleaning a very large window.
-The first wipe removes most of the dirt, the second gets most of the rest, and after a few more nobody can see the difference.
-Going on until it is perfect would take all day and help no one.
-Fitting a model to noisy data is the same, because the last bit of accuracy only fits the noise.
-The trick is to make every wipe count, by dealing with the stubborn patterns first.
+You have a thousand thermometers and want a map of the temperature.
+A thousand is few enough to work out the best map in one go, like a puzzle with a single answer.
+With a million the puzzle no longer fits on the table, so you draw a rough map and correct it, again and again.
+The first corrections fix the big mistakes, the later ones fix details, and in the end you are only copying the jitter of the thermometers.
+So stopping early isn't laziness: it gives nearly the same smooth map as asking for a smooth one from the start.
+And if looking at every thermometer takes too long, you can correct from a handful at a time.
 
 **What it is.**
-Two methods fit a kernel ridge regression step by step and stop when the held-out error stops falling.
-Falkon keeps a few landmarks as unknowns and runs conjugate gradients, with a preconditioner made from the landmarks.
-EigenPro updates from small random batches and rescales the few strongest directions, so that the weaker ones learn faster.
+To train a kernel model is to find its weights, and there are two families of ways.
+The exact family factorises the matrix once and is done.
+The descent family starts from zero and improves the weights step by step, touching the matrix only through products, and it runs from a few clever steps to very many cheap ones.
+The chapter takes kernel ridge through the whole range, because its exact answer is known and every other method can be measured against it.
+The last notebook does the same for the verbs that are not a solve: averages over all pairs, and leading eigenvectors.
 
-**The essence.** Make every step count, and stop when the data can no longer tell the difference.
+**The essence.** Solve once if the matrix fits; if it doesn't, take steps, make each one count, and stop when the held-out error stops falling.
 
 **Objectives.** By the end of the chapter you can:
-- explain why plain conjugate gradients stall on a kernel matrix, and what a preconditioner repairs;
-- fit with Falkon and choose its landmarks and iterations;
-- fit with EigenPro in mini-batches;
-- choose a solver from the number of samples and the memory you have.
+- fit a whole range of ridges for the price of one decomposition;
+- explain why conjugate gradients stall on a kernel matrix, and what a preconditioner or a set of landmarks repairs;
+- show that stopping gradient descent early acts like a ridge, direction by direction;
+- train on small batches, with a step size that is safe;
+- estimate a statistic or a kernel PCA on data too large to compare in pairs;
+- choose a method from the model, the number of samples and the memory you have.
+
+| Family | One step costs | Number of steps | Choose it when |
+| --- | --- | --- | --- |
+| Cholesky or an eigendecomposition | $O(N^3)$, with $O(N^2)$ memory | one | the matrix fits |
+| Conjugate gradients, preconditioned | $O(N^2)$ | few | products are affordable and you want accuracy |
+| Falkon, on $M$ landmarks | $O(NM)$ | few | a few thousand landmarks describe the data |
+| Gradient descent | $O(N^2)$ | many | you want to see, or use, early stopping |
+| Small batches of size $B$ | $O(NB)$ | very many | even one product over all pairs is too much |
+
+**Which models have an exact solve?** The choice exists only for some of the models in this series.
+
+| Model | Exact route |
+| --- | --- |
+| Kernel ridge, the mean of a Gaussian process, fair ridge with equal averages, spreading labels over a graph | one linear system |
+| Kernel PCA and CCA, eigenmaps, spectral clustering | one eigenproblem |
+| Kernel classifier with a squared hinge | a short series of linear systems |
+| One-class boundary | a quadratic problem with limits |
+| Learned lengths, spectral mixtures, a network inside a kernel, independence in full, any neural network | none, only descent |
 
 **Key equations**
-- Why it stalls: the number of steps grows like $\sqrt{\kappa}$ with $\kappa = \frac{\lambda_1 + \lambda N}{\lambda_N + \lambda N}$
+- Every ridge from one decomposition: $\gvect{\alpha}(\lambda) = \mat{U} (\gmat{\Lambda} + \lambda N \mat{I})^{-1} \mat{U}^\top \vect{y}$ with $\mat{K} = \mat{U} \gmat{\Lambda} \mat{U}^\top$
+- Why conjugate gradients stall: the number of steps grows like $\sqrt{\kappa}$ with $\kappa = \frac{\lambda_1 + \lambda N}{\lambda_N + \lambda N}$
 - Falkon: $(\mat{K}_{NM}^\top \mat{K}_{NM} + \lambda N \mat{K}_{MM}) \gvect{\alpha} = \mat{K}_{NM}^\top \vect{y}$ with $M$ landmarks, preconditioned by $\mat{K}_{NM}^\top \mat{K}_{NM} \approx \frac{N}{M} \mat{K}_{MM}^2$
+- Gradient descent with no ridge: $\gvect{\alpha}_{t+1} = \gvect{\alpha}_t + \eta (\vect{y} - \mat{K} \gvect{\alpha}_t)$ from $\gvect{\alpha}_0 = \vect{0}$, stable for $\eta < 2 / \lambda_1$
+- How much of direction $i$ is fitted: $1 - (1 - \eta \lambda_i)^t$ after $t$ steps, against $\frac{\lambda_i}{\lambda_i + \lambda N}$ for a ridge, so $\frac{1}{\eta t}$ plays roughly the part of $\lambda N$
 - EigenPro: a gradient step in which the top $q$ eigendirections are scaled by $\lambda_{q+1} / \lambda_i$
+- Dual descent: random rows of the gradient of $\frac{1}{2} \gvect{\alpha}^\top (\mat{K} + \lambda N \mat{I}) \gvect{\alpha} - \gvect{\alpha}^\top \vect{y}$, whose minimum is the exact answer
 
 | # | Tutorial | Key concepts | Status |
 | --- | --- | --- | --- |
-| 18.1 | Falkon and EigenPro | why conjugate gradients stall, preconditioners, landmarks and iterations, epochs and damped directions, accuracy against time | exists, [regression at scale](regression_at_scale.ipynb) |
+| 18.1 | One solve: Cholesky, and every ridge from one decomposition | cost and memory of a dense solve, a whole ridge path, leave-one-out error along it, when the matrix stops fitting | new, on `KRR` |
+| 18.2 | A few clever steps: conjugate gradients, preconditioners, Falkon | why plain steps stall, Nyström and pivoted preconditioners, landmarks and iterations, accuracy against time | exists, [regression at scale](regression_at_scale.ipynb), [matrix-free GP regression](matrix_free_gp.ipynb) |
+| 18.3 | Many simple steps: gradient descent, where stopping early is a ridge | strong directions first, the filter of a step count against the filter of a ridge, a safe step size, held-out error per step | new |
+| 18.4 ⚒ | Small batches: SGD, EigenPro and dual descent | noise from batches, epochs and damped directions, step size against batch size, the same problem in primal and dual | exists in part, [regression at scale](regression_at_scale.ipynb) + new |
+| 18.5 | The other verbs at scale: averages and eigenvectors | a statistic added up over batches, pairs sampled in linear time, randomised eigenvectors, what each one loses | exists in part, [representation similarity](representation_similarity.ipynb) + new, on `CKAAccumulator`, `mmd_squared`, `KernelPCA`, `laplacian_eigpairs` |
+
+**Note on 18.3.** Early stopping and a ridge are close relatives and not twins.
+Both keep the strong directions and damp the weak ones, with curves of a slightly different shape, so the notebook compares their best held-out errors and doesn't claim that they agree.
+
+**Note on 18.4.** Only dual descent carries the ⚒; EigenPro is in kernellib today.
+It follows [Stochastic Gradient Descent for Gaussian Processes Done Right](https://arxiv.org/abs/2310.20581), which shows that the dual objective allows larger steps than the primal one.
 
 (kern-part-6)=
 ## Part VI · Put it to work
@@ -1230,7 +1311,7 @@ These subjects touch kernels and are taught elsewhere, or not at all, on purpose
 (kern-build-list)=
 ## What has to be built first
 
-Nine notebooks carry a ⚒ because part of them needs code that no library of ours has yet.
+Ten notebooks carry a ⚒ because part of them needs code that no library of ours has yet.
 Each piece belongs to the library that owns its subject, and a row without an issue has none filed.
 
 | For | What is missing | Where | Issue |
@@ -1240,11 +1321,12 @@ Each piece belongs to the library that owns its subject, and a row without an is
 | 7.1 | kernel k-means | kernellib | — |
 | 7.1 | spectral clustering | manipy | [manipy#45](https://github.com/jejjohnson/manipy/issues/45) |
 | 7.2 | a one-class model | kernellib | — |
-| 9.3 | arc-cosine and tangent kernels at infinite width | kernellib | — |
+| 9.4 | arc-cosine and tangent kernels at infinite width | kernellib | — |
 | 10.3 | probability-product, Fisher and sliced Wasserstein kernels | kernellib | — |
 | 12.4 | thin plates with a trend, and universal kriging | kernellib | [kernellib#288](https://github.com/jejjohnson/kernellib/issues/288) |
 | 15.1 | flow kernels on the sphere | kernellib | — |
 | 16.2 | a fast multipole operator | kernellib | [kernellib#290](https://github.com/jejjohnson/kernellib/issues/290) |
+| 18.4 | stochastic dual descent | kernellib | — |
 
 (sec-kern-examples)=
 ## Examples
