@@ -1,8 +1,8 @@
 ---
 title: Kernel tutorials
-subtitle: "The contents: 68 notebooks in six parts"
+subtitle: "The contents: 70 notebooks in six parts"
 short_title: Contents
-description: "The contents of the kernellib tutorials: 68 notebooks in 21 chapters and six parts, with what each chapter is, its essence, its objectives, its key equations, and what exists today."
+description: "The contents of the kernellib tutorials: 70 notebooks in 21 chapters and six parts, with what each chapter is, its essence, its objectives, its key equations, and what exists today."
 ---
 
 +++ {"part": "abstract"}
@@ -33,7 +33,7 @@ The ridge is written $\lambda N$, as in `KRR`, so that $\lambda$ keeps its meani
 ## The contents
 
 ```text
-Kernels (68)
+Kernels (70)
 ├── I · What is a kernel? (11)
 │   ├── 1  One kernel, four readings
 │   │   ├── 1.1  One kernel, read four ways: similarity, features, covariance, penalty
@@ -89,12 +89,13 @@ Kernels (68)
 │       ├── 11.1 The kernel: learning from values and slopes
 │       ├── 11.2 The fit: gradients, curvature, which input matters
 │       └── 11.3 The statistic: which points drive it, and moving them
-├── IV · Kernels for the Earth (12): where does your data live?
+├── IV · Kernels for the Earth (13): where does your data live?
 │   ├── 12 Space and time
 │   │   ├── 12.1 Variograms: how fast do neighbours stop agreeing?
 │   │   ├── 12.2 When the scale changes from place to place: ℓ(x)
 │   │   ├── 12.3 Space and time together: non-separable, moving fields
-│   │   └── 12.4 Thin plates: kernels that need a trend  ⚒
+│   │   ├── 12.4 Thin plates: kernels that need a trend  ⚒
+│   │   └── 12.5 Too few samples: tapering away agreement by chance
 │   ├── 13 On the sphere
 │   │   ├── 13.1 Distance on a globe, and the trap in it
 │   │   └── 13.2 Kernels by their spectrum: harmonics, heat, Matérn, regions
@@ -106,16 +107,17 @@ Kernels (68)
 │   │   └── 14.5 Rivers: upstream, downstream
 │   └── 15 Currents and winds
 │       └── 15.1 Curl-free, divergence-free, and splitting a flow in two  ⚒
-├── V · Too much data (12): what do you give up when the matrix won't fit?
+├── V · Too much data (13): what do you give up when the matrix won't fit?
 │   ├── 16 Nothing: same kernel, never stored
 │   │   ├── 16.1 Products in batches, at two precisions
 │   │   └── 16.2 Far away, in bulk: fast multipole  ⚒
 │   ├── 17 The kernel: a simpler one
 │   │   ├── 17.1 Put in zeros: tapers and compact support
-│   │   ├── 17.2 Few features: random, orthogonal, fixed
-│   │   ├── 17.3 Features beyond flat space: spheres, graphs, meshes, flows
-│   │   ├── 17.4 Few points: Nyström and choosing landmarks
-│   │   └── 17.5 What did it miss? Low rank plus neighbours
+│   │   ├── 17.2 Cut it into patches: split, solve, blend
+│   │   ├── 17.3 Few features: random, orthogonal, fixed
+│   │   ├── 17.4 Features beyond flat space: spheres, graphs, meshes, flows
+│   │   ├── 17.5 Few points: Nyström and choosing landmarks
+│   │   └── 17.6 What did it miss? Low rank plus neighbours
 │   └── 18 The exact solution: one solve, or many steps
 │       ├── 18.1 One solve: Cholesky, and every ridge from one decomposition
 │       ├── 18.2 A few clever steps: conjugate gradients, preconditioners, Falkon
@@ -445,7 +447,7 @@ The second notebook turns this into a recipe with two routes: replace the inputs
 They still run on features, but their splits and zeros then refer to the features and not to the original columns.
 
 **The same two spaces elsewhere.** In data assimilation, solving for the model state or solving in observation space is the same identity: $\mat{B}\mat{H}^\top (\mat{H}\mat{B}\mat{H}^\top + \mat{R})^{-1} = (\mat{B}^{-1} + \mat{H}^\top \mat{R}^{-1} \mat{H})^{-1} \mat{H}^\top \mat{R}^{-1}$.
-When there are too many samples for the dual, [17.2](#kern-ch17) builds a few features and goes back to the primal.
+When there are too many samples for the dual, [17.3](#kern-ch17) builds a few features and goes back to the primal.
 
 (kern-ch5)=
 ### 5 · Predict
@@ -510,8 +512,8 @@ The ways to make attention cheaper are the approximations of [chapter 17](#kern-
 
 | Simplify the kernel by | The attention version |
 | --- | --- |
-| random features ([17.2](#kern-ch17)) | [Performer](https://arxiv.org/abs/2009.14794) |
-| landmarks ([17.4](#kern-ch17)) | [Nyströmformer](https://arxiv.org/abs/2102.03902) |
+| random features ([17.3](#kern-ch17)) | [Performer](https://arxiv.org/abs/2009.14794) |
+| landmarks ([17.5](#kern-ch17)) | [Nyströmformer](https://arxiv.org/abs/2102.03902) |
 | zeros beyond a distance ([17.1](#kern-ch17)) | window attention |
 
 **Note on 5.6.** With no noise and every output seen at the same places, sharing one pattern changes nothing: the joint prediction equals the separate ones.
@@ -870,7 +872,8 @@ The ore runs further along the valley than across it, the hills behave different
 The chapter follows geostatistics, where kernels came into the Earth sciences under another name.
 A variogram measures how fast neighbours stop agreeing, and a kernel is fitted to it.
 Then come the cases where one fixed kernel fails: a length that depends on the place, space and time that can't be pulled apart, and fields carried by a flow.
-The last notebook covers thin plates, which are not quite kernels and work once a trend is fitted with them.
+The fourth notebook covers thin plates, which are not quite kernels and work once a trend is fitted with them.
+The last one turns to a covariance that is estimated from a few samples and not chosen, where far-away places seem to agree by chance and a taper removes that.
 
 **The essence.** Measure how agreement fades with distance, then let the kernel change where that answer changes.
 
@@ -878,7 +881,8 @@ The last notebook covers thin plates, which are not quite kernels and work once 
 - compute an empirical variogram, fit a kernel and a nugget to it, and check it by direction;
 - let a lengthscale vary over space and keep the kernel valid;
 - tell a separable space–time kernel from one that isn't, and from a moving field;
-- fit a smooth surface with no lengthscale at all, by adding a trend.
+- fit a smooth surface with no lengthscale at all, by adding a trend;
+- clean a covariance estimated from a small ensemble, and choose how far to trust it.
 
 **Key equations**
 - Variogram: $\gamma(\vect{h}) = \frac{1}{2} \mathbb{E} (f(\vect{x} + \vect{h}) - f(\vect{x}))^2 = k(\vect{0}) - k(\vect{h})$ for a stationary kernel
@@ -887,6 +891,7 @@ The last notebook covers thin plates, which are not quite kernels and work once 
 - Not separable (Gneiting): $k(\vect{h}, u) = \frac{\sigma^2}{\psi(u)^\tau} \exp(-\frac{c {\Vert \vect{h} \Vert}^{2\gamma}}{\psi(u)^{\beta\gamma}})$ with $\psi(u) = a {\vert u \vert}^{2\alpha} + 1$, separable at $\beta = 0$
 - Carried by a flow: $k(\vect{h}, u) = k_s(\vect{h} - \vect{v} u)$
 - Thin plate in 2-D: $\phi(r) = r^2 \log r$, with a linear trend $\mat{P} \gvect{\beta}$ and the condition $\mat{P}^\top \gvect{\alpha} = \vect{0}$
+- Tapered ensemble covariance: $\hat{\mat{K}} \circ \mat{T}$ with $\hat{\mat{K}} = \frac{1}{M - 1} \sum_{m=1}^M (\vect{f}_m - \bar{\vect{f}}) (\vect{f}_m - \bar{\vect{f}})^\top$ for $M$ members, whose chance correlations have a size near $1 / \sqrt{M}$
 
 | # | Tutorial | Key concepts | Status |
 | --- | --- | --- | --- |
@@ -894,8 +899,20 @@ The last notebook covers thin plates, which are not quite kernels and work once 
 | 12.2 | When the scale changes from place to place: $\ell(x)$ | a length that depends on the input, a local ellipse, why the square root in front is needed | moves here, on `Gibbs`, `PaciorekSchervish` |
 | 12.3 | Space and time together: non-separable, moving fields | separable against not, a plume carried by the wind, an uncertain velocity | moves here; exists in part, [kernels on the Earth](geo_kernels.ipynb), on `Gneiting`, `Advected`, `RandomAdvectionRBF` |
 | 12.4 ⚒ | Thin plates: kernels that need a trend | conditionally valid kernels, the trend and its condition, universal kriging | new ([kernellib#288](https://github.com/jejjohnson/kernellib/issues/288)) |
+| 12.5 | Too few samples: tapering away agreement by chance | chance correlations against ensemble size, why cutting at a distance fails and fading to zero works, a taper too short against too long, tapers on a globe | new, on `gaspari_cohn`, `localization_matrix`, `GreatCircleWendland` |
 
 **Note on 12.1.** Geostatistics has its own catalogue of kernels, and the notebook fits several to one variogram: `Spherical` and `Cubic` reach exactly zero, `Stable` and `GeneralizedCauchy` set how rough the field is or how slowly agreement fades, and `HoleEffect` lets it go negative and come back.
+
+**Note on 12.5.** A taper multiplies a covariance, entry by entry, by a function that falls smoothly to zero with distance.
+There are three reasons to do it, and they belong to different chapters.
+
+| Why you taper | What happens to the answer | Where |
+| --- | --- | --- |
+| far-apart places agree only by chance | it gets better, most of all for small ensembles | 12.5, and filterax inside an ensemble filter, where it is called localisation |
+| zeros make the matrix cheap to solve | it gets a little worse | [17.1](#kern-ch17) |
+| far-apart places are truly unrelated | nothing is lost, because that is the model | [12.1](#kern-ch12), with `Spherical` or `Cubic` |
+
+The tapers that are put on a time series before its spectrum, such as a Hann window, share the name and act on the data and not on a covariance; they are in diagnostix.
 
 (kern-ch13)=
 ### 13 · On the sphere
@@ -1080,20 +1097,22 @@ A million measurements, and the exact sum would take all week.
 So you simplify.
 You can decide that places more than five hundred kilometres apart have nothing to do with each other, and skip them.
 You can describe each place by a hundred numbers and compare only those.
+You can cut the map into tiles that overlap a little, solve each one alone and blend the edges.
 Or you can pick a thousand good places and let them speak for the rest.
 Each is quick, and each is a slightly different question from the one you asked, so you check it against the real one on a small corner of the map.
 
 **What it is.**
-Three simplifications, and then a way to combine them.
-The second gets two notebooks, one for flat space and one for spheres, graphs, meshes and flows.
+Four simplifications, and then a way to combine them.
 A taper puts exact zeros in the matrix, which keeps the short range right.
+Patches keep the short range too, by solving many small problems that never see each other, and blending them afterwards.
 Features and landmarks keep the long range right with few numbers, the first from the kernel alone and the second from the data as well.
 What they miss is itself a valid kernel in the case of landmarks, and it is short-ranged, so a taper can handle it.
 
-**The essence.** Keep the near part with zeros, the far part with a few numbers, and measure what is missing.
+**The essence.** Keep the near part with zeros or patches, the far part with a few numbers, and measure what is missing.
 
 **Objectives.** By the end of the chapter you can:
 - taper a kernel and solve with a sparse factorisation;
+- split a map into patches, choose the margin around them, and merge them without seams;
 - choose between random, orthogonal and fixed features, and predict how many you need;
 - build features for data that live on a globe, a graph, a surface or in a flow;
 - pick landmarks, and say when a better choice beats a larger number;
@@ -1101,6 +1120,7 @@ What they miss is itself a valid kernel in the case of landmarks, and it is shor
 
 **Key equations**
 - Taper: $\tilde{\mat{K}} = \mat{K} \circ \mat{T}$ with $T_{nm} = 0$ beyond a set distance, valid because a product of kernels is a kernel
+- Patches: $f(\vect{x}) \approx \sum_p w_p(\vect{x}) f_p(\vect{x})$ with $\sum_p w_p(\vect{x}) = 1$, where $f_p$ is fitted on the samples in patch $p$ and its margin; with $n$ samples in each of $P$ patches this costs $O(P n^3)$ and not $O(N^3)$
 - Features: $\mat{K} \approx \gmat{\Phi} \gmat{\Phi}^\top$ with $\gmat{\Phi}$ of size $N \times M$, so a solve costs $O(N M^2)$
 - Random frequencies: $\phi(\vect{x}) = \sigma \sqrt{2/M} \cos(\mat{W} \vect{x} + \vect{b})$ with the rows of $\mat{W}$ drawn from the kernel's spectrum and $\vect{b}$ uniform on $[0, 2\pi]$
 - Fixed frequencies: $k(\vect{x}, \vect{x}') \approx \sum_{j=1}^M S(\sqrt{\lambda_j}) \phi_j(\vect{x}) \phi_j(\vect{x}')$ with the sines of a box
@@ -1110,13 +1130,22 @@ What they miss is itself a valid kernel in the case of landmarks, and it is shor
 
 | # | Tutorial | Key concepts | Status |
 | --- | --- | --- | --- |
-| 17.1 | Put in zeros: tapers and compact support | Wendland tapers, sparse Cholesky, the taper's range as the dial, localisation in ensemble methods | exists in part, [kernels on the Earth](geo_kernels.ipynb) + new, on `Tapered`, `tapered_operator`, `localization_matrix` |
-| 17.2 | Few features: random, orthogonal, fixed | random against orthogonal draws, FastFood, sines on a box, accuracy per feature as the dimension grows, back to the primal | exists in part, [kernel approximations](kernel_approximations.ipynb) + new ([kernellib#84](https://github.com/jejjohnson/kernellib/issues/84)) |
-| 17.3 | Features beyond flat space: spheres, graphs, meshes, flows | one recipe for every domain, how many functions a scale needs, products for space and time, features that keep a flow divergence-free | exists in part, [kernels on the Earth](geo_kernels.ipynb), [graphs and spatial models](graphs_and_spatial.ipynb) + new, on the features below |
-| 17.4 | Few points: Nyström and choosing landmarks | uniform, leverage and pivoted choices, landmarks against features | exists, [kernel approximations](kernel_approximations.ipynb) |
-| 17.5 | What did it miss? Low rank plus neighbours | the residual as a kernel, tapering it, large scales by landmarks and small ones by zeros | new, on `nystrom_kernel`, `Residual`, `Tapered` |
+| 17.1 | Put in zeros: tapers and compact support | Wendland tapers, sparse Cholesky, the taper's range as the dial, accuracy against the share of zeros | exists in part, [kernels on the Earth](geo_kernels.ipynb) + new, on `Tapered`, `tapered_operator` |
+| 17.2 | Cut it into patches: split, solve, blend | a margin around each patch, seams and how blending hides them, one fit batched over patches of different sizes, a lengthscale per patch, the margin against the global solve | new, on `KRR` and geopatcher (in geotoolz) |
+| 17.3 | Few features: random, orthogonal, fixed | random against orthogonal draws, FastFood, sines on a box, accuracy per feature as the dimension grows, back to the primal | exists in part, [kernel approximations](kernel_approximations.ipynb) + new ([kernellib#84](https://github.com/jejjohnson/kernellib/issues/84)) |
+| 17.4 | Features beyond flat space: spheres, graphs, meshes, flows | one recipe for every domain, how many functions a scale needs, products for space and time, features that keep a flow divergence-free | exists in part, [kernels on the Earth](geo_kernels.ipynb), [graphs and spatial models](graphs_and_spatial.ipynb) + new, on the features below |
+| 17.5 | Few points: Nyström and choosing landmarks | uniform, leverage and pivoted choices, landmarks against features | exists, [kernel approximations](kernel_approximations.ipynb) |
+| 17.6 | What did it miss? Low rank plus neighbours | the residual as a kernel, tapering it, large scales by landmarks and small ones by zeros | new, on `nystrom_kernel`, `Residual`, `Tapered` |
 
-**Note on 17.3.** Each domain of [Part IV](#kern-part-4) has its features: `SphericalHarmonicFeatures` for a globe and `SlepianFeatures` for a region of it, `GraphEigenFeatures` for a network, `MeshLaplaceFeatures` for a surface, `KroneckerFeatures` for a product such as space and time, and `CurlFreeFeatures`, `DivergenceFreeFeatures` and `HelmholtzFeatures` for a flow.
+**Note on 17.2.** It works because a sample many lengthscales away hardly changes the answer, so each patch needs its own samples and a margin, not the whole map.
+The margin depends on more than the lengthscale: where samples are few or noisy, the fit leans on samples further away and the margin has to grow.
+geopatcher splits the domain, carries the blending windows and merges the patches; `KRR` fits them all in one `vmap`, padded to one size with a mask, with the ridge set from each patch's own number of samples.
+
+Blending gives a good mean and not an error bar, because neighbouring patches share samples.
+Local Gaussian processes and experts, with their uncertainty, are 9.6 of the [Gaussian-process series](https://jejjohnson.github.io/pyrox/tutorials/).
+The same patches can also speed up the exact solve and lose nothing, as a preconditioner for the conjugate gradients of [18.2](#kern-ch18); that one is planned in [kernellib#289](https://github.com/jejjohnson/kernellib/issues/289).
+
+**Note on 17.4.** Each domain of [Part IV](#kern-part-4) has its features: `SphericalHarmonicFeatures` for a globe and `SlepianFeatures` for a region of it, `GraphEigenFeatures` for a network, `MeshLaplaceFeatures` for a surface, `KroneckerFeatures` for a product such as space and time, and `CurlFreeFeatures`, `DivergenceFreeFeatures` and `HelmholtzFeatures` for a flow.
 
 **Back to the primal.** Features undo the step that made kernels possible.
 [4.1](#kern-ch4) moved to one weight per sample because there were too many features; with a million samples and a few hundred features, one weight per feature is cheap again.
@@ -1210,7 +1239,7 @@ Each one starts from a question and makes the same choices in order.
 | --- | --- | --- | --- |
 | 19 Climate | average | on maps and on whole distributions | nothing |
 | 20 Land | decompose | from a graph over colour and place | dense eigenvectors |
-| 21 Atmosphere | solve | on the sphere | the kernel, by tapers or features |
+| 21 Atmosphere | solve | on the sphere | the kernel, by tapers, patches or features |
 
 (kern-ch19)=
 ### 19 · Climate
@@ -1279,7 +1308,7 @@ The Earth is round, the measurements are many, and some gaps are wide, so the ke
 
 **What it is.**
 The capstone maps a synthetic trace gas over the whole globe from satellite soundings.
-It reads the scale from a variogram, chooses a kernel that is valid on the sphere, and solves the same problem twice: with harmonics for the broad pattern and with tapers for the detail.
+It reads the scale from a variogram, chooses a kernel that is valid on the sphere, and solves the same problem three times: with harmonics for the broad pattern, and with tapers and then patches for the detail.
 A held-out orbit shows where each one fails.
 
 **The essence.** A valid kernel on the globe, a cheap form for the size, and a held-out orbit to keep you honest.
@@ -1291,11 +1320,11 @@ A held-out orbit shows where each one fails.
 
 **Key equations**
 - Harmonic features: $f(\vect{x}) = \sum_{l,m} w_{lm} Y_{lm}(\vect{x})$ with the weight on degree $l$ set by the kernel's spectrum, as in [13.2](#kern-ch13)
-- Tapered solve: $(\mat{K} \circ \mat{T} + \lambda N \mat{I}) \gvect{\alpha} = \vect{y}$, sparse, as in [17.1](#kern-ch17)
+- Tapered solve: $(\mat{K} \circ \mat{T} + \lambda N \mat{I}) \gvect{\alpha} = \vect{y}$, sparse, as in [17.1](#kern-ch17); patches are blended as in [17.2](#kern-ch17)
 
 | # | Tutorial | Key concepts | Status |
 | --- | --- | --- | --- |
-| 21.1 | A global map from 100,000 satellite soundings | variogram, a valid kernel, harmonics against tapers, a held-out orbit | exists in part, [kernels on the Earth](geo_kernels.ipynb) + new |
+| 21.1 | A global map from 100,000 satellite soundings | variogram, a valid kernel, harmonics against tapers and patches, a held-out orbit | exists in part, [kernels on the Earth](geo_kernels.ipynb) + new |
 
 (kern-left-out)=
 ## What this page leaves out
