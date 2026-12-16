@@ -2,7 +2,7 @@
 title: Kernel tutorials
 subtitle: "The contents: 70 notebooks in six parts"
 short_title: Contents
-description: "The contents of the kernellib tutorials: 70 notebooks in 21 chapters and six parts, with what each chapter is, its essence, its objectives, its key equations, and what exists today."
+description: "The contents of the kernellib tutorials: 70 notebooks in 22 chapters and six parts, with what each chapter is, its essence, its objectives, its key equations, and what exists today."
 ---
 
 +++ {"part": "abstract"}
@@ -64,27 +64,26 @@ Kernels (70)
 │   │   ├── 6.1  PCA → kernel PCA, and the way back
 │   │   ├── 6.2  CCA → kernel CCA: what do two fields share?  ⚒
 │   │   └── 6.3  Manifold learning: kernel PCA with a kernel built from neighbours
-│   ├── 7  Group and flag
+│   ├── 7  Groups and anomalies
 │   │   ├── 7.1  k-means → kernel k-means and spectral clustering  ⚒
-│   │   └── 7.2  A boundary → one-class: what looks unusual?  ⚒
-│   ├── 8  Fair: fit, but don't depend on that
-│   │   ├── 8.1  What does "fair" mean? Measuring dependence on a protected variable
-│   │   ├── 8.2  Fair regression: a closed form and a trade-off curve
-│   │   ├── 8.3  Fair representations: kernel PCA that hides it, or looks for it
-│   │   └── 8.4  Fair networks: the penalty inside a training loop
+│   │   └── 7.2  A boundary → anomaly detection: what looks unusual?  ⚒
+│   ├── 8  Dependence: measure it, remove it, seek it
+│   │   ├── 8.1  Correlation → HSIC: are two variables related?
+│   │   ├── 8.2  Remove it from a regression: one more term in the solve
+│   │   ├── 8.3  Remove it from a representation, or seek it: steered kernel PCA
+│   │   └── 8.4  Remove it from any model: the penalty inside a training loop
 │   └── 9  Don't know the kernel? Learn it
 │       ├── 9.1  Don't know the lengths? Learn them: gradients through a fit
 │       ├── 9.2  Don't know the frequencies? Learn them: spectral mixtures
 │       ├── 9.3  Don't know the inputs? Learn them: a network inside the kernel
 │       └── 9.4  Is a network already a kernel? Arc-cosine and the NTK  ⚒
-├── III · Compare and explain (9): what does the data say?
+├── III · Compare and explain (8): what does the data say?
 │   ├── 10 Average
 │   │   ├── 10.1 Where is the data? Density and bandwidth
 │   │   ├── 10.2 Are two samples the same? MMD and energy distance
 │   │   ├── 10.3 When each data point is a whole distribution  ⚒
-│   │   ├── 10.4 Are two variables related? HSIC and distance correlation
-│   │   ├── 10.5 Can you trust the p-value? Permutations, power, sample size
-│   │   └── 10.6 How alike are two models? CKA and Taylor diagrams
+│   │   ├── 10.4 Can you trust the p-value? Permutations, power, sample size
+│   │   └── 10.5 How alike are two models? CKA and Taylor diagrams
 │   └── 11 Differentiate
 │       ├── 11.1 The kernel: learning from values and slopes
 │       ├── 11.2 The fit: gradients, curvature, which input matters
@@ -124,10 +123,11 @@ Kernels (70)
 │       ├── 18.3 Many simple steps: gradient descent, where stopping early is a ridge
 │       ├── 18.4 Small batches: SGD, EigenPro and dual descent  ⚒
 │       └── 18.5 The other verbs at scale: averages and eigenvectors
-└── VI · Put it to work (3)
+└── VI · Put it to work (4)
     ├── 19 Climate:    19.1 Which models agree with the record, and did it shift?
     ├── 20 Land:       20.1 A land-cover map from a handful of labels
-    └── 21 Atmosphere: 21.1 A global map from 100,000 satellite soundings
+    ├── 21 Atmosphere: 21.1 A global map from 100,000 satellite soundings
+    └── 22 Society:    22.1 Who gets the loan? A fair model on census data
 ```
 
 (kern-course)=
@@ -366,7 +366,7 @@ When a rule of thumb is not enough, [12.1](#kern-ch12) reads the length from a v
 *What if a straight line isn't enough?*
 
 **What it is.**
-Most of statistics and machine learning starts from linear models: regression, classification, principal components, clustering.
+Most of statistics and machine learning starts from linear models: regression, classification, principal components, clustering, correlation.
 Many of them touch the data only through dot products between samples.
 Replace that dot product with a kernel and the same algorithm becomes nonlinear, without a new algorithm.
 The part explains why this works, applies it to one model after another, and ends with what to do when you don't know which kernel to use.
@@ -377,7 +377,7 @@ The part explains why this works, applies it to one model after another, and end
 - solve a linear model with one weight per feature or one weight per sample, and say why the answers agree;
 - kernelise an algorithm you have not seen kernelised before, or explain why it can't be done exactly;
 - choose between kernel ridge, a Gaussian process and a smoother for a prediction;
-- hold a model to a constraint such as fairness, and say what that costs;
+- measure whether two variables are related, and make a model forget one of them;
 - learn a kernel from data, and tell when a neural network is one.
 
 | Linear model | Kernel version | What you do with the matrix |
@@ -389,7 +389,8 @@ The part explains why this works, applies it to one model after another, and end
 | PCA | kernel PCA ([6.1](#kern-ch6)) | decompose |
 | CCA | kernel CCA ([6.2](#kern-ch6)) | decompose a pair |
 | k-means | kernel k-means ([7.1](#kern-ch7)) | average within groups |
-| A boundary around the data | one-class ([7.2](#kern-ch7)) | solve with limits |
+| A boundary around the data | anomaly detection, with a one-class model ([7.2](#kern-ch7)) | solve with limits |
+| Correlation | HSIC ([8.1](#kern-ch8)) | average the product of two |
 
 **How each notebook in chapters 5 to 7 runs.**
 It runs the plain model and watches it fail on data that curve.
@@ -563,7 +564,7 @@ Laplacian eigenmaps build the matrix from a graph of neighbours, and turn out to
 Isomap, locally linear embedding and diffusion maps live in manipy, and comparing embeddings belongs there.
 
 (kern-ch7)=
-### 7 · Group and flag
+### 7 · Groups and anomalies
 
 **ELI5.**
 Nobody has labelled the satellite picture, and you still want to split the water into a few types.
@@ -576,7 +577,7 @@ It may be a spill, a ship or a broken sensor, and somebody should look at it.
 Both notebooks work without labels.
 k-means needs only distances to a group's mean, and those can be written with the kernel matrix alone, even when the mean itself cannot be written down.
 Spectral clustering is a relaxed version of the same problem, which links it to the eigenmaps of chapter 6.
-A one-class model draws a boundary around the data, so it needs only examples of what is normal.
+Anomaly detection is done with a one-class model, which draws a boundary around the data and so needs only examples of what is normal.
 
 **The essence.** A group's centre can live in a space you never visit, because the distance to it needs only similarities.
 
@@ -594,62 +595,63 @@ A one-class model draws a boundary around the data, so it needs only examples of
 | # | Tutorial | Key concepts | Status |
 | --- | --- | --- | --- |
 | 7.1 ⚒ | k-means → kernel k-means and spectral clustering | distances to a mean that is never formed, restarts, the relaxation, choosing the number of groups | new ([manipy#45](https://github.com/jejjohnson/manipy/issues/45) for spectral clustering) |
-| 7.2 ⚒ | A boundary → one-class: what looks unusual? | a boundary from normal samples only, the share allowed outside, boundary against density | new |
+| 7.2 ⚒ | A boundary → anomaly detection: what looks unusual? | a one-class boundary from normal samples only, the share allowed outside, boundary against density | new |
+
+**Note on 7.2.** Anomaly detection and change detection are different questions.
+An anomaly is one sample that doesn't resemble the rest, and no order in time is needed to find it.
+A change is a difference between two samples, before and after, so it is a two-sample test: the test is [10.2](#kern-ch10), and the climate capstone uses it on a record in [19.1](#kern-ch19).
 
 (kern-ch8)=
-### 8 · Fair: fit, but don't depend on that
+### 8 · Dependence: measure it, remove it, seek it
 
 **ELI5.**
-A bank trains a model on old loans to decide who gets a new one.
-Women were often refused in the past, so the model learns to refuse them too.
-The bank deletes the gender column and the model still does it, because the job, the part-time hours and the gaps in a career give the answer away.
-So deleting isn't enough, and you have to say out loud: fit the data, but your answer may not reveal this.
-A satellite map of algae has the same problem when it secretly follows the angle of the sun, and the cure is the same.
+A satellite measures the colour of the sea, and you turn the colour into a map of algae.
+Then you notice that the map is too green when the sun is low, and too green again when the sun is high.
+Ask for the correlation with the sun's angle and it says zero, because the link goes down and then up.
+So first you need a number that notices any link, and not only a straight one.
+Once you have that number you can use it as a dial while you fit.
+Turn it one way and the map has to forget the sun; turn it the other way and it has to hold on to the thing you care about.
 
 **What it is.**
-A fair model is one whose predictions don't depend on a protected variable, such as gender, age or a nuisance like the sun's angle.
-Dependence can be measured with a kernel, so it can be put in the objective as a penalty with a dial.
-The chapter first decides what "fair" should mean, because there are several definitions and they disagree.
-It then adds the penalty to three kinds of model: a regression, where the answer keeps its closed form; a representation, where the same term with its sign reversed looks for a target and doesn't hide one; and a neural network, where only gradient descent will do.
+Correlation asks whether two variables move together along a line.
+Written for many variables at once it needs only two sets of dot products, so it can be kernelised like everything else in this part, and the result is the Hilbert–Schmidt independence criterion (HSIC).
+The chapter measures dependence first and then puts the measure into an objective, as a penalty with a dial.
+It does so for three kinds of model: a regression, where the answer keeps its closed form; a representation, where changing one sign turns "forget this" into "look for this"; and any model that can be trained, where only gradient descent will do.
 
-**The essence.** Dependence is something you can measure, so it is something you can penalise, and the price is a little accuracy that you choose on purpose.
+**The essence.** Dependence is something you can measure, so it is something you can forbid or ask for.
 
 **Objectives.** By the end of the chapter you can:
-- say which definition of fairness a problem needs, and show why deleting the column fails;
+- find a relation that correlation misses, and explain HSIC as correlation with the dot products swapped;
 - add a dependence penalty to kernel ridge and trace the trade-off between accuracy and dependence;
-- hide a nuisance from a representation, or steer it towards a target;
+- hide a nuisance from a representation, or steer the representation towards a target;
 - train a network with the same penalty, and say when the closed form is not enough;
-- choose the trade-off on held-out data, and say what a measured dependence of zero does not promise.
-
-| You ask for | In symbols, for a prediction $f$, a protected $s$ and an outcome $y$ | What can still differ between groups |
-| --- | --- | --- |
-| equal averages | $\mathbb{E}[f \mid s] = \mathbb{E}[f]$ | the spread and the extremes |
-| independence (demographic parity) | $f \perp s$ | the rate of mistakes |
-| equalised odds | $f \perp s \mid y$ | the average prediction, when the outcomes themselves differ |
+- say what a measured dependence of zero does not promise.
 
 **Key equations**
-- Dependence, with a kernel $\mat{K}_f$ on the predictions and $\mat{K}_s$ on the protected variable: $\mathrm{HSIC}(f, s) = \frac{1}{N^2} \mathrm{tr}(\mat{K}_f \mat{H} \mat{K}_s \mat{H})$
-- With a linear kernel on the predictions it is quadratic in them: $\mathrm{HSIC}(f, s) = \vect{f}^\top \mat{M} \vect{f}$ with $\mat{M} = \frac{1}{N^2} \mat{H} \mat{K}_s \mat{H}$
-- Fair kernel ridge: $\min_{\gvect{\alpha}} \frac{1}{N} {\Vert \vect{y} - \mat{K} \gvect{\alpha} \Vert}^2 + \lambda \gvect{\alpha}^\top \mat{K} \gvect{\alpha} + \mu \gvect{\alpha}^\top \mat{K} \mat{M} \mat{K} \gvect{\alpha}$
+- Correlation's numerator, for many variables: ${\Vert \frac{1}{N} \mat{X}^\top \mat{H} \mat{Y} \Vert}_F^2 = \frac{1}{N^2} \mathrm{tr}(\mat{X} \mat{X}^\top \mat{H} \mat{Y} \mat{Y}^\top \mat{H})$ with $\mat{H} = \mat{I} - \frac{1}{N} \vect{1} \vect{1}^\top$
+- Swap both dot products: $\mathrm{HSIC}(x, y) = \frac{1}{N^2} \mathrm{tr}(\mat{K}_x \mat{H} \mat{K}_y \mat{H})$
+- Between predictions $\vect{f}$ and a variable $s$ to forget, with a linear kernel on the predictions: $\mathrm{HSIC}(f, s) = \vect{f}^\top \mat{M} \vect{f}$ with $\mat{M} = \frac{1}{N^2} \mat{H} \mat{K}_s \mat{H}$
+- Kernel ridge that forgets: $\min_{\gvect{\alpha}} \frac{1}{N} {\Vert \vect{y} - \mat{K} \gvect{\alpha} \Vert}^2 + \lambda \gvect{\alpha}^\top \mat{K} \gvect{\alpha} + \mu \gvect{\alpha}^\top \mat{K} \mat{M} \mat{K} \gvect{\alpha}$
 - Its closed form: $(\mat{K} + \lambda N \mat{I} + \mu N \mat{M} \mat{K}) \gvect{\alpha} = \vect{y}$, which is kernel ridge at $\mu = 0$
-- Steered kernel PCA: $\max_{\mat{A}} \mathrm{tr}(\mat{A}^\top \tilde{\mat{K}} (\frac{1}{N} \mat{I} + \frac{\gamma}{N^2} \mat{H} \mat{K}_t \mat{H}) \tilde{\mat{K}} \mat{A})$ subject to $\mat{A}^\top \tilde{\mat{K}} \mat{A} = \mat{I}$, supervised for $\gamma > 0$ and fair for $\gamma < 0$
-- Fair network: $\min_{\gvect{\theta}} \frac{1}{N} \sum_n \ell(f_{\gvect{\theta}}(\vect{x}_n), y_n) + \mu \mathrm{CKA}(f_{\gvect{\theta}}(\mat{X}), \vect{s})$
+- Steered kernel PCA, for a second variable $t$: $\max_{\mat{A}} \mathrm{tr}(\mat{A}^\top \tilde{\mat{K}} (\frac{1}{N} \mat{I} + \frac{\gamma}{N^2} \mat{H} \mat{K}_t \mat{H}) \tilde{\mat{K}} \mat{A})$ subject to $\mat{A}^\top \tilde{\mat{K}} \mat{A} = \mat{I}$, which seeks $t$ for $\gamma > 0$ and hides it for $\gamma < 0$
+- Any model: $\min_{\gvect{\theta}} \frac{1}{N} \sum_n \ell(f_{\gvect{\theta}}(\vect{x}_n), y_n) + \mu \mathrm{CKA}(f_{\gvect{\theta}}(\mat{X}), \vect{s})$, where CKA is HSIC scaled to lie between 0 and 1
 
 | # | Tutorial | Key concepts | Status |
 | --- | --- | --- | --- |
-| 8.1 | What does "fair" mean? Measuring dependence on a protected variable | why deleting the column fails, three definitions, HSIC against CKA, which kernel sees what | port, keras-fairkl `hsic_vs_cka`, `tutorial_fair_krr_part1` + new, on the three definitions |
-| 8.2 | Fair regression: a closed form and a trade-off curve | one extra term in the solve, the curve of accuracy against dependence, choosing $\mu$ on held-out data, averages made equal and spreads left alone | exists, [dependence penalties](dependence_penalties.ipynb) + port, keras-fairkl `fair_kernel_ridge`, `tutorial_fair_krr_part2` |
-| 8.3 | Fair representations: kernel PCA that hides it, or looks for it | one eigenproblem and the sign of one number, supervised maps, what a classifier can still recover | exists, [dependence penalties](dependence_penalties.ipynb) + port, keras-fairkl `fair_kernel_pca`, `fair_pca` |
-| 8.4 | Fair networks: the penalty inside a training loop | CKA on the output, the two losses competing, batches and their bias, rates per group on census data | exists, [dependence penalties](dependence_penalties.ipynb) + port, keras-fairkl `fair_model_wrapper`, `fair_adult_census` |
+| 8.1 | Correlation → HSIC: are two variables related? | dependence without correlation, centring, which kernel sees what, distance correlation as a special case | exists, [similarity measures](similarity_measures.ipynb), [kernel approximations](kernel_approximations.ipynb) |
+| 8.2 | Remove it from a regression: one more term in the solve | the curve of accuracy against dependence, choosing $\mu$ on held-out data, averages made equal and spreads left alone | exists, [dependence penalties](dependence_penalties.ipynb) + port, keras-fairkl `fair_kernel_ridge`, `tutorial_fair_krr_part2` |
+| 8.3 | Remove it from a representation, or seek it: steered kernel PCA | one eigenproblem and the sign of one number, supervised maps, what a classifier can still recover | exists, [dependence penalties](dependence_penalties.ipynb) + port, keras-fairkl `fair_kernel_pca`, `fair_pca` |
+| 8.4 | Remove it from any model: the penalty inside a training loop | HSIC against CKA as a penalty, the two losses competing, batches and their bias | exists, [dependence penalties](dependence_penalties.ipynb) + port, keras-fairkl `fair_model_wrapper`, `hsic_vs_cka` |
+
+**Note on 8.1.** Kernel CCA ([6.2](#kern-ch6)) also looks for dependence, and answers a different question.
+CCA returns the pair of patterns that two fields share most, and HSIC adds up all that they share into one number.
+Whether that number is larger than chance would give is a test, and [10.4](#kern-ch10) says how far to trust it.
 
 **Note on 8.2.** The closed form exists because the kernel on the predictions is linear, and a linear kernel sees only averages.
-However large $\mu$ is, the groups end with the same average prediction and can keep different spreads, so the model has equal averages and not independence.
+However large $\mu$ is, the predictions end with the same average at every value of $s$ and can keep different spreads, so the averages are equal and the two are not independent.
 Full independence needs a curved kernel on the predictions, which has no closed form; that is why [8.4](#kern-ch8) trains by gradient descent, the family that [chapter 18](#kern-ch18) explains.
 
-**Note on the definitions.** For a yes-or-no outcome whose rate differs between the groups, a useful prediction can't satisfy independence and equalised odds together.
-Which one to ask for is a decision about the problem, and no formula makes it for you.
-
-The measure itself, HSIC, and the test built on it are taught in [10.4](#kern-ch10).
+Fairness is this chapter applied to people: the variable to forget is a protected one, such as gender, and [chapter 22](#kern-ch22) works it through on real data.
 
 (kern-ch9)=
 ### 9 · Don't know the kernel? Learn it
@@ -711,13 +713,13 @@ Everything here is learned from held-out error or alignment; learning by the evi
 
 **What it is.**
 Not every question is a prediction.
-Sometimes you ask whether two records come from the same climate, whether two variables are related at all, or which measurement is responsible for an answer.
+Sometimes you ask whether two records come from the same climate, whether two models see the world alike, or which measurement is responsible for an answer.
 These questions use the other two verbs: averaging a kernel compares whole distributions, and differentiating one shows what a result is sensitive to.
 
 **The essence.** Average a kernel to compare, and differentiate it to explain.
 
 **Objectives.** By the end of the part you can:
-- estimate a density, and test two samples or two variables without assuming a shape for either;
+- estimate a density, and test whether two samples differ without assuming a shape for either;
 - report a p-value together with the power of the test behind it;
 - treat a whole distribution as one data point;
 - say which input, and which sample, a kernel result depends on.
@@ -726,8 +728,8 @@ These questions use the other two verbs: averaging a kernel compares whole distr
 | --- | --- | --- |
 | Where is the data? | the kernel between a place and every sample | [10.1](#kern-ch10) |
 | Are two samples the same? | within each sample, against between them | [10.2](#kern-ch10) |
-| Are two variables related? | the product of two centred kernels | [10.4](#kern-ch10) |
-| How alike are two models? | the same product, scaled to lie between 0 and 1 | [10.6](#kern-ch10) |
+| Are two variables related? | the product of two centred kernels | [8.1](#kern-ch8) |
+| How alike are two models? | the same product, scaled to lie between 0 and 1 | [10.5](#kern-ch10) |
 
 (kern-ch10)=
 ### 10 · Average
@@ -742,15 +744,15 @@ And to be sure it isn't luck, you shuffle the labels many times and check how of
 
 **What it is.**
 Averaging a kernel over a sample describes the whole distribution and not only its mean.
-Do it at one place and you have a density; compare two samples and you have the maximum mean discrepancy (MMD); do it for pairs of variables and you have the Hilbert–Schmidt independence criterion (HSIC).
-Older statistics such as energy distance and distance correlation are the same quantities with a particular kernel.
+Do it at one place and you have a density; compare two samples and you have the maximum mean discrepancy (MMD); do it for pairs of variables and you have HSIC, from [chapter 8](#kern-ch8).
+The energy distance, an older statistic, is the MMD with a particular kernel.
 The chapter covers each question, then what makes an answer trustworthy, and extends the idea to inputs that are distributions themselves.
 
 **The essence.** Compare two things by asking whether they are more alike within than between.
 
 **Objectives.** By the end of the chapter you can:
 - estimate a density and choose its bandwidth;
-- run a two-sample test and an independence test, and say what a rejection means;
+- run a two-sample test, and say what a rejection means;
 - choose the number of permutations and judge the power of a test before trusting a "no";
 - build a kernel between distributions and spot one that isn't valid;
 - compare models by how they arrange the samples, whatever their units.
@@ -759,19 +761,17 @@ The chapter covers each question, then what makes an answer trustworthy, and ext
 - Density: $\hat{p}(\vect{x}) = \frac{1}{c N} \sum_n k(\vect{x}, \vect{x}_n)$ with $c = \int k(\vect{x}, \vect{0}) \mathrm{d}\vect{x}$
 - Two samples: $\mathrm{MMD}^2(P, Q) = \mathbb{E} k(\vect{x}, \vect{x}') - 2 \mathbb{E} k(\vect{x}, \vect{y}) + \mathbb{E} k(\vect{y}, \vect{y}')$ with $\vect{x}, \vect{x}' \sim P$ and $\vect{y}, \vect{y}' \sim Q$
 - Energy distance: twice $\mathrm{MMD}^2$ with the distance kernel
-- Two variables: $\mathrm{HSIC} = \frac{1}{N^2} \mathrm{tr}(\mat{K}_x \mat{H} \mat{K}_y \mat{H})$ with $\mat{H} = \mat{I} - \frac{1}{N} \vect{1} \vect{1}^\top$
-- Scaled: $\mathrm{CKA} = \frac{\mathrm{HSIC}(x, y)}{\sqrt{\mathrm{HSIC}(x, x) \mathrm{HSIC}(y, y)}}$, the squared distance correlation when the kernel is the distance kernel
+- Two models, with HSIC as in [8.1](#kern-ch8): $\mathrm{CKA} = \frac{\mathrm{HSIC}(x, y)}{\sqrt{\mathrm{HSIC}(x, x) \mathrm{HSIC}(y, y)}}$, the squared distance correlation when the kernel is the distance kernel
 - Permutation p-value: $p = \frac{1 + \#\{b : T_b \ge T\}}{1 + B}$ for $B$ shuffles
 - Between distributions: $K(P, Q) = \mathbb{E} k(\vect{x}, \vect{y})$, and its curved version $\exp(-\mathrm{MMD}^2(P, Q) / 2\tau^2)$
 
 | # | Tutorial | Key concepts | Status |
 | --- | --- | --- | --- |
 | 10.1 | Where is the data? Density and bandwidth | a bump on every sample, too wide against too narrow, choosing the bandwidth, why high dimensions hurt | new, on `KernelDensity` |
-| 10.2 | Are two samples the same? MMD and energy distance | within against between, what a kernel can and can't see, the energy distance | exists, [similarity measures](similarity_measures.ipynb), [kernel approximations](kernel_approximations.ipynb) |
+| 10.2 | Are two samples the same? MMD and energy distance | within against between, what a kernel can and can't see, the energy distance, before against after as change detection | exists, [similarity measures](similarity_measures.ipynb), [kernel approximations](kernel_approximations.ipynb) |
 | 10.3 ⚒ | When each data point is a whole distribution | histograms, ensembles and pixels in a footprint as inputs, regression on distributions, a Wasserstein trap | new, on `mmd_squared` |
-| 10.4 | Are two variables related? HSIC and distance correlation | dependence without correlation, centring, distance correlation as a special case | exists, [similarity measures](similarity_measures.ipynb), [kernel approximations](kernel_approximations.ipynb) |
-| 10.5 | Can you trust the p-value? Permutations, power, sample size | false alarms at the right rate, power against sample size and bandwidth, samples that are not independent | new, on `permutation_test` ([kernellib#86](https://github.com/jejjohnson/kernellib/issues/86)) |
-| 10.6 | How alike are two models? CKA and Taylor diagrams | comparing layers of a network, invariances, bias in small samples, a score added up over batches, a Taylor diagram with kernels | exists, [representation similarity](representation_similarity.ipynb), [similarity measures](similarity_measures.ipynb) |
+| 10.4 | Can you trust the p-value? Permutations, power, sample size | two samples and two variables, false alarms at the right rate, power against sample size and bandwidth, samples that are not independent | new, on `permutation_test` ([kernellib#86](https://github.com/jejjohnson/kernellib/issues/86)) |
+| 10.5 | How alike are two models? CKA and Taylor diagrams | comparing layers of a network, invariances, bias in small samples, a score added up over batches, a Taylor diagram with kernels | exists, [representation similarity](representation_similarity.ipynb), [similarity measures](similarity_measures.ipynb) |
 
 **Note on 10.3.** There are several ways to compare two distributions $P$ and $Q$, and not all of them give a kernel.
 
@@ -786,7 +786,7 @@ The chapter covers each question, then what makes an answer trustworthy, and ext
 An RBF of the Wasserstein distance is valid in one dimension and not in general, so in more dimensions it is applied to many one-dimensional projections.
 When every input is a Gaussian this meets GPs at uncertain inputs, which are 14.1 of the [Gaussian-process series](https://jejjohnson.github.io/pyrox/tutorials/).
 
-**Note on 10.5.** Days that follow one another are alike, so shuffling them one by one makes a test far too confident.
+**Note on 10.4.** Days that follow one another are alike, so shuffling them one by one makes a test far too confident.
 The notebook shuffles blocks of days and shows the difference.
 
 (kern-ch11)=
@@ -1190,7 +1190,7 @@ The last notebook does the same for the verbs that are not a solve: averages ove
 
 | Model | Exact route |
 | --- | --- |
-| Kernel ridge, the mean of a Gaussian process, fair ridge with equal averages, spreading labels over a graph | one linear system |
+| Kernel ridge, the mean of a Gaussian process, kernel ridge that forgets a variable on average ([8.2](#kern-ch8)), spreading labels over a graph | one linear system |
 | Kernel PCA and CCA, eigenmaps, spectral clustering | one eigenproblem |
 | Kernel classifier with a squared hinge | a short series of linear systems |
 | One-class boundary | a quadratic problem with limits |
@@ -1225,7 +1225,7 @@ It follows [Stochastic Gradient Descent for Gaussian Processes Done Right](https
 *Which choices fit your problem?*
 
 **What it is.**
-Three capstones go through the series once each, on data small enough to run in a notebook and, where it can be arranged, with a known truth.
+Four capstones go through the series once each, on data small enough to run in a notebook and, where it can be arranged, with a known truth.
 Each one starts from a question and makes the same choices in order.
 
 **The essence.** Start from the question, pick the verb, then the kernel, then the size.
@@ -1240,6 +1240,7 @@ Each one starts from a question and makes the same choices in order.
 | 19 Climate | average | on maps and on whole distributions | nothing |
 | 20 Land | decompose | from a graph over colour and place | dense eigenvectors |
 | 21 Atmosphere | solve | on the sphere | the kernel, by tapers, patches or features |
+| 22 Society | solve | on people, and on the variable to forget | some accuracy, on purpose |
 
 (kern-ch19)=
 ### 19 · Climate
@@ -1263,8 +1264,8 @@ It ranks them by how alike their patterns are, draws them on a kernel Taylor dia
 - run a test that respects the dependence between days.
 
 **Key equations**
-- Pattern agreement: $\mathrm{CKA}(\mat{K}_{\mathrm{model}}, \mat{K}_{\mathrm{record}})$, as in [10.6](#kern-ch10)
-- Change: $\mathrm{MMD}^2(P_{\mathrm{early}}, P_{\mathrm{late}})$ with shuffled blocks of days, as in [10.5](#kern-ch10)
+- Pattern agreement: $\mathrm{CKA}(\mat{K}_{\mathrm{model}}, \mat{K}_{\mathrm{record}})$, as in [10.5](#kern-ch10)
+- Change: $\mathrm{MMD}^2(P_{\mathrm{early}}, P_{\mathrm{late}})$ with shuffled blocks of days, as in [10.4](#kern-ch10)
 
 | # | Tutorial | Key concepts | Status |
 | --- | --- | --- | --- |
@@ -1325,6 +1326,48 @@ A held-out orbit shows where each one fails.
 | # | Tutorial | Key concepts | Status |
 | --- | --- | --- | --- |
 | 21.1 | A global map from 100,000 satellite soundings | variogram, a valid kernel, harmonics against tapers and patches, a held-out orbit | exists in part, [kernels on the Earth](geo_kernels.ipynb) + new |
+
+(kern-ch22)=
+### 22 · Society
+
+**ELI5.**
+A bank trains a model on old loans to decide who gets a new one.
+Women were often refused in the past, so the model learns to refuse them too.
+The bank deletes the gender column and the model still does it, because the job, the part-time hours and the gaps in a career give the answer away.
+So deleting isn't enough, and you have to say out loud: fit the data, but your answer may not reveal this.
+It costs a little accuracy, and somebody has to decide how much is right.
+
+**What it is.**
+A fair model is one whose predictions don't depend on a protected variable such as gender or age.
+There are several ways to say that precisely, and they disagree, so the capstone starts by choosing one.
+It then predicts income on real census data, as a bank might before it lends, with the penalties of [chapter 8](#kern-ch8): first a kernel ridge with a closed form, then a small network.
+It ends with the rates for each group on held-out people, and the curve that shows what each step towards fairness costs.
+
+**The essence.** Fairness is a dependence you decide to forbid; the maths gives you the dial, and you choose where to set it.
+
+**Objectives.** By the end of the chapter you can:
+- show why deleting the protected column fails;
+- say which definition of fairness a problem needs, and what it leaves unequal;
+- trace accuracy against dependence on held-out data, and defend the point you pick;
+- report the rates for each group, and not only one score.
+
+| You ask for | In symbols, for a prediction $f$, a protected $s$ and an outcome $y$ | What can still differ between groups |
+| --- | --- | --- |
+| equal averages | $\mathbb{E}[f \mid s] = \mathbb{E}[f]$ | the spread and the extremes |
+| independence (demographic parity) | $f \perp s$ | the rate of mistakes |
+| equalised odds | $f \perp s \mid y$ | the average prediction, when the outcomes themselves differ |
+
+**Key equations**
+- Fair objective: $\min_f \frac{1}{N} \sum_n \ell(f(\vect{x}_n), y_n) + \lambda {\Vert f \Vert}_k^2 + \mu \mathrm{HSIC}(f, s)$, solved as in [8.2](#kern-ch8) or trained as in [8.4](#kern-ch8)
+- Parity gap, for a decision $\hat{y}$ and two groups: $\vert P(\hat{y} = 1 \mid s = 1) - P(\hat{y} = 1 \mid s = 0) \vert$
+- Odds gap: $\max_{y \in \{0, 1\}} \vert P(\hat{y} = 1 \mid s = 1, y) - P(\hat{y} = 1 \mid s = 0, y) \vert$
+
+| # | Tutorial | Key concepts | Status |
+| --- | --- | --- | --- |
+| 22.1 | Who gets the loan? A fair model on census data | why deleting the column fails, three definitions, the trade-off on held-out people, rates per group | exists in part, [dependence penalties](dependence_penalties.ipynb) + port, keras-fairkl `fair_adult_census`, `tutorial_fair_krr_part1` + new, on the three definitions |
+
+**Note on the definitions.** For a yes-or-no outcome whose rate differs between the groups, a useful prediction can't satisfy independence and equalised odds together.
+Which one to ask for is a decision about the problem, and no formula makes it for you.
 
 (kern-left-out)=
 ## What this page leaves out
