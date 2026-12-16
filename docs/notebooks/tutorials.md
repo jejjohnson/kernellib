@@ -1,8 +1,8 @@
 ---
 title: Kernel tutorials
-subtitle: "The contents: 70 notebooks in six parts"
+subtitle: "The contents: 71 notebooks in six parts"
 short_title: Contents
-description: "The contents of the kernellib tutorials: 70 notebooks in 22 chapters and six parts, with what each chapter is, its essence, its objectives, its key equations, and what exists today."
+description: "The contents of the kernellib tutorials: 71 notebooks in 22 chapters and six parts, with what each chapter is, its essence, its objectives, its key equations, and what exists today."
 ---
 
 +++ {"part": "abstract"}
@@ -33,7 +33,7 @@ The ridge is written $\lambda N$, as in `KRR`, so that $\lambda$ keeps its meani
 ## The contents
 
 ```text
-Kernels (70)
+Kernels (71)
 ├── I · What is a kernel? (11)
 │   ├── 1  One kernel, four readings
 │   │   ├── 1.1  One kernel, read four ways: similarity, features, covariance, penalty
@@ -49,7 +49,7 @@ Kernels (70)
 │       ├── 3.1  Is it valid? Rules, traps, and writing your own
 │       ├── 3.2  How much does it hold? Eigenvalues and effective rank
 │       └── 3.3  How far does it reach? Choosing a lengthscale without a likelihood
-├── II · Kernelise a model (21): what if a straight line isn't enough?
+├── II · Kernelise a model (22): what if a straight line isn't enough?
 │   ├── 4  The recipe
 │   │   ├── 4.1  Two spaces, one answer: a weight per feature, or a weight per sample
 │   │   └── 4.2  Two ways to kernelise anything: swap the inputs, or the dot product
@@ -66,7 +66,8 @@ Kernels (70)
 │   │   └── 6.3  Manifold learning: kernel PCA with a kernel built from neighbours
 │   ├── 7  Groups and anomalies
 │   │   ├── 7.1  k-means → kernel k-means and spectral clustering  ⚒
-│   │   └── 7.2  A boundary → anomaly detection: what looks unusual?  ⚒
+│   │   ├── 7.2  A boundary → anomaly detection: what looks unusual?  ⚒
+│   │   └── 7.3  A difference → anomalous change detection: which change is unusual?
 │   ├── 8  Dependence: measure it, remove it, seek it
 │   │   ├── 8.1  Correlation → HSIC: are two variables related?
 │   │   ├── 8.2  Remove it from a regression: one more term in the solve
@@ -390,6 +391,7 @@ The part explains why this works, applies it to one model after another, and end
 | CCA | kernel CCA ([6.2](#kern-ch6)) | decompose a pair |
 | k-means | kernel k-means ([7.1](#kern-ch7)) | average within groups |
 | A boundary around the data | anomaly detection, with a one-class model ([7.2](#kern-ch7)) | solve with limits |
+| The difference of two images | anomalous change detection ([7.3](#kern-ch7)) | solve |
 | Correlation | HSIC ([8.1](#kern-ch8)) | average the product of two |
 
 **How each notebook in chapters 5 to 7 runs.**
@@ -572,12 +574,15 @@ The usual trick puts a pin in the middle of each group, but some groups are long
 So you drop the pins and ask each patch of water which group it resembles most.
 The same question finds the odd one out: a patch that resembles none of them.
 It may be a spill, a ship or a broken sensor, and somebody should look at it.
+With two pictures, one from spring and one from autumn, everything has changed, so you look for the patch that changed differently from all the others.
 
 **What it is.**
-Both notebooks work without labels.
+All three notebooks work without labels.
 k-means needs only distances to a group's mean, and those can be written with the kernel matrix alone, even when the mean itself cannot be written down.
 Spectral clustering is a relaxed version of the same problem, which links it to the eigenmaps of chapter 6.
 Anomaly detection is done with a one-class model, which draws a boundary around the data and so needs only examples of what is normal.
+Anomalous change detection takes two images of the same place and looks for pixels whose pair of values is unusual, even when each value alone is ordinary.
+The season, the light and the sensor change every pixel, and the method learns that shared change so that it can ignore it.
 
 **The essence.** A group's centre can live in a space you never visit, because the distance to it needs only similarities.
 
@@ -585,21 +590,34 @@ Anomaly detection is done with a one-class model, which draws a boundary around 
 - cluster curved groups with kernel k-means, and choose the kernel for it;
 - explain spectral clustering as its relaxation;
 - fit a boundary around normal data and set the share of samples allowed outside;
-- compare a boundary with a low density as two definitions of "unusual".
+- compare a boundary with a low density as two definitions of "unusual";
+- separate an unusual change from a change that the whole scene went through.
 
 **Key equations**
 - Distance to a group's mean: ${\Vert \gvect{\phi}(\vect{x}) - \vect{m}_c \Vert}^2 = k(\vect{x}, \vect{x}) - \frac{2}{N_c} \sum_{n \in c} k(\vect{x}, \vect{x}_n) + \frac{1}{N_c^2} \sum_{n, m \in c} k(\vect{x}_n, \vect{x}_m)$
 - Spectral relaxation: $\max_{\mat{Z}} \mathrm{tr}(\mat{Z}^\top \mat{K} \mat{Z})$ subject to $\mat{Z}^\top \mat{Z} = \mat{I}$, solved by the leading eigenvectors
 - One-class: $\min_{\gvect{\alpha}} \frac{1}{2} \gvect{\alpha}^\top \mat{K} \gvect{\alpha}$ subject to $0 \le \alpha_n \le \frac{1}{\nu N}$ and $\sum_n \alpha_n = 1$, where $\nu$ bounds the share of samples left outside
+- How poorly the data explain a sample: $\xi(\vect{x}) = k(\vect{x}, \vect{x}) - \vect{k}_{\vect{x}}^\top (\mat{K} + \lambda N \mat{I})^{-1} \vect{k}_{\vect{x}}$, with $\vect{k}_{\vect{x}}$ holding $k(\vect{x}_n, \vect{x})$; it is also the variance of a Gaussian process
+- Anomalous change, for a pixel with values $\vect{x}$ before and $\vect{y}$ after: $a(\vect{x}, \vect{y}) = \xi(\vect{x}, \vect{y}) - \xi(\vect{x}) - \xi(\vect{y})$, where the pair uses the product kernel $k(\vect{x}, \vect{x}') k(\vect{y}, \vect{y}')$
 
 | # | Tutorial | Key concepts | Status |
 | --- | --- | --- | --- |
 | 7.1 ⚒ | k-means → kernel k-means and spectral clustering | distances to a mean that is never formed, restarts, the relaxation, choosing the number of groups | new ([manipy#45](https://github.com/jejjohnson/manipy/issues/45) for spectral clustering) |
 | 7.2 ⚒ | A boundary → anomaly detection: what looks unusual? | a one-class boundary from normal samples only, the share allowed outside, boundary against density | new |
+| 7.3 | A difference → anomalous change detection: which change is unusual? | change everywhere against change in one place, ordinary values in an unusual pair, scoring the pair against predicting one image from the other, planted changes as the truth | new, on `KRR`, `to_operator` |
 
-**Note on 7.2.** Anomaly detection and change detection are different questions.
-An anomaly is one sample that doesn't resemble the rest, and no order in time is needed to find it.
-A change is a difference between two samples, before and after, so it is a two-sample test: the test is [10.2](#kern-ch10), and the climate capstone uses it on a record in [19.1](#kern-ch19).
+**Note on the words.** The three kinds of detection ask different questions.
+
+| | What is unusual | Where it is taught |
+| --- | --- | --- |
+| Anomaly detection | one sample, against the rest | [7.2](#kern-ch7) |
+| Anomalous change detection | one pair, before and after, against the other pairs | [7.3](#kern-ch7) |
+| Change detection | a whole sample after, against a whole sample before | [10.2](#kern-ch10), and on a climate record in [19.1](#kern-ch19) |
+
+**Note on 7.3.** There is a simpler route with the tools of [5.1](#kern-ch5): predict the second image from the first with kernel ridge, and mark the pixels where the prediction is far off.
+The notebook runs both, because the prediction depends on which image comes first and the score on pairs does not.
+
+**Reading.** 7.3 follows [A family of kernel anomaly change detectors](https://doi.org/10.1109/WHISPERS.2014.8077648) (Longbotham and Camps-Valls, 2014) and [Kernel anomalous change detection for remote sensing imagery](https://doi.org/10.1109/TGRS.2019.2916212) (Padrón-Hidalgo et al., 2019).
 
 (kern-ch8)=
 ### 8 · Dependence: measure it, remove it, seek it
