@@ -1,8 +1,8 @@
 ---
 title: Kernel tutorials
-subtitle: "The contents: 58 notebooks in six parts"
+subtitle: "The contents: 59 notebooks in six parts"
 short_title: Contents
-description: "The contents of the kernellib tutorials: 58 notebooks in 21 chapters and six parts, with what each chapter is, its essence, its objectives, its key equations, and what exists today."
+description: "The contents of the kernellib tutorials: 59 notebooks in 21 chapters and six parts, with what each chapter is, its essence, its objectives, its key equations, and what exists today."
 ---
 
 +++ {"part": "abstract"}
@@ -33,7 +33,7 @@ The ridge is written $\lambda N$, as in `KRR`, so that $\lambda$ keeps its meani
 ## The contents
 
 ```text
-Kernels (58)
+Kernels (59)
 ├── I · What is a kernel? (11)
 │   ├── 1  One kernel, four readings
 │   │   ├── 1.1  One kernel, read four ways: similarity, features, covariance, penalty
@@ -49,7 +49,7 @@ Kernels (58)
 │       ├── 3.1  Is it valid? Rules, traps, and writing your own
 │       ├── 3.2  How much does it hold? Eigenvalues and effective rank
 │       └── 3.3  How far does it reach? Choosing a lengthscale without a likelihood
-├── II · Kernelise a model (16): what if a straight line isn't enough?
+├── II · Kernelise a model (17): what if a straight line isn't enough?
 │   ├── 4  The recipe
 │   │   ├── 4.1  Two spaces, one answer: a weight per feature, or a weight per sample
 │   │   └── 4.2  Two ways to kernelise anything: swap the inputs, or the dot product
@@ -57,8 +57,9 @@ Kernels (58)
 │   │   ├── 5.1  Linear regression → kernel ridge
 │   │   ├── 5.2  Bayesian linear regression → Gaussian process
 │   │   ├── 5.3  Linear classifier → kernel classifier  ⚒
-│   │   ├── 5.4  Local average → kernel smoothing, and attention
-│   │   └── 5.5  One output → many: when does sharing help?
+│   │   ├── 5.4  Local average → kernel smoothing
+│   │   ├── 5.5  Kernel smoothing → attention
+│   │   └── 5.6  One output → many: when does sharing help?
 │   ├── 6  Find the structure
 │   │   ├── 6.1  PCA → kernel PCA, and the way back
 │   │   ├── 6.2  CCA → kernel CCA: what do two fields share?  ⚒
@@ -304,7 +305,7 @@ In more dimensions a product of a kernel with `Cosine` is not the same thing, be
 Fitting the frequencies to data waits for [9.1](#kern-ch9).
 
 **Note on 2.6.** This is the layout the flow kernels of [chapter 15](#kern-ch15) already use.
-Whether sharing between outputs helps a prediction is a separate question, and [5.5](#kern-ch5) answers it.
+Whether sharing between outputs helps a prediction is a separate question, and [5.6](#kern-ch5) answers it.
 
 (kern-ch3)=
 ### 3 · Before you use it
@@ -372,7 +373,7 @@ The part explains why this works, applies it to one model after another, and end
 | Linear regression | kernel ridge ([5.1](#kern-ch5)) | solve |
 | Bayesian linear regression | Gaussian process ([5.2](#kern-ch5)) | solve, plus a variance |
 | Linear classifier | kernel classifier ([5.3](#kern-ch5)) | solve, repeatedly |
-| Local average | smoothing, attention ([5.4](#kern-ch5)) | average |
+| Local average | kernel smoothing ([5.4](#kern-ch5)), and attention ([5.5](#kern-ch5)) | average |
 | PCA | kernel PCA ([6.1](#kern-ch6)) | decompose |
 | CCA | kernel CCA ([6.2](#kern-ch6)) | decompose a pair |
 | k-means | kernel k-means ([7.1](#kern-ch7)) | average within groups |
@@ -447,11 +448,12 @@ Sometimes you want a label and not a number: cloud or clear, algae or mud.
 And sometimes you want two things at once, algae and temperature, and wonder whether guessing them together is any better than guessing them apart.
 
 **What it is.**
-Five linear predictors become five kernel ones.
+Four linear predictors become kernel ones, and two notebooks go further, to attention and to several outputs.
 Kernel ridge is the plain dual solve.
 A Gaussian process has the same mean, and adds a variance and a score for choosing the kernel.
 A classifier replaces the squared error by one that only cares which side of the line a point is on.
-A smoother skips the solve and averages the targets, and an attention layer turns out to be one of those on learned inputs.
+A smoother skips the solve and averages the targets.
+An attention head is the same smoother on learned inputs, so a transformer is closer to kernel methods than it looks.
 The last notebook predicts several outputs and asks when that pays.
 
 **The essence.** Every kernel predictor is a weighted sum of the training targets, and the methods differ in how they find the weights.
@@ -468,7 +470,8 @@ The last notebook predicts several outputs and asks when that pays.
 - Gaussian process: the same mean with $\sigma_\varepsilon^2 = \lambda N$, and the variance $k(\vect{x}_*, \vect{x}_*) - \vect{k}_*^\top (\mat{K} + \sigma_\varepsilon^2 \mat{I})^{-1} \vect{k}_*$
 - Classifier, with labels $y_n = \pm 1$: $\min_{\gvect{\alpha}} \sum_n \max(0, 1 - y_n f(\vect{x}_n))^2 + \lambda N \gvect{\alpha}^\top \mat{K} \gvect{\alpha}$
 - Smoother (Nadaraya–Watson): $f(\vect{x}_*) = \frac{\sum_n k(\vect{x}_*, \vect{x}_n) y_n}{\sum_n k(\vect{x}_*, \vect{x}_n)}$
-- Attention: the same average with weights $\mathrm{softmax}_n(\vect{q}_*^\top \vect{k}_n / \sqrt{D})$, where $\vect{q}$ and $\vect{k}$ are learned maps of the inputs
+- Attention: the same average with the kernel $\exp(\vect{q}_*^\top \vect{r}_n / \sqrt{D_q})$, whose normalised weights are a softmax; the query $\vect{q}_*$ and the key $\vect{r}_n$ are learned maps of the inputs, of length $D_q$
+- The link to the RBF: $\exp(-\frac{1}{2} {\Vert \vect{q} - \vect{r} \Vert}^2) = \exp(\vect{q}^\top \vect{r}) \exp(-\frac{1}{2} {\Vert \vect{q} \Vert}^2) \exp(-\frac{1}{2} {\Vert \vect{r} \Vert}^2)$, so the two give the same weights when every key has the same length
 - Several outputs: $(\mat{B} \otimes \mat{K} + \lambda N \mat{I}) \gvect{\alpha} = \mathrm{vec}(\mat{Y})$, with the columns of $\mat{Y}$ the outputs
 
 | # | Tutorial | Key concepts | Status |
@@ -476,8 +479,9 @@ The last notebook predicts several outputs and asks when that pays.
 | 5.1 | Linear regression → kernel ridge | the dual solve, lengthscale against ridge, leave-one-out error from one solve, extrapolation falling back to zero | port, gaussx `kernel_regression` + new, on `KRR` |
 | 5.2 | Bayesian linear regression → Gaussian process | one mean under two names, error bars, the evidence, where to go next | new, on `KRR` |
 | 5.3 ⚒ | Linear classifier → kernel classifier | least squares on labels, the squared hinge, support vectors, one class against the rest | new ([kernellib#275](https://github.com/jejjohnson/kernellib/issues/275)) |
-| 5.4 | Local average → kernel smoothing, and attention | averaging against solving, edges and clusters, an attention head as a smoother on learned inputs | exists as a guide, [kernels to attention](../guide/kernels_to_attention.md) + new |
-| 5.5 | One output → many: when does sharing help? | separate against shared fits, the same places against different places, noise that differs between outputs | new, on the kernels of [2.6](#kern-ch2) |
+| 5.4 | Local average → kernel smoothing | averaging against solving, edges and clusters, the bandwidth, a local line in place of a local average | exists in part, as a guide, [kernels to attention](../guide/kernels_to_attention.md) + new |
+| 5.5 | Kernel smoothing → attention | softmax as a normalised kernel, learned queries and keys, several heads as several lengthscales, why the kernel need not be valid, efficient attention as an approximate kernel | exists as a guide, [kernels to attention](../guide/kernels_to_attention.md) + new |
+| 5.6 | One output → many: when does sharing help? | separate against shared fits, the same places against different places, noise that differs between outputs | new, on the kernels of [2.6](#kern-ch2) |
 
 **Where 5.2 leads.** The notebook ends with a table that sends each question to a chapter of the [Gaussian-process series](https://jejjohnson.github.io/pyrox/tutorials/).
 
@@ -489,7 +493,18 @@ The last notebook predicts several outputs and asks when that pays.
 | unknown lengthscales, inputs or noise | Part III |
 | several outputs or layers | Part IV |
 
-**Note on 5.5.** With no noise and every output seen at the same places, sharing one pattern changes nothing: the joint prediction equals the separate ones.
+**Note on 5.5.** Queries and keys come from different maps, so the attention kernel is not symmetric and need not be valid in the sense of [3.1](#kern-ch3).
+A smoother doesn't mind, because it never solves with the matrix.
+What it loses is what the solve gave: crowded samples are no longer counted as one, and there is no error bar.
+The ways to make attention cheaper are the approximations of [chapter 17](#kern-ch17) under other names.
+
+| Simplify the kernel by | The attention version |
+| --- | --- |
+| random features ([17.2](#kern-ch17)) | [Performer](https://arxiv.org/abs/2009.14794) |
+| landmarks ([17.3](#kern-ch17)) | [Nyströmformer](https://arxiv.org/abs/2102.03902) |
+| zeros beyond a distance ([17.1](#kern-ch17)) | window attention |
+
+**Note on 5.6.** With no noise and every output seen at the same places, sharing one pattern changes nothing: the joint prediction equals the separate ones.
 It helps when one output fills in what the other is missing, because it was measured elsewhere, more often or more precisely.
 
 (kern-ch6)=
