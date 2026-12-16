@@ -22,6 +22,12 @@ project:
     - name: J. Emmanuel Johnson
   references:
     api: http://127.0.0.1:8910/
+  # The stack's kind-named macros (geostack's style-math skill).
+  math:
+    '\vect': '\mathbf{#1}'
+    '\mat': '\mathbf{#1}'
+    '\gvect': '\boldsymbol{#1}'
+    '\gmat': '\boldsymbol{#1}'
   bibliography:
     - bib/dependence.bib
     - bib/graphs.bib
@@ -39,6 +45,7 @@ project:
         - file: agents.md
     - title: Tutorials
       children:
+        - file: notebooks/tutorials.md
         - file: notebooks/kernels_and_jax.ipynb
     - title: Examples
       children:
