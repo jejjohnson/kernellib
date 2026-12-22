@@ -6,6 +6,8 @@ the boundaries with gaussx / geonnax / pyrox, "reuse before you write", the
 contracts, the tests that enforce them, commands, the pre-commit checklist,
 the two-tool docs, git and PR rules).
 
+Rules that matter only for some files are in `.claude/rules/`; `AGENTS.md` has the table of which file to read before you change what.
+
 The essentials, in case you only read this file:
 
 - One package, `src/kernellib/`, in layers 0 → 1 → 2 (`functional/`,
@@ -17,7 +19,7 @@ The essentials, in case you only read this file:
 - `import kernellib` never loads numpyro, and the core never imports
   scikit-learn (only `kernellib.sklearn` and the optional neighbour backends
   do, lazily).
-- Keep the contracts in `AGENTS.md`:
+- Keep the contracts in `.claude/rules/code.md`:
   - **kernels**: hyperparameters are `converter=jnp.asarray` array fields
     (no priors); pointwise-ness is the `is_pointwise` property; spectral
     support through the unit-density / unit-sampler hooks; join `ZOO`;

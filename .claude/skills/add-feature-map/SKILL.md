@@ -5,7 +5,7 @@ description: Add a feature map or kernel approximation to kernellib — an Abstr
 
 # Add a feature map
 
-Read "2. Operators and feature maps" in `AGENTS.md`'s contracts first.
+Read "2. Operators and feature maps" in `.claude/rules/code.md`'s contracts first.
 
 ## 1. Make sure it does not exist yet
 

@@ -1,6 +1,6 @@
 ---
 name: code-review
-description: Review a change or pull request in kernellib against CODE_REVIEW.md, the contracts in AGENTS.md (kernels, operators and feature maps, estimators, JAX numerics and einx), the boundaries with gaussx / geonnax / pyrox, and reuse of existing primitives.
+description: Review a change or pull request in kernellib against CODE_REVIEW.md, the contracts in .claude/rules/code.md (kernels, operators and feature maps, estimators, JAX numerics and einx), the boundaries with gaussx / geonnax / pyrox, and reuse of existing primitives.
 ---
 
 # Code review
