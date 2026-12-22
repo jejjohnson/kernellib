@@ -1,6 +1,6 @@
 ---
 name: kernellib-review
-description: Review a change or pull request in kernellib against the repo's own rules — CODE_REVIEW.md, the kernel / operator / feature-map / estimator / numerics contracts in AGENTS.md, the import boundaries, and reuse of gaussx and geonnax. Use when asked to review a diff, branch or PR in this repo.
+description: Review a change or pull request in kernellib against the repo's own rules — CODE_REVIEW.md, the kernel / operator / feature-map / estimator / numerics contracts in .claude/rules/code.md, the import boundaries, and reuse of gaussx and geonnax. Use when asked to review a diff, branch or PR in this repo.
 ---
 
 # Review a kernellib change
@@ -21,7 +21,7 @@ description: Review a change or pull request in kernellib against the repo's own
    function that needs them, with an install hint); `kernellib.sklearn` imports the core, never
    the reverse; priors belong in pyrox, structured linear algebra in
    gaussx.
-5. **Contracts** — for each layer touched, the rules in `AGENTS.md`'s
+5. **Contracts** — for each layer touched, the rules in `.claude/rules/code.md`'s
    contracts: array-leaf hyperparameters and static code-path fields, the
    ZOO entry, the `functional` twin (variance before lengthscale),
    `_KERNEL_OPERATORS` + `lx.diagonal`, `fit` returning a new module,

@@ -5,7 +5,7 @@ description: Add a kernel estimator to kernellib — an immutable AbstractEstima
 
 # Add an estimator
 
-Read "3. Estimators" under "The contracts" in `AGENTS.md` first.
+Read "3. Estimators" under "The contracts" in `.claude/rules/code.md` first.
 
 ## 1. Make sure it does not exist yet
 

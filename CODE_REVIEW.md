@@ -19,13 +19,13 @@ Use the following command to get the diff for review:
 
 ```bash
 BASE_BRANCH="$(git rev-parse --verify main >/dev/null 2>&1 && echo main || echo master)"
-git --no-pager diff --no-prefix --unified=100000 --minimal $(git merge-base --fork-point "$BASE_BRANCH")...HEAD
+git --no-pager diff --no-prefix --minimal $(git merge-base --fork-point "$BASE_BRANCH")...HEAD
 ```
 
 If that fails (e.g. detached HEAD, shallow clone), fall back to:
 
 ```bash
-git --no-pager diff --no-prefix --unified=100000 --minimal "$BASE_BRANCH"...HEAD
+git --no-pager diff --no-prefix --minimal "$BASE_BRANCH"...HEAD
 ```
 
 ### Reading the diff
@@ -132,7 +132,7 @@ including the einx convention, which no test enforces.
   value; structured and dense paths agree.
 - Incidental randomness pinned; sampling behaviour bounded by its own
   distribution, with the bound's source in a comment.
-- Tier markers right: unmarked under ~1 s, `slow` above, `integration` for
+- Tier markers right: unmarked at most 5 s, `docs` for a test that reads a README, a page or a notebook, `slow` above 5 s, `integration` for
   scikit-learn checks, optional backends and cross-library workflows.
 
 ### 8. Modern Python and dependencies

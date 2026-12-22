@@ -5,7 +5,7 @@ description: Add a kernel linear operator to kernellib — a lineax AbstractLine
 
 # Add a kernel operator
 
-Read "2. Operators and feature maps" in `AGENTS.md`'s contracts.
+Read "2. Operators and feature maps" in `.claude/rules/code.md`'s contracts.
 
 ## 1. Make sure it does not exist yet
 

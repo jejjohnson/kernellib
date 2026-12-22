@@ -5,7 +5,7 @@ description: Add a kernel to kernellib — a stationary, pointwise or Gram-level
 
 # Add a kernel
 
-Read "1. Kernels" under "The contracts" in `AGENTS.md` first; this is the
+Read "1. Kernels" under "The contracts" in `.claude/rules/code.md` first; this is the
 step-by-step.
 
 ## 1. Make sure it does not exist yet

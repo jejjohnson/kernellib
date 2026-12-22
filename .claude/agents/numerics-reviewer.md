@@ -12,7 +12,7 @@ files; you report, and you verify each finding before reporting it.
 ## Inputs
 
 The diff (`git diff <base>...HEAD`, default base `main`) or the files you
-are given. Read "The contracts" in `AGENTS.md`.
+are given. Read "The contracts" in `.claude/rules/code.md`.
 
 ## What to check
 
