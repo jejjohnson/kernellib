@@ -29,106 +29,150 @@ Throughout, $N$ is the number of samples and $D$ the number of input columns, so
 The kernel matrix is $\mat{K}$ with $K_{nm} = k(\vect{x}_n, \vect{x}_m)$, and $\vect{k}_*$ holds $k(\vect{x}_n, \vect{x}_*)$ for a new input $\vect{x}_*$.
 The ridge is written $\lambda N$, as in `KRR`, so that $\lambda$ keeps its meaning when the data grow.
 
+(kern-levels-roles)=
+## Levels and roles
+
+The whole series is one sentence: **say what "alike" means with a kernel, do one thing to its matrix, and pay for the size of the data only as much as you must.**
+Every chapter opens one word of that sentence, and every notebook opens one word of its chapter.
+So each entry in the contents carries a level and a role, and a notebook also says what you call in it.
+
+**The level is how deep you have opened the method.**
+Level 1 runs all of it on one problem, which is what chapter 1 and the four applications of Part VI do.
+Level 2 opens one piece, and level 3 opens one piece of that.
+
+**The role is the job a piece does for the entry above it**, named as a part of speech after GeoStack's [role ladder](https://github.com/jejjohnson/geostack/blob/main/plugins/geostack/skills/role-ladder/SKILL.md).
+
+| Role | It answers | Chapters | Example |
+| --- | --- | --- | --- |
+| noun | what is it about? | [2](#kern-ch2), [12](#kern-ch12) to [14](#kern-ch14), [17](#kern-ch17) | the kernel, sea level on a globe, a coastline's mesh |
+| adjective | what is it like, and what does that allow? | [3](#kern-ch3), [15](#kern-ch15) | valid, far-reaching, divergence-free |
+| verb | what is done? | [4](#kern-ch4) to [11](#kern-ch11) | predict, decompose, average, differentiate |
+| adverb | how, and what could you swap? | [16](#kern-ch16), [18](#kern-ch18) | by products alone, in many small steps |
+| sentence | what does the whole thing do? | [1](#kern-ch1), [19](#kern-ch19) to [22](#kern-ch22) | a global map from satellite soundings |
+
+The roles follow the parts.
+Parts II and III are verbs, because there the kernel stays the same and you do something new to its matrix: solve, decompose, average or differentiate.
+Part IV goes back to the noun: a map of sea level uses the same solve on a flat box and on a globe, and only the kernel changes.
+Part V trades between two roles: [chapter 17](#kern-ch17) changes the noun (a simpler kernel, a different answer), whereas chapters [16](#kern-ch16) and [18](#kern-ch18) change the adverb (the same kernel, a cheaper route).
+
+**What you call is the main object you import, and its rung on the same ladder.**
+The two can differ because a role looks up at the chapter above it, whereas a rung stays with the object wherever it is used.
+[14.2](#kern-ch14) is a noun (one Laplacian, many kernels), but what you call is `laplacian_eigpairs`, which prepares its eigenvectors once.
+
+| Rung | What it is | Same word as |
+| --- | --- | --- |
+| structure | what the calls act on, such as a kernel or a set of features | noun |
+| primitive | one call on it | verb |
+| strategy | settings that say how to compute | adverb |
+| model | an object that holds meaning and state | noun phrase |
+| algorithm | a method over models, as one function | sentence |
+| setup | builds a structure or a model's state once, beside the ladder | none |
+
+A dash means that the row names nothing from kernellib yet, often because the notebook needs new code (⚒).
+Where a row names several objects, the column gives the one that carries the notebook's idea.
+
 (kern-contents-tree)=
 ## The contents
 
+The columns on the left are the level, the status, the role and the rung of what you call: ✓ a notebook covers it today, ◐ part of it exists, ○ it is still to be written.
+
 ```text
-Kernels (71)
-├── I · What is a kernel? (11)
-│   ├── 1  One kernel, four readings
-│   │   ├── 1.1  One kernel, read four ways: similarity, features, covariance, penalty
-│   │   └── 1.2  One matrix, four verbs: average, solve, decompose, differentiate
-│   ├── 2  Build one
-│   │   ├── 2.1  Base kernels: smoothness, length, variance
-│   │   ├── 2.2  Work on the function: add, multiply, scale, mix
-│   │   ├── 2.3  Work on the input: scale, ARD, tilt, coordinates, warp
-│   │   ├── 2.4  Work on the basis: any features, and the full kernel they equal
-│   │   ├── 2.5  Work on the spectrum: pick the frequencies, get the kernel
-│   │   └── 2.6  Work on the output: many outputs, one kernel
-│   └── 3  Before you use it
-│       ├── 3.1  Is it valid? Rules, traps, and writing your own
-│       ├── 3.2  How much does it hold? Eigenvalues and effective rank
-│       └── 3.3  How far does it reach? Choosing a lengthscale without a likelihood
-├── II · Kernelise a model (22): what if a straight line isn't enough?
-│   ├── 4  The recipe
-│   │   ├── 4.1  Two spaces, one answer: a weight per feature, or a weight per sample
-│   │   └── 4.2  Two ways to kernelise anything: swap the inputs, or the dot product
-│   ├── 5  Predict
-│   │   ├── 5.1  Linear regression → kernel ridge
-│   │   ├── 5.2  Bayesian linear regression → Gaussian process
-│   │   ├── 5.3  Linear classifier → kernel classifier  ⚒
-│   │   ├── 5.4  Local average → kernel smoothing
-│   │   ├── 5.5  Kernel smoothing → attention
-│   │   └── 5.6  One output → many: when does sharing help?
-│   ├── 6  Find the structure
-│   │   ├── 6.1  PCA → kernel PCA, and the way back
-│   │   ├── 6.2  CCA → kernel CCA: what do two fields share?  ⚒
-│   │   └── 6.3  Manifold learning: kernel PCA with a kernel built from neighbours
-│   ├── 7  Groups and anomalies
-│   │   ├── 7.1  k-means → kernel k-means and spectral clustering  ⚒
-│   │   ├── 7.2  A boundary → anomaly detection: what looks unusual?  ⚒
-│   │   └── 7.3  A difference → anomalous change detection: which change is unusual?
-│   ├── 8  Dependence: measure it, remove it, seek it
-│   │   ├── 8.1  Correlation → HSIC: are two variables related?
-│   │   ├── 8.2  Remove it from a regression: one more term in the solve
-│   │   ├── 8.3  Remove it from a representation, or seek it: steered kernel PCA
-│   │   └── 8.4  Remove it from any model: the penalty inside a training loop
-│   └── 9  Don't know the kernel? Learn it
-│       ├── 9.1  Don't know the lengths? Learn them: gradients through a fit
-│       ├── 9.2  Don't know the frequencies? Learn them: spectral mixtures
-│       ├── 9.3  Don't know the inputs? Learn them: a network inside the kernel
-│       └── 9.4  Is a network already a kernel? Arc-cosine and the NTK  ⚒
-├── III · Compare and explain (8): what does the data say?
-│   ├── 10 Average
-│   │   ├── 10.1 Where is the data? Density and bandwidth
-│   │   ├── 10.2 Are two samples the same? MMD and energy distance
-│   │   ├── 10.3 When each data point is a whole distribution  ⚒
-│   │   ├── 10.4 Can you trust the p-value? Permutations, power, sample size
-│   │   └── 10.5 How alike are two models? CKA and Taylor diagrams
-│   └── 11 Differentiate
-│       ├── 11.1 The kernel: learning from values and slopes
-│       ├── 11.2 The fit: gradients, curvature, which input matters
-│       └── 11.3 The statistic: which points drive it, and moving them
-├── IV · Kernels for the Earth (13): where does your data live?
-│   ├── 12 Space and time
-│   │   ├── 12.1 Variograms: how fast do neighbours stop agreeing?
-│   │   ├── 12.2 When the scale changes from place to place: ℓ(x)
-│   │   ├── 12.3 Space and time together: non-separable, moving fields
-│   │   ├── 12.4 Thin plates: kernels that need a trend  ⚒
-│   │   └── 12.5 Too few samples: tapering away agreement by chance
-│   ├── 13 On the sphere
-│   │   ├── 13.1 Distance on a globe, and the trap in it
-│   │   └── 13.2 Kernels by their spectrum: harmonics, heat, Matérn, regions
-│   ├── 14 Networks and surfaces
-│   │   ├── 14.1 Who is my neighbour? Building the graph
-│   │   ├── 14.2 One Laplacian, many kernels: heat, Matérn, random walk
-│   │   ├── 14.3 A few labels, a whole map: spreading labels over a graph
-│   │   ├── 14.4 Coastlines and surfaces: kernels on a mesh
-│   │   └── 14.5 Rivers: upstream, downstream
-│   └── 15 Currents and winds
-│       └── 15.1 Curl-free, divergence-free, and splitting a flow in two  ⚒
-├── V · Too much data (13): what do you give up when the matrix won't fit?
-│   ├── 16 Nothing: same kernel, never stored
-│   │   ├── 16.1 Products in batches, at two precisions
-│   │   └── 16.2 Far away, in bulk: fast multipole  ⚒
-│   ├── 17 The kernel: a simpler one
-│   │   ├── 17.1 Put in zeros: tapers and compact support
-│   │   ├── 17.2 Cut it into patches: split, solve, blend
-│   │   ├── 17.3 Few features: random, orthogonal, fixed
-│   │   ├── 17.4 Features beyond flat space: spheres, graphs, meshes, flows
-│   │   ├── 17.5 Few points: Nyström and choosing landmarks
-│   │   └── 17.6 What did it miss? Low rank plus neighbours
-│   └── 18 The exact solution: one solve, or many steps
-│       ├── 18.1 One solve: Cholesky, and every ridge from one decomposition
-│       ├── 18.2 A few clever steps: conjugate gradients, preconditioners, Falkon
-│       ├── 18.3 Many simple steps: gradient descent, where stopping early is a ridge
-│       ├── 18.4 Small batches: SGD, EigenPro and dual descent  ⚒
-│       └── 18.5 The other verbs at scale: averages and eigenvectors
-└── VI · Put it to work (4)
-    ├── 19 Climate:    19.1 Which models agree with the record, and did it shift?
-    ├── 20 Land:       20.1 A land-cover map from a handful of labels
-    ├── 21 Atmosphere: 21.1 A global map from 100,000 satellite soundings
-    └── 22 Society:    22.1 Who gets the loan? A fair model on census data
+L1    sentence                Kernels (71)
+                              ├── I · What is a kernel? (11)
+L1    sentence                │   ├── 1  One kernel, four readings
+L2  ○ noun         structure  │   │   ├── 1.1  One kernel, read four ways: similarity, features, covariance, penalty
+L2  ○ verb         model      │   │   └── 1.2  One matrix, four verbs: average, solve, decompose, differentiate
+L2    noun                    │   ├── 2  Build one
+L3  ◐ noun         structure  │   │   ├── 2.1  Base kernels: smoothness, length, variance
+L3  ○ verb         structure  │   │   ├── 2.2  Work on the function: add, multiply, scale, mix
+L3  ○ verb         structure  │   │   ├── 2.3  Work on the input: scale, ARD, tilt, coordinates, warp
+L3  ○ verb         structure  │   │   ├── 2.4  Work on the basis: any features, and the full kernel they equal
+L3  ○ verb         structure  │   │   ├── 2.5  Work on the spectrum: pick the frequencies, get the kernel
+L3  ○ verb         structure  │   │   └── 2.6  Work on the output: many outputs, one kernel
+L2    adjective               │   └── 3  Before you use it
+L3  ○ adjective    structure  │       ├── 3.1  Is it valid? Rules, traps, and writing your own
+L3  ○ adjective               │       ├── 3.2  How much does it hold? Eigenvalues and effective rank
+L3  ○ adjective    primitive  │       └── 3.3  How far does it reach? Choosing a lengthscale without a likelihood
+                              ├── II · Kernelise a model (22): what if a straight line isn't enough?
+L2    verb                    │   ├── 4  The recipe
+L3  ○ adverb       model      │   │   ├── 4.1  Two spaces, one answer: a weight per feature, or a weight per sample
+L3  ○ adverb       structure  │   │   └── 4.2  Two ways to kernelise anything: swap the inputs, or the dot product
+L2    verb                    │   ├── 5  Predict
+L3  ◐ noun phrase  model      │   │   ├── 5.1  Linear regression → kernel ridge
+L3  ○ noun phrase  model      │   │   ├── 5.2  Bayesian linear regression → Gaussian process
+L3  ○ noun phrase             │   │   ├── 5.3  Linear classifier → kernel classifier  ⚒
+L3  ◐ noun phrase             │   │   ├── 5.4  Local average → kernel smoothing
+L3  ◐ noun phrase             │   │   ├── 5.5  Kernel smoothing → attention
+L3  ○ noun         structure  │   │   └── 5.6  One output → many: when does sharing help?
+L2    verb                    │   ├── 6  Find the structure
+L3  ✓ noun phrase  model      │   │   ├── 6.1  PCA → kernel PCA, and the way back
+L3  ○ noun phrase             │   │   ├── 6.2  CCA → kernel CCA: what do two fields share?  ⚒
+L3  ◐ noun phrase  model      │   │   └── 6.3  Manifold learning: kernel PCA with a kernel built from neighbours
+L2    verb                    │   ├── 7  Groups and anomalies
+L3  ○ verb                    │   │   ├── 7.1  k-means → kernel k-means and spectral clustering  ⚒
+L3  ○ verb                    │   │   ├── 7.2  A boundary → anomaly detection: what looks unusual?  ⚒
+L3  ○ verb         model      │   │   └── 7.3  A difference → anomalous change detection: which change is unusual?
+L2    verb                    │   ├── 8  Dependence: measure it, remove it, seek it
+L3  ✓ verb         primitive  │   │   ├── 8.1  Correlation → HSIC: are two variables related?
+L3  ◐ verb         model      │   │   ├── 8.2  Remove it from a regression: one more term in the solve
+L3  ◐ verb         model      │   │   ├── 8.3  Remove it from a representation, or seek it: steered kernel PCA
+L3  ◐ verb         primitive  │   │   └── 8.4  Remove it from any model: the penalty inside a training loop
+L2    verb                    │   └── 9  Don't know the kernel? Learn it
+L3  ◐ noun         model      │       ├── 9.1  Don't know the lengths? Learn them: gradients through a fit
+L3  ○ noun         structure  │       ├── 9.2  Don't know the frequencies? Learn them: spectral mixtures
+L3  ○ noun         structure  │       ├── 9.3  Don't know the inputs? Learn them: a network inside the kernel
+L3  ○ noun         structure  │       └── 9.4  Is a network already a kernel? Arc-cosine and the NTK  ⚒
+                              ├── III · Compare and explain (8): what does the data say?
+L2    verb                    │   ├── 10 Average
+L3  ○ verb         model      │   │   ├── 10.1 Where is the data? Density and bandwidth
+L3  ✓ verb         primitive  │   │   ├── 10.2 Are two samples the same? MMD and energy distance
+L3  ○ noun         primitive  │   │   ├── 10.3 When each data point is a whole distribution  ⚒
+L3  ○ verb         primitive  │   │   ├── 10.4 Can you trust the p-value? Permutations, power, sample size
+L3  ✓ verb         primitive  │   │   └── 10.5 How alike are two models? CKA and Taylor diagrams
+L2    verb                    │   └── 11 Differentiate
+L3  ✓ noun         structure  │       ├── 11.1 The kernel: learning from values and slopes
+L3  ◐ noun         primitive  │       ├── 11.2 The fit: gradients, curvature, which input matters
+L3  ◐ noun         primitive  │       └── 11.3 The statistic: which points drive it, and moving them
+                              ├── IV · Kernels for the Earth (13): where does your data live?
+L2    noun                    │   ├── 12 Space and time
+L3  ✓ verb         primitive  │   │   ├── 12.1 Variograms: how fast do neighbours stop agreeing?
+L3  ○ adjective    structure  │   │   ├── 12.2 When the scale changes from place to place: ℓ(x)
+L3  ◐ adjective    structure  │   │   ├── 12.3 Space and time together: non-separable, moving fields
+L3  ○ noun                    │   │   ├── 12.4 Thin plates: kernels that need a trend  ⚒
+L3  ○ verb         primitive  │   │   └── 12.5 Too few samples: tapering away agreement by chance
+L2    noun                    │   ├── 13 On the sphere
+L3  ✓ noun         structure  │   │   ├── 13.1 Distance on a globe, and the trap in it
+L3  ◐ noun         structure  │   │   └── 13.2 Kernels by their spectrum: harmonics, heat, Matérn, regions
+L2    noun                    │   ├── 14 Networks and surfaces
+L3  ✓ noun         setup      │   │   ├── 14.1 Who is my neighbour? Building the graph
+L3  ✓ noun         setup      │   │   ├── 14.2 One Laplacian, many kernels: heat, Matérn, random walk
+L3  ✓ verb         setup      │   │   ├── 14.3 A few labels, a whole map: spreading labels over a graph
+L3  ◐ noun         structure  │   │   ├── 14.4 Coastlines and surfaces: kernels on a mesh
+L3  ○ noun         structure  │   │   └── 14.5 Rivers: upstream, downstream
+L2    adjective               │   └── 15 Currents and winds
+L3  ○ adjective    structure  │       └── 15.1 Curl-free, divergence-free, and splitting a flow in two  ⚒
+                              ├── V · Too much data (13): what do you give up when the matrix won't fit?
+L2    adverb                  │   ├── 16 Nothing: same kernel, never stored
+L3  ✓ adverb       structure  │   │   ├── 16.1 Products in batches, at two precisions
+L3  ○ adverb                  │   │   └── 16.2 Far away, in bulk: fast multipole  ⚒
+L2    noun                    │   ├── 17 The kernel: a simpler one
+L3  ◐ adjective    structure  │   │   ├── 17.1 Put in zeros: tapers and compact support
+L3  ○ noun         model      │   │   ├── 17.2 Cut it into patches: split, solve, blend
+L3  ◐ noun         structure  │   │   ├── 17.3 Few features: random, orthogonal, fixed
+L3  ◐ noun         structure  │   │   ├── 17.4 Features beyond flat space: spheres, graphs, meshes, flows
+L3  ✓ noun         setup      │   │   ├── 17.5 Few points: Nyström and choosing landmarks
+L3  ○ noun         structure  │   │   └── 17.6 What did it miss? Low rank plus neighbours
+L2    adverb                  │   └── 18 The exact solution: one solve, or many steps
+L3  ○ adverb       model      │       ├── 18.1 One solve: Cholesky, and every ridge from one decomposition
+L3  ✓ adverb       model      │       ├── 18.2 A few clever steps: conjugate gradients, preconditioners, Falkon
+L3  ○ adverb                  │       ├── 18.3 Many simple steps: gradient descent, where stopping early is a ridge
+L3  ◐ adverb       model      │       ├── 18.4 Small batches: SGD, EigenPro and dual descent  ⚒
+L3  ◐ adverb       model      │       └── 18.5 The other verbs at scale: averages and eigenvectors
+                              └── VI · Put it to work (4)
+L1  ○ sentence     primitive      ├── 19 Climate:    19.1 Which models agree with the record, and did it shift?
+L1  ✓ sentence     model          ├── 20 Land:       20.1 A land-cover map from a handful of labels
+L1  ◐ sentence     structure      ├── 21 Atmosphere: 21.1 A global map from 100,000 satellite soundings
+L1  ◐ sentence     model          └── 22 Society:    22.1 Who gets the loan? A fair model on census data
 ```
 
 (kern-course)=
@@ -182,6 +226,8 @@ The part reads one kernel all four ways, then builds new ones, then checks a ker
 (kern-ch1)=
 ### 1 · One kernel, four readings
 
+**Level 1 · sentence.** A few numbers and one kernel matrix, from data to answer.
+
 **ELI5.**
 You run a few weather stations and want to know how cold it is in a village between them.
 You could say "stations near the village count more", or "every place has a height and a distance to the sea, and I compare those".
@@ -211,13 +257,15 @@ It builds one kernel matrix and does four things to it, a few lines each: averag
 - Decompose: $\mat{K} = \mat{U} \gmat{\Lambda} \mat{U}^\top$
 - Differentiate: $\nabla f(\vect{x}) = \sum_n \alpha_n \nabla_{\vect{x}} k(\vect{x}, \vect{x}_n)$
 
-| # | Tutorial | Key concepts | Status |
-| --- | --- | --- | --- |
-| 1.1 | One kernel, read four ways: similarity, features, covariance, penalty | one prediction computed four ways, agreement to rounding error, what each reading makes obvious | new, on `RBF`, `FeatureKernel`, `KRR` |
-| 1.2 | One matrix, four verbs: average, solve, decompose, differentiate | one kernel matrix and four short methods, the map of the series | new, on `KernelDensity`, `KRR`, `KernelPCA`, `sensitivity` |
+| # | Tutorial | Role | You call | Key concepts | Status |
+| --- | --- | --- | --- | --- | --- |
+| 1.1 | One kernel, read four ways: similarity, features, covariance, penalty | noun | `RBF` (structure) | one prediction computed four ways, agreement to rounding error, what each reading makes obvious | new, on `RBF`, `FeatureKernel`, `KRR` |
+| 1.2 | One matrix, four verbs: average, solve, decompose, differentiate | verb | `KRR` (model) | one kernel matrix and four short methods, the map of the series | new, on `KernelDensity`, `KRR`, `KernelPCA`, `sensitivity` |
 
 (kern-ch2)=
 ### 2 · Build one
+
+**Level 2 · noun.** The kernel, and the ways to build a new one from a few base kernels.
 
 **ELI5.**
 You want to guess the temperature in places where nobody measured it.
@@ -264,14 +312,14 @@ The last picture shows what the choice does to a prediction, long before any the
 - Shared patterns: one pattern gives $\mat{B} \otimes \mat{K}$ (ICM) and several give $\sum_r \mat{B}_r \otimes \mat{K}_r$ (LMC)
 - A cheap and an expensive version: $f_{\mathrm{fine}}(\vect{x}) = \rho f_{\mathrm{coarse}}(\vect{x}) + \delta(\vect{x})$
 
-| # | Tutorial | Key concepts | Status |
-| --- | --- | --- | --- |
-| 2.1 | Base kernels: smoothness, length, variance | RBF, Matérn, rational quadratic, periodic, linear and polynomial, read from their curves, draws and fits | moves here, with a draft notebook |
-| 2.2 | Work on the function: add, multiply, scale, mix | sums for "and", products for "while", an amplitude $a(\vect{x})$; why the result stays valid | moves here, on `Sum`, `Product`, `Scaled`, `Modulated` |
-| 2.3 | Work on the input: scale, ARD, tilt, coordinates, warp | choosing columns, a Cholesky tilt, cyclic time, longitude and latitude in 3-D, log axes; what each map keeps or breaks | moves here, on `ActiveDims`, `Stretch`, `LinearTransform`, `Periodised`, `Warped` |
-| 2.4 | Work on the basis: any features, and the full kernel they equal | features plus weights, finite rank, cosines that sum to the periodic kernel, sines on a box; projecting a kernel onto any basis, which representations are one-to-one | moves here, on `FeatureKernel`, `PeriodicFeatures`, `LaplaceEigenfunctionFeatures`, `functax.basis` |
-| 2.5 | Work on the spectrum: pick the frequencies, get the kernel | one spike, a few spikes, one bump, bumps anywhere, heavy tails; random draws from a spectrum; weights on pairs of frequencies | new, on `Cosine`, `RBF`, `RandomFourierFeatures` |
-| 2.6 | Work on the output: many outputs, one kernel | the output's number as an input, shared patterns, coarse and fine versions | new, on `FeatureKernel`, `ActiveDims`, `Product` |
+| # | Tutorial | Role | You call | Key concepts | Status |
+| --- | --- | --- | --- | --- | --- |
+| 2.1 | Base kernels: smoothness, length, variance | noun | `Matern` (structure) | RBF, Matérn, rational quadratic, periodic, linear and polynomial, read from their curves, draws and fits | moves here, with a draft notebook |
+| 2.2 | Work on the function: add, multiply, scale, mix | verb | `Sum` (structure) | sums for "and", products for "while", an amplitude $a(\vect{x})$; why the result stays valid | moves here, on `Sum`, `Product`, `Scaled`, `Modulated` |
+| 2.3 | Work on the input: scale, ARD, tilt, coordinates, warp | verb | `Warped` (structure) | choosing columns, a Cholesky tilt, cyclic time, longitude and latitude in 3-D, log axes; what each map keeps or breaks | moves here, on `ActiveDims`, `Stretch`, `LinearTransform`, `Periodised`, `Warped` |
+| 2.4 | Work on the basis: any features, and the full kernel they equal | verb | `FeatureKernel` (structure) | features plus weights, finite rank, cosines that sum to the periodic kernel, sines on a box; projecting a kernel onto any basis, which representations are one-to-one | moves here, on `FeatureKernel`, `PeriodicFeatures`, `LaplaceEigenfunctionFeatures`, `functax.basis` |
+| 2.5 | Work on the spectrum: pick the frequencies, get the kernel | verb | `RandomFourierFeatures` (structure) | one spike, a few spikes, one bump, bumps anywhere, heavy tails; random draws from a spectrum; weights on pairs of frequencies | new, on `Cosine`, `RBF`, `RandomFourierFeatures` |
+| 2.6 | Work on the output: many outputs, one kernel | verb | `Product` (structure) | the output's number as an input, shared patterns, coarse and fine versions | new, on `FeatureKernel`, `ActiveDims`, `Product` |
 
 **Note on 2.3.** A tilt $\mat{L}$ that is learned describes how the function varies, not how the inputs are spread, so it is not the same as whitening the data.
 An invertible linear map keeps a kernel stationary, and a nonlinear warp generally does not.
@@ -322,6 +370,8 @@ Whether sharing between outputs helps a prediction is a separate question, and [
 (kern-ch3)=
 ### 3 · Before you use it
 
+**Level 2 · adjective.** Valid, low-rank, far-reaching: what a kernel is like before you use it.
+
 **ELI5.**
 You wrote your own rule for how alike two weather stations are, and it looks sensible.
 Then the computer tells you a forecast is wrong by less than nothing, or it simply stops.
@@ -351,11 +401,11 @@ The second answer also predicts what will be cheap later, because a matrix that 
 - Median heuristic: $\ell = \mathrm{median}_{n < m} \Vert \vect{x}_n - \vect{x}_m \Vert$
 - Alignment with the targets: $A = \frac{\vect{y}^\top \mat{K} \vect{y}}{{\Vert \mat{K} \Vert}_F {\Vert \vect{y} \Vert}^2}$, after centring both
 
-| # | Tutorial | Key concepts | Status |
-| --- | --- | --- | --- |
-| 3.1 | Is it valid? Rules, traps, and writing your own | a negative eigenvalue as a counterexample; traps: an RBF of great-circle distance, `Tanh`, a cosine of distance in 2-D; the three base classes | new, on `AbstractKernel`, `AbstractPointwiseKernel`, `AbstractStationaryKernel` ([kernellib#81](https://github.com/jejjohnson/kernellib/issues/81)) |
-| 3.2 | How much does it hold? Eigenvalues and effective rank | smoothness sets how fast eigenvalues fall, more data against more patterns, what can be compressed | new |
-| 3.3 | How far does it reach? Choosing a lengthscale without a likelihood | median and other rules of thumb, a length per column, a grid scored by alignment, when the rules fail | new, on `estimate_lengthscale`, `lengthscale_grid`, `kernel_alignment` ([kernellib#85](https://github.com/jejjohnson/kernellib/issues/85)) |
+| # | Tutorial | Role | You call | Key concepts | Status |
+| --- | --- | --- | --- | --- | --- |
+| 3.1 | Is it valid? Rules, traps, and writing your own | adjective | `AbstractPointwiseKernel` (structure) | a negative eigenvalue as a counterexample; traps: an RBF of great-circle distance, `Tanh`, a cosine of distance in 2-D; the three base classes | new, on `AbstractKernel`, `AbstractPointwiseKernel`, `AbstractStationaryKernel` ([kernellib#81](https://github.com/jejjohnson/kernellib/issues/81)) |
+| 3.2 | How much does it hold? Eigenvalues and effective rank | adjective | — | smoothness sets how fast eigenvalues fall, more data against more patterns, what can be compressed | new |
+| 3.3 | How far does it reach? Choosing a lengthscale without a likelihood | adjective | `estimate_lengthscale` (primitive) | median and other rules of thumb, a length per column, a grid scored by alignment, when the rules fail | new, on `estimate_lengthscale`, `lengthscale_grid`, `kernel_alignment` ([kernellib#85](https://github.com/jejjohnson/kernellib/issues/85)) |
 
 **Where each answer is used.** The traps of 3.1 come back on the globe in [13.1](#kern-ch13) and between distributions in [10.3](#kern-ch10).
 The effective dimension of 3.2 sets the number of features and landmarks in [chapter 17](#kern-ch17).
@@ -403,6 +453,8 @@ Then it says what that cost, which is usually the readable coefficients and a ma
 (kern-ch4)=
 ### 4 · The recipe
 
+**Level 2 · verb.** Kernelise a linear model by writing it with similarities alone.
+
 **ELI5.**
 From space you see the colour of the sea, and you want to know how much algae is in it.
 Simple rules such as "greener means more" work for a while, and then the relation bends.
@@ -441,10 +493,10 @@ The second notebook turns this into a recipe with two routes: replace the inputs
 - Shared spectrum: $\mat{X}^\top \mat{X}$ and $\mat{X} \mat{X}^\top$ have the same nonzero eigenvalues
 - The representer theorem: if a loss depends on $f$ only through its values at the data, plus an increasing function of ${\Vert f \Vert}_k$, then a minimiser has the form $f = \sum_n \alpha_n k(\cdot, \vect{x}_n)$
 
-| # | Tutorial | Key concepts | Status |
-| --- | --- | --- | --- |
-| 4.1 | Two spaces, one answer: a weight per feature, or a weight per sample | primal and dual ridge, the bridge between them, timing both as $N$ and $D$ change, reading $\gvect{\alpha}$ | new, on `KRR`, `Linear` |
-| 4.2 | Two ways to kernelise anything: swap the inputs, or the dot product | the kernel trick and its representer theorem, explicit features, one algorithm done both ways, what resists | new, on `Polynomial`, `FeatureKernel`, `RandomFourierFeatures` |
+| # | Tutorial | Role | You call | Key concepts | Status |
+| --- | --- | --- | --- | --- | --- |
+| 4.1 | Two spaces, one answer: a weight per feature, or a weight per sample | adverb | `KRR` (model) | primal and dual ridge, the bridge between them, timing both as $N$ and $D$ change, reading $\gvect{\alpha}$ | new, on `KRR`, `Linear` |
+| 4.2 | Two ways to kernelise anything: swap the inputs, or the dot product | adverb | `FeatureKernel` (structure) | the kernel trick and its representer theorem, explicit features, one algorithm done both ways, what resists | new, on `Polynomial`, `FeatureKernel`, `RandomFourierFeatures` |
 
 **What resists.** Methods that care about single columns, such as decision trees and the lasso, do not fit the second route.
 They still run on features, but their splits and zeros then refer to the features and not to the original columns.
@@ -454,6 +506,8 @@ When there are too many samples for the dual, [17.3](#kern-ch17) builds a few fe
 
 (kern-ch5)=
 ### 5 · Predict
+
+**Level 2 · verb.** Predict, as a weighted sum of the training targets.
 
 **ELI5.**
 Ships have measured algae in a few hundred places, and the satellite has seen the colour of the water everywhere.
@@ -489,14 +543,14 @@ The last notebook predicts several outputs and asks when that pays.
 - The link to the RBF: $\exp(-\frac{1}{2} {\Vert \vect{q} - \vect{r} \Vert}^2) = \exp(\vect{q}^\top \vect{r}) \exp(-\frac{1}{2} {\Vert \vect{q} \Vert}^2) \exp(-\frac{1}{2} {\Vert \vect{r} \Vert}^2)$, so the two give the same weights when every key has the same length
 - Several outputs: $(\mat{B} \otimes \mat{K} + \lambda N \mat{I}) \gvect{\alpha} = \mathrm{vec}(\mat{Y})$, with the columns of $\mat{Y}$ the outputs
 
-| # | Tutorial | Key concepts | Status |
-| --- | --- | --- | --- |
-| 5.1 | Linear regression → kernel ridge | the dual solve, lengthscale against ridge, leave-one-out error from one solve, extrapolation falling back to zero | port, gaussx `kernel_regression` + new, on `KRR` |
-| 5.2 | Bayesian linear regression → Gaussian process | one mean under two names, error bars, the evidence, where to go next | new, on `KRR` |
-| 5.3 ⚒ | Linear classifier → kernel classifier | least squares on labels, the squared hinge, support vectors, one class against the rest | new ([kernellib#275](https://github.com/jejjohnson/kernellib/issues/275)) |
-| 5.4 | Local average → kernel smoothing | averaging against solving, edges and clusters, the bandwidth, a local line in place of a local average | exists in part, as a guide, [kernels to attention](../guide/kernels_to_attention.md) + new |
-| 5.5 | Kernel smoothing → attention | softmax as a normalised kernel, learned queries and keys, several heads as several lengthscales, why the kernel need not be valid, efficient attention as an approximate kernel | exists as a guide, [kernels to attention](../guide/kernels_to_attention.md) + new |
-| 5.6 | One output → many: when does sharing help? | separate against shared fits, the same places against different places, noise that differs between outputs | new, on the kernels of [2.6](#kern-ch2) |
+| # | Tutorial | Role | You call | Key concepts | Status |
+| --- | --- | --- | --- | --- | --- |
+| 5.1 | Linear regression → kernel ridge | noun phrase | `KRR` (model) | the dual solve, lengthscale against ridge, leave-one-out error from one solve, extrapolation falling back to zero | port, gaussx `kernel_regression` + new, on `KRR` |
+| 5.2 | Bayesian linear regression → Gaussian process | noun phrase | `KRR` (model) | one mean under two names, error bars, the evidence, where to go next | new, on `KRR` |
+| 5.3 ⚒ | Linear classifier → kernel classifier | noun phrase | — | least squares on labels, the squared hinge, support vectors, one class against the rest | new ([kernellib#275](https://github.com/jejjohnson/kernellib/issues/275)) |
+| 5.4 | Local average → kernel smoothing | noun phrase | — | averaging against solving, edges and clusters, the bandwidth, a local line in place of a local average | exists in part, as a guide, [kernels to attention](../guide/kernels_to_attention.md) + new |
+| 5.5 | Kernel smoothing → attention | noun phrase | — | softmax as a normalised kernel, learned queries and keys, several heads as several lengthscales, why the kernel need not be valid, efficient attention as an approximate kernel | exists as a guide, [kernels to attention](../guide/kernels_to_attention.md) + new |
+| 5.6 | One output → many: when does sharing help? | noun | `Product` (structure) | separate against shared fits, the same places against different places, noise that differs between outputs | new, on the kernels of [2.6](#kern-ch2) |
 
 **Where 5.2 leads.** The notebook ends with a table that sends each question to a chapter of the [Gaussian-process series](https://jejjohnson.github.io/pyrox/tutorials/).
 
@@ -524,6 +578,8 @@ It helps when one output fills in what the other is missing, because it was meas
 
 (kern-ch6)=
 ### 6 · Find the structure
+
+**Level 2 · verb.** Decompose the matrix, and read the structure off its leading eigenvectors.
 
 **ELI5.**
 A satellite records the sea in two hundred colours, and nobody can look at two hundred maps.
@@ -554,11 +610,11 @@ Laplacian eigenmaps build the matrix from a graph of neighbours, and turn out to
 - Laplacian eigenmap: $\mat{L} \vect{v} = \lambda \mat{D} \vect{v}$ with $\mat{L} = \mat{D} - \mat{W}$ the Laplacian of a neighbour graph, smallest nonzero $\lambda$ first
 - As kernel PCA: with the constraint $\vect{v}^\top \vect{v} = 1$ in place of $\vect{v}^\top \mat{D} \vect{v} = 1$, the eigenmap uses the eigenvectors of the kernel $\mat{L}^+$, the pseudo-inverse of the Laplacian
 
-| # | Tutorial | Key concepts | Status |
-| --- | --- | --- | --- |
-| 6.1 | PCA → kernel PCA, and the way back | centring, components, new samples, pre-images and denoising, choosing the number of components | exists, [kernel PCA and eigenmaps](graph_embeddings.ipynb), [pre-images](dependence_penalties.ipynb) |
-| 6.2 ⚒ | CCA → kernel CCA: what do two fields share? | shared modes of two data sets, why perfect correlation is a warning, the penalty, linear CCA as the special case | new |
-| 6.3 | Manifold learning: kernel PCA with a kernel built from neighbours | a neighbour graph, eigenmaps, locality-preserving projections for new samples, the graph as a kernel | exists, [kernel PCA and eigenmaps](graph_embeddings.ipynb) + new, on `commute_time_kernel` |
+| # | Tutorial | Role | You call | Key concepts | Status |
+| --- | --- | --- | --- | --- | --- |
+| 6.1 | PCA → kernel PCA, and the way back | noun phrase | `KernelPCA` (model) | centring, components, new samples, pre-images and denoising, choosing the number of components | exists, [kernel PCA and eigenmaps](graph_embeddings.ipynb), [pre-images](dependence_penalties.ipynb) |
+| 6.2 ⚒ | CCA → kernel CCA: what do two fields share? | noun phrase | — | shared modes of two data sets, why perfect correlation is a warning, the penalty, linear CCA as the special case | new |
+| 6.3 | Manifold learning: kernel PCA with a kernel built from neighbours | noun phrase | `LaplacianEigenmaps` (model) | a neighbour graph, eigenmaps, locality-preserving projections for new samples, the graph as a kernel | exists, [kernel PCA and eigenmaps](graph_embeddings.ipynb) + new, on `commute_time_kernel` |
 
 **Note on 6.1.** Kernel entropy components, which pick directions by how much they say about the density and not by their variance, join as a section once [kernellib#274](https://github.com/jejjohnson/kernellib/issues/274) is done.
 
@@ -567,6 +623,8 @@ Isomap, locally linear embedding and diffusion maps live in manipy, and comparin
 
 (kern-ch7)=
 ### 7 · Groups and anomalies
+
+**Level 2 · verb.** Group samples, and flag the ones that fit no group.
 
 **ELI5.**
 Nobody has labelled the satellite picture, and you still want to split the water into a few types.
@@ -600,11 +658,11 @@ The season, the light and the sensor change every pixel, and the method learns t
 - How poorly the data explain a sample: $\xi(\vect{x}) = k(\vect{x}, \vect{x}) - \vect{k}_{\vect{x}}^\top (\mat{K} + \lambda N \mat{I})^{-1} \vect{k}_{\vect{x}}$, with $\vect{k}_{\vect{x}}$ holding $k(\vect{x}_n, \vect{x})$; it is also the variance of a Gaussian process
 - Anomalous change, for a pixel with values $\vect{x}$ before and $\vect{y}$ after: $a(\vect{x}, \vect{y}) = \xi(\vect{x}, \vect{y}) - \xi(\vect{x}) - \xi(\vect{y})$, where the pair uses the product kernel $k(\vect{x}, \vect{x}') k(\vect{y}, \vect{y}')$
 
-| # | Tutorial | Key concepts | Status |
-| --- | --- | --- | --- |
-| 7.1 ⚒ | k-means → kernel k-means and spectral clustering | distances to a mean that is never formed, restarts, the relaxation, choosing the number of groups | new ([manipy#45](https://github.com/jejjohnson/manipy/issues/45) for spectral clustering) |
-| 7.2 ⚒ | A boundary → anomaly detection: what looks unusual? | a one-class boundary from normal samples only, the share allowed outside, boundary against density | new |
-| 7.3 | A difference → anomalous change detection: which change is unusual? | change everywhere against change in one place, ordinary values in an unusual pair, scoring the pair against predicting one image from the other, planted changes as the truth | new, on `KRR`, `to_operator` |
+| # | Tutorial | Role | You call | Key concepts | Status |
+| --- | --- | --- | --- | --- | --- |
+| 7.1 ⚒ | k-means → kernel k-means and spectral clustering | verb | — | distances to a mean that is never formed, restarts, the relaxation, choosing the number of groups | new ([manipy#45](https://github.com/jejjohnson/manipy/issues/45) for spectral clustering) |
+| 7.2 ⚒ | A boundary → anomaly detection: what looks unusual? | verb | — | a one-class boundary from normal samples only, the share allowed outside, boundary against density | new |
+| 7.3 | A difference → anomalous change detection: which change is unusual? | verb | `KRR` (model) | change everywhere against change in one place, ordinary values in an unusual pair, scoring the pair against predicting one image from the other, planted changes as the truth | new, on `KRR`, `to_operator` |
 
 **Note on the words.** The three kinds of detection ask different questions.
 
@@ -621,6 +679,8 @@ The notebook runs both, because the prediction depends on which image comes firs
 
 (kern-ch8)=
 ### 8 · Dependence: measure it, remove it, seek it
+
+**Level 2 · verb.** Measure dependence, then remove it or seek it.
 
 **ELI5.**
 A satellite measures the colour of the sea, and you turn the colour into a map of algae.
@@ -654,12 +714,12 @@ It does so for three kinds of model: a regression, where the answer keeps its cl
 - Steered kernel PCA, for a second variable $t$: $\max_{\mat{A}} \mathrm{tr}(\mat{A}^\top \tilde{\mat{K}} (\frac{1}{N} \mat{I} + \frac{\gamma}{N^2} \mat{H} \mat{K}_t \mat{H}) \tilde{\mat{K}} \mat{A})$ subject to $\mat{A}^\top \tilde{\mat{K}} \mat{A} = \mat{I}$, which seeks $t$ for $\gamma > 0$ and hides it for $\gamma < 0$
 - Any model: $\min_{\gvect{\theta}} \frac{1}{N} \sum_n \ell(f_{\gvect{\theta}}(\vect{x}_n), y_n) + \mu \mathrm{CKA}(f_{\gvect{\theta}}(\mat{X}), \vect{s})$, where CKA is HSIC scaled to lie between 0 and 1
 
-| # | Tutorial | Key concepts | Status |
-| --- | --- | --- | --- |
-| 8.1 | Correlation → HSIC: are two variables related? | dependence without correlation, centring, which kernel sees what, distance correlation as a special case | exists, [similarity measures](similarity_measures.ipynb), [kernel approximations](kernel_approximations.ipynb) |
-| 8.2 | Remove it from a regression: one more term in the solve | the curve of accuracy against dependence, choosing $\mu$ on held-out data, averages made equal and spreads left alone | exists, [dependence penalties](dependence_penalties.ipynb) + port, keras-fairkl `fair_kernel_ridge`, `tutorial_fair_krr_part2` |
-| 8.3 | Remove it from a representation, or seek it: steered kernel PCA | one eigenproblem and the sign of one number, supervised maps, what a classifier can still recover | exists, [dependence penalties](dependence_penalties.ipynb) + port, keras-fairkl `fair_kernel_pca`, `fair_pca` |
-| 8.4 | Remove it from any model: the penalty inside a training loop | HSIC against CKA as a penalty, the two losses competing, batches and their bias | exists, [dependence penalties](dependence_penalties.ipynb) + port, keras-fairkl `fair_model_wrapper`, `hsic_vs_cka` |
+| # | Tutorial | Role | You call | Key concepts | Status |
+| --- | --- | --- | --- | --- | --- |
+| 8.1 | Correlation → HSIC: are two variables related? | verb | `hsic` (primitive) | dependence without correlation, centring, which kernel sees what, distance correlation as a special case | exists, [similarity measures](similarity_measures.ipynb), [kernel approximations](kernel_approximations.ipynb) |
+| 8.2 | Remove it from a regression: one more term in the solve | verb | `KRR` (model) | the curve of accuracy against dependence, choosing $\mu$ on held-out data, averages made equal and spreads left alone | exists, [dependence penalties](dependence_penalties.ipynb) + port, keras-fairkl `fair_kernel_ridge`, `tutorial_fair_krr_part2` |
+| 8.3 | Remove it from a representation, or seek it: steered kernel PCA | verb | `KernelPCA` (model) | one eigenproblem and the sign of one number, supervised maps, what a classifier can still recover | exists, [dependence penalties](dependence_penalties.ipynb) + port, keras-fairkl `fair_kernel_pca`, `fair_pca` |
+| 8.4 | Remove it from any model: the penalty inside a training loop | verb | `cka` (primitive) | HSIC against CKA as a penalty, the two losses competing, batches and their bias | exists, [dependence penalties](dependence_penalties.ipynb) + port, keras-fairkl `fair_model_wrapper`, `hsic_vs_cka` |
 
 **Note on 8.1.** Kernel CCA ([6.2](#kern-ch6)) also looks for dependence, and answers a different question.
 CCA returns the pair of patterns that two fields share most, and HSIC adds up all that they share into one number.
@@ -673,6 +733,8 @@ Fairness is this chapter applied to people: the variable to forget is a protecte
 
 (kern-ch9)=
 ### 9 · Don't know the kernel? Learn it
+
+**Level 2 · verb.** Learn the kernel from data, one unknown at a time.
 
 **ELI5.**
 So far you chose what "alike" means, and sometimes you don't know.
@@ -714,12 +776,12 @@ Everything here is learned from held-out error or alignment; learning by the evi
 - Tangent kernel of any network: $\Theta(\vect{x}, \vect{x}') = \nabla_{\gvect{\theta}} f(\vect{x})^\top \nabla_{\gvect{\theta}} f(\vect{x}')$, so its features are the network's gradients
 - A wide network trained to convergence on squared error: $f(\vect{x}_*) \approx f_0(\vect{x}_*) + \Theta(\vect{x}_*, \mat{X}) \Theta(\mat{X}, \mat{X})^{-1} (\vect{y} - f_0(\mat{X}))$
 
-| # | Tutorial | Key concepts | Status |
-| --- | --- | --- | --- |
-| 9.1 | Don't know the lengths? Learn them: gradients through a fit | a held-out error as a function of the dials, gradients through the solve, one length per input, many starts at once, rules of thumb as the first guess | exists in part, [kernels and JAX](kernels_and_jax.ipynb) + new, on `KRR` |
-| 9.2 | Don't know the frequencies? Learn them: spectral mixtures | starting values from a periodogram, weights over several kernels as the warm-up, extrapolating a cycle, many local optima | new, on `KRR`, `RBF`, `Cosine` |
-| 9.3 | Don't know the inputs? Learn them: a network inside the kernel | learned features, held-out error against training error, how far distances get distorted | new, on `Warped`, `KRR` |
-| 9.4 ⚒ | Is a network already a kernel? Arc-cosine and the NTK | random ReLU features and their limit, gradients as features, the kernel's drift during training against width | new, on `FeatureKernel` |
+| # | Tutorial | Role | You call | Key concepts | Status |
+| --- | --- | --- | --- | --- | --- |
+| 9.1 | Don't know the lengths? Learn them: gradients through a fit | noun | `KRR` (model) | a held-out error as a function of the dials, gradients through the solve, one length per input, many starts at once, rules of thumb as the first guess | exists in part, [kernels and JAX](kernels_and_jax.ipynb) + new, on `KRR` |
+| 9.2 | Don't know the frequencies? Learn them: spectral mixtures | noun | `Cosine` (structure) | starting values from a periodogram, weights over several kernels as the warm-up, extrapolating a cycle, many local optima | new, on `KRR`, `RBF`, `Cosine` |
+| 9.3 | Don't know the inputs? Learn them: a network inside the kernel | noun | `Warped` (structure) | learned features, held-out error against training error, how far distances get distorted | new, on `Warped`, `KRR` |
+| 9.4 ⚒ | Is a network already a kernel? Arc-cosine and the NTK | noun | `FeatureKernel` (structure) | random ReLU features and their limit, gradients as features, the kernel's drift during training against width | new, on `FeatureKernel` |
 
 **Note on 9.4.** The tangent kernel follows from [4.1](#kern-ch4): its features are gradients with respect to every weight, and there are far more weights than samples, so the solve happens in sample space.
 `FeatureKernel` already builds it for a network of finite width; only the closed forms for infinite width are missing.
@@ -752,6 +814,8 @@ These questions use the other two verbs: averaging a kernel compares whole distr
 (kern-ch10)=
 ### 10 · Average
 
+**Level 2 · verb.** Average the kernel, to compare one sample with another.
+
 **ELI5.**
 You have daily rainfall from the 1960s and from the last ten years, and someone asks whether the climate has changed.
 The averages are almost equal, so you could say no.
@@ -783,13 +847,13 @@ The chapter covers each question, then what makes an answer trustworthy, and ext
 - Permutation p-value: $p = \frac{1 + \#\{b : T_b \ge T\}}{1 + B}$ for $B$ shuffles
 - Between distributions: $K(P, Q) = \mathbb{E} k(\vect{x}, \vect{y})$, and its curved version $\exp(-\mathrm{MMD}^2(P, Q) / 2\tau^2)$
 
-| # | Tutorial | Key concepts | Status |
-| --- | --- | --- | --- |
-| 10.1 | Where is the data? Density and bandwidth | a bump on every sample, too wide against too narrow, choosing the bandwidth, why high dimensions hurt | new, on `KernelDensity` |
-| 10.2 | Are two samples the same? MMD and energy distance | within against between, what a kernel can and can't see, the energy distance, before against after as change detection | exists, [similarity measures](similarity_measures.ipynb), [kernel approximations](kernel_approximations.ipynb) |
-| 10.3 ⚒ | When each data point is a whole distribution | histograms, ensembles and pixels in a footprint as inputs, regression on distributions, a Wasserstein trap | new, on `mmd_squared` |
-| 10.4 | Can you trust the p-value? Permutations, power, sample size | two samples and two variables, false alarms at the right rate, power against sample size and bandwidth, samples that are not independent | new, on `permutation_test` ([kernellib#86](https://github.com/jejjohnson/kernellib/issues/86)) |
-| 10.5 | How alike are two models? CKA and Taylor diagrams | comparing layers of a network, invariances, bias in small samples, a score added up over batches, a Taylor diagram with kernels | exists, [representation similarity](representation_similarity.ipynb), [similarity measures](similarity_measures.ipynb) |
+| # | Tutorial | Role | You call | Key concepts | Status |
+| --- | --- | --- | --- | --- | --- |
+| 10.1 | Where is the data? Density and bandwidth | verb | `KernelDensity` (model) | a bump on every sample, too wide against too narrow, choosing the bandwidth, why high dimensions hurt | new, on `KernelDensity` |
+| 10.2 | Are two samples the same? MMD and energy distance | verb | `mmd_squared` (primitive) | within against between, what a kernel can and can't see, the energy distance, before against after as change detection | exists, [similarity measures](similarity_measures.ipynb), [kernel approximations](kernel_approximations.ipynb) |
+| 10.3 ⚒ | When each data point is a whole distribution | noun | `mmd_squared` (primitive) | histograms, ensembles and pixels in a footprint as inputs, regression on distributions, a Wasserstein trap | new, on `mmd_squared` |
+| 10.4 | Can you trust the p-value? Permutations, power, sample size | verb | `permutation_test` (primitive) | two samples and two variables, false alarms at the right rate, power against sample size and bandwidth, samples that are not independent | new, on `permutation_test` ([kernellib#86](https://github.com/jejjohnson/kernellib/issues/86)) |
+| 10.5 | How alike are two models? CKA and Taylor diagrams | verb | `cka` (primitive) | comparing layers of a network, invariances, bias in small samples, a score added up over batches, a Taylor diagram with kernels | exists, [representation similarity](representation_similarity.ipynb), [similarity measures](similarity_measures.ipynb) |
 
 **Note on 10.3.** There are several ways to compare two distributions $P$ and $Q$, and not all of them give a kernel.
 
@@ -809,6 +873,8 @@ The notebook shuffles blocks of days and shows the difference.
 
 (kern-ch11)=
 ### 11 · Differentiate
+
+**Level 2 · verb.** Differentiate a kernel result, to explain it.
 
 **ELI5.**
 Your model says it will be a bad year for wheat, and the farmer asks why.
@@ -839,11 +905,11 @@ Differentiating a statistic such as HSIC shows which samples drive it, and follo
 - Influence of sample $n$ on a statistic: $\nabla_{\vect{x}_n} \mathrm{HSIC}(\mat{X}, \mat{Y})$
 - Towards the density's peaks: $\vect{x} \leftarrow \vect{x} + \eta \nabla \log \hat{p}(\vect{x})$
 
-| # | Tutorial | Key concepts | Status |
-| --- | --- | --- | --- |
-| 11.1 | The kernel: learning from values and slopes | a joint kernel for a function and its derivatives, how many slopes replace how many values | exists, [kernels and JAX](kernels_and_jax.ipynb) |
-| 11.2 | The fit: gradients, curvature, which input matters | gradient, Hessian and Laplacian of a fit, sensitivity per input and per sample, sensitivities on correlated inputs | exists in part, [kernels and JAX](kernels_and_jax.ipynb) + new, on `gradient`, `hessian`, `sensitivity` |
-| 11.3 | The statistic: which points drive it, and moving them | gradients of HSIC, moving samples towards or away from dependence, climbing a density | exists in part, [kernels and JAX](kernels_and_jax.ipynb) + new, on `point_sensitivity`, `KernelDensity` |
+| # | Tutorial | Role | You call | Key concepts | Status |
+| --- | --- | --- | --- | --- | --- |
+| 11.1 | The kernel: learning from values and slopes | noun | `DerivativeIndexed` (structure) | a joint kernel for a function and its derivatives, how many slopes replace how many values | exists, [kernels and JAX](kernels_and_jax.ipynb) |
+| 11.2 | The fit: gradients, curvature, which input matters | noun | `gradient` (primitive) | gradient, Hessian and Laplacian of a fit, sensitivity per input and per sample, sensitivities on correlated inputs | exists in part, [kernels and JAX](kernels_and_jax.ipynb) + new, on `gradient`, `hessian`, `sensitivity` |
+| 11.3 | The statistic: which points drive it, and moving them | noun | `point_sensitivity` (primitive) | gradients of HSIC, moving samples towards or away from dependence, climbing a density | exists in part, [kernels and JAX](kernels_and_jax.ipynb) + new, on `point_sensitivity`, `KernelDensity` |
 
 **Reading.** The chapter follows [Kernel methods and their derivatives](https://doi.org/10.1371/journal.pone.0235885) (Johnson et al., 2020).
 Principal curves, which follow the ridges of a density, belong to manipy ([manipy#21](https://github.com/jejjohnson/manipy/issues/21)).
@@ -879,6 +945,8 @@ Each chapter takes one of these and gives the kernels that respect it.
 (kern-ch12)=
 ### 12 · Space and time
 
+**Level 2 · noun.** The kernel over space and time.
+
 **ELI5.**
 A mining engineer has drilled forty holes and wants to know how much ore lies between them.
 Before guessing anything, the engineer compares the holes in pairs: close ones agree, far ones don't, and somewhere the agreement runs out.
@@ -911,13 +979,13 @@ The last one turns to a covariance that is estimated from a few samples and not 
 - Thin plate in 2-D: $\phi(r) = r^2 \log r$, with a linear trend $\mat{P} \gvect{\beta}$ and the condition $\mat{P}^\top \gvect{\alpha} = \vect{0}$
 - Tapered ensemble covariance: $\hat{\mat{K}} \circ \mat{T}$ with $\hat{\mat{K}} = \frac{1}{M - 1} \sum_{m=1}^M (\vect{f}_m - \bar{\vect{f}}) (\vect{f}_m - \bar{\vect{f}})^\top$ for $M$ members, whose chance correlations have a size near $1 / \sqrt{M}$
 
-| # | Tutorial | Key concepts | Status |
-| --- | --- | --- | --- |
-| 12.1 | Variograms: how fast do neighbours stop agreeing? | binning pairs, nugget, sill and range, the classic models, direction and the ellipse, from a variogram to a map (kriging) | exists, [kernels on the Earth](geo_kernels.ipynb) |
-| 12.2 | When the scale changes from place to place: $\ell(x)$ | a length that depends on the input, a local ellipse, why the square root in front is needed | moves here, on `Gibbs`, `PaciorekSchervish` |
-| 12.3 | Space and time together: non-separable, moving fields | separable against not, a plume carried by the wind, an uncertain velocity | moves here; exists in part, [kernels on the Earth](geo_kernels.ipynb), on `Gneiting`, `Advected`, `RandomAdvectionRBF` |
-| 12.4 ⚒ | Thin plates: kernels that need a trend | conditionally valid kernels, the trend and its condition, universal kriging | new ([kernellib#288](https://github.com/jejjohnson/kernellib/issues/288)) |
-| 12.5 | Too few samples: tapering away agreement by chance | chance correlations against ensemble size, why cutting at a distance fails and fading to zero works, a taper too short against too long, tapers on a globe | new, on `gaspari_cohn`, `localization_matrix`, `GreatCircleWendland` |
+| # | Tutorial | Role | You call | Key concepts | Status |
+| --- | --- | --- | --- | --- | --- |
+| 12.1 | Variograms: how fast do neighbours stop agreeing? | verb | `empirical_variogram` (primitive) | binning pairs, nugget, sill and range, the classic models, direction and the ellipse, from a variogram to a map (kriging) | exists, [kernels on the Earth](geo_kernels.ipynb) |
+| 12.2 | When the scale changes from place to place: $\ell(x)$ | adjective | `Gibbs` (structure) | a length that depends on the input, a local ellipse, why the square root in front is needed | moves here, on `Gibbs`, `PaciorekSchervish` |
+| 12.3 | Space and time together: non-separable, moving fields | adjective | `Gneiting` (structure) | separable against not, a plume carried by the wind, an uncertain velocity | moves here; exists in part, [kernels on the Earth](geo_kernels.ipynb), on `Gneiting`, `Advected`, `RandomAdvectionRBF` |
+| 12.4 ⚒ | Thin plates: kernels that need a trend | noun | — | conditionally valid kernels, the trend and its condition, universal kriging | new ([kernellib#288](https://github.com/jejjohnson/kernellib/issues/288)) |
+| 12.5 | Too few samples: tapering away agreement by chance | verb | `localization_matrix` (primitive) | chance correlations against ensemble size, why cutting at a distance fails and fading to zero works, a taper too short against too long, tapers on a globe | new, on `gaspari_cohn`, `localization_matrix`, `GreatCircleWendland` |
 
 **Note on 12.1.** Geostatistics has its own catalogue of kernels, and the notebook fits several to one variogram: `Spherical` and `Cubic` reach exactly zero, `Stable` and `GeneralizedCauchy` set how rough the field is or how slowly agreement fades, and `HoleEffect` lets it go negative and come back.
 
@@ -934,6 +1002,8 @@ The tapers that are put on a time series before its spectrum, such as a Hann win
 
 (kern-ch13)=
 ### 13 · On the sphere
+
+**Level 2 · noun.** The kernel on a globe.
 
 **ELI5.**
 On a flat map, the two sides of the Pacific are as far apart as places can be, and in reality they are neighbours.
@@ -962,13 +1032,15 @@ The same idea, restricted to a region, gives a compact basis for a continent or 
 - From a spectrum: $a_l \propto (2l + 1) \Phi(\lambda_l)$ with $\lambda_l = l(l + 1) / R^2$
 - Heat: $\Phi(\lambda) = \exp(-\frac{\ell^2}{2} \lambda)$, and Matérn: $\Phi(\lambda) = (\frac{2\nu}{\ell^2} + \lambda)^{-(\nu + 1)}$
 
-| # | Tutorial | Key concepts | Status |
-| --- | --- | --- | --- |
-| 13.1 | Distance on a globe, and the trap in it | the dateline and the poles, a negative eigenvalue, straight-line and great-circle families, a scale that depends on latitude | moves here; exists, [kernels on the Earth](geo_kernels.ipynb), with [the guide](../guide/geo.md), on `Chordal`, `LatitudeScaled`, `JunStein` |
-| 13.2 | Kernels by their spectrum: harmonics, heat, Matérn, regions | from a spectrum to a kernel and back (Funk–Hecke), how many degrees are enough, functions concentrated on a region (Slepian) | exists in part, [kernels on the Earth](geo_kernels.ipynb) + new, on `SphereMatern`, `SphereHeat`, `funk_hecke_coefficients`, `SlepianFeatures` |
+| # | Tutorial | Role | You call | Key concepts | Status |
+| --- | --- | --- | --- | --- | --- |
+| 13.1 | Distance on a globe, and the trap in it | noun | `Chordal` (structure) | the dateline and the poles, a negative eigenvalue, straight-line and great-circle families, a scale that depends on latitude | moves here; exists, [kernels on the Earth](geo_kernels.ipynb), with [the guide](../guide/geo.md), on `Chordal`, `LatitudeScaled`, `JunStein` |
+| 13.2 | Kernels by their spectrum: harmonics, heat, Matérn, regions | noun | `SphereMatern` (structure) | from a spectrum to a kernel and back (Funk–Hecke), how many degrees are enough, functions concentrated on a region (Slepian) | exists in part, [kernels on the Earth](geo_kernels.ipynb) + new, on `SphereMatern`, `SphereHeat`, `funk_hecke_coefficients`, `SlepianFeatures` |
 
 (kern-ch14)=
 ### 14 · Networks and surfaces
+
+**Level 2 · noun.** The kernel on a graph, a mesh or a river.
 
 **ELI5.**
 Two harbours lie on either side of a narrow strip of land.
@@ -1000,18 +1072,20 @@ Then it moves to triangulated surfaces, where the Laplacian comes from finite el
 - Mesh: $\mat{G} \gvect{\phi}_j = \lambda_j \mat{C} \gvect{\phi}_j$ with $\mat{G}$ the stiffness and $\mat{C}$ the mass matrix
 - River, upstream construction: the covariance is zero between places that do not share flowing water
 
-| # | Tutorial | Key concepts | Status |
-| --- | --- | --- | --- |
-| 14.1 | Who is my neighbour? Building the graph | nearest neighbours, radius, grid, Delaunay and Gabriel graphs, edge weights, connected pieces | exists, [graphs and spatial models](graphs_and_spatial.ipynb) |
-| 14.2 | One Laplacian, many kernels: heat, Matérn, random walk | functions of one spectrum, what normalising the Laplacian does, keeping only the smooth eigenvectors | moves here; exists, [graphs and spatial models](graphs_and_spatial.ipynb) |
-| 14.3 | A few labels, a whole map: spreading labels over a graph | Laplacian-regularised least squares, graph kernels for classification, how few labels are enough | exists, [LapRLS](dependence_penalties.ipynb), [graph kernels](graph_embeddings.ipynb) |
-| 14.4 | Coastlines and surfaces: kernels on a mesh | finite elements in one page, a peninsula, interpolating from the corners | moves here; exists in part, [kernels on the Earth](geo_kernels.ipynb), on `MeshMatern` |
-| 14.5 | Rivers: upstream, downstream | distance along the stream, flow-connected sites, the two constructions and their mixture | moves here, on `RootedTree`, `TailUp`, `TailDown` |
+| # | Tutorial | Role | You call | Key concepts | Status |
+| --- | --- | --- | --- | --- | --- |
+| 14.1 | Who is my neighbour? Building the graph | noun | `knn_graph` (setup) | nearest neighbours, radius, grid, Delaunay and Gabriel graphs, edge weights, connected pieces | exists, [graphs and spatial models](graphs_and_spatial.ipynb) |
+| 14.2 | One Laplacian, many kernels: heat, Matérn, random walk | noun | `laplacian_eigpairs` (setup) | functions of one spectrum, what normalising the Laplacian does, keeping only the smooth eigenvectors | moves here; exists, [graphs and spatial models](graphs_and_spatial.ipynb) |
+| 14.3 | A few labels, a whole map: spreading labels over a graph | verb | `laplacian_penalty` (setup) | Laplacian-regularised least squares, graph kernels for classification, how few labels are enough | exists, [LapRLS](dependence_penalties.ipynb), [graph kernels](graph_embeddings.ipynb) |
+| 14.4 | Coastlines and surfaces: kernels on a mesh | noun | `MeshMatern` (structure) | finite elements in one page, a peninsula, interpolating from the corners | moves here; exists in part, [kernels on the Earth](geo_kernels.ipynb), on `MeshMatern` |
+| 14.5 | Rivers: upstream, downstream | noun | `TailUp` (structure) | distance along the stream, flow-connected sites, the two constructions and their mixture | moves here, on `RootedTree`, `TailUp`, `TailDown` |
 
 The same Laplacian read as a sparse precision, the `structure_matrix` of a Besag or ICAR model, belongs to 4.2 and 7.1 of the [Gaussian-process series](https://jejjohnson.github.io/pyrox/tutorials/).
 
 (kern-ch15)=
 ### 15 · Currents and winds
+
+**Level 2 · adjective.** Curl-free or divergence-free, in every draw and every fit.
 
 **ELI5.**
 A few buoys tell you which way the sea is moving, and you want arrows everywhere.
@@ -1039,9 +1113,9 @@ Adding the two kinds splits a measured flow into the two parts.
 - Divergence-free in 2-D: $\vect{u} = (-\partial_y \psi, \partial_x \psi)$, so $\nabla \cdot \vect{u} = 0$ for every $\psi$
 - Splitting a flow (Helmholtz): $\mat{K} = \mat{K}_{\mathrm{curl\text{-}free}} + \mat{K}_{\mathrm{div\text{-}free}}$, and each part is predicted with its own term
 
-| # | Tutorial | Key concepts | Status |
-| --- | --- | --- | --- |
-| 15.1 ⚒ | Curl-free, divergence-free, and splitting a flow in two | kernels from a potential and a streamfunction, checking the divergence of a fit, splitting a flow, winds on a globe | new, on `CurlFree`, `DivergenceFree`, `Helmholtz` |
+| # | Tutorial | Role | You call | Key concepts | Status |
+| --- | --- | --- | --- | --- | --- |
+| 15.1 ⚒ | Curl-free, divergence-free, and splitting a flow in two | adjective | `Helmholtz` (structure) | kernels from a potential and a streamfunction, checking the divergence of a fit, splitting a flow, winds on a globe | new, on `CurlFree`, `DivergenceFree`, `Helmholtz` |
 
 **Note on 15.1.** Only the section on the globe carries the ⚒: these kernels are built for flat coordinates, and a flow on a sphere needs vectors that stay tangent to it.
 Inferring currents together with sea-surface height, with error bars, is 15.3 of the [Gaussian-process series](https://jejjohnson.github.io/pyrox/tutorials/).
@@ -1078,6 +1152,8 @@ What these choices do to a posterior and its error bars is Part II of the [Gauss
 (kern-ch16)=
 ### 16 · Same kernel, never stored
 
+**Level 2 · adverb.** By products alone, with the same kernel and nothing stored.
+
 **ELI5.**
 A satellite sends a million measurements, and you want to compare each with all the others.
 Writing down every comparison would fill about 8 terabytes.
@@ -1102,13 +1178,15 @@ It is the only method in Part V that is fast and leaves the kernel as it was, to
 - A product without the matrix: $[\mat{K} \vect{v}]_n = \sum_m k(\vect{x}_n, \vect{x}_m) v_m$, a block of rows at a time, in $O(N^2)$ time and $O(N)$ memory
 - Far away, in bulk: $k(\vect{x}, \vect{z}) \approx \sum_{a,b} T_a(\vect{x}) k(\vect{c}_a, \vect{c}_b') T_b(\vect{z})$ for two distant cells with interpolation points $\vect{c}_a$ and $\vect{c}_b'$
 
-| # | Tutorial | Key concepts | Status |
-| --- | --- | --- | --- |
-| 16.1 | Products in batches, at two precisions | implicit operators, block size, mixed precision, a solve by conjugate gradients | exists, [matrix-free GP regression](matrix_free_gp.ipynb) |
-| 16.2 ⚒ | Far away, in bulk: fast multipole | near against far, a tree of cells, accuracy against the number of interpolation points, when it loses | new ([kernellib#290](https://github.com/jejjohnson/kernellib/issues/290), if the benchmark in [kernellib#287](https://github.com/jejjohnson/kernellib/issues/287) favours it) |
+| # | Tutorial | Role | You call | Key concepts | Status |
+| --- | --- | --- | --- | --- | --- |
+| 16.1 | Products in batches, at two precisions | adverb | `ImplicitKernelOperator` (structure) | implicit operators, block size, mixed precision, a solve by conjugate gradients | exists, [matrix-free GP regression](matrix_free_gp.ipynb) |
+| 16.2 ⚒ | Far away, in bulk: fast multipole | adverb | — | near against far, a tree of cells, accuracy against the number of interpolation points, when it loses | new ([kernellib#290](https://github.com/jejjohnson/kernellib/issues/290), if the benchmark in [kernellib#287](https://github.com/jejjohnson/kernellib/issues/287) favours it) |
 
 (kern-ch17)=
 ### 17 · A simpler kernel
+
+**Level 2 · noun.** A simpler kernel, with the error it leaves behind.
 
 **ELI5.**
 A million measurements, and the exact sum would take all week.
@@ -1146,14 +1224,14 @@ What they miss is itself a valid kernel in the case of landmarks, and it is shor
 - Landmarks (Nyström): $\tilde{k}(\vect{x}, \vect{x}') = \vect{k}_Z(\vect{x})^\top \mat{K}_{ZZ}^{-1} \vect{k}_Z(\vect{x}')$ for $M$ landmarks $\mat{Z}$
 - What was missed: $k - \tilde{k}$, valid again for Nyström, so $k \approx \tilde{k} + (k - \tilde{k}) t$ with a taper $t$
 
-| # | Tutorial | Key concepts | Status |
-| --- | --- | --- | --- |
-| 17.1 | Put in zeros: tapers and compact support | Wendland tapers, sparse Cholesky, the taper's range as the dial, accuracy against the share of zeros | exists in part, [kernels on the Earth](geo_kernels.ipynb) + new, on `Tapered`, `tapered_operator` |
-| 17.2 | Cut it into patches: split, solve, blend | a margin around each patch, seams and how blending hides them, one fit batched over patches of different sizes, a lengthscale per patch, the margin against the global solve | new, on `KRR` and geopatcher (in geotoolz) |
-| 17.3 | Few features: random, orthogonal, fixed | random against orthogonal draws, FastFood, sines on a box, accuracy per feature as the dimension grows, back to the primal | exists in part, [kernel approximations](kernel_approximations.ipynb) + new ([kernellib#84](https://github.com/jejjohnson/kernellib/issues/84)) |
-| 17.4 | Features beyond flat space: spheres, graphs, meshes, flows | one recipe for every domain, how many functions a scale needs, products for space and time, features that keep a flow divergence-free | exists in part, [kernels on the Earth](geo_kernels.ipynb), [graphs and spatial models](graphs_and_spatial.ipynb) + new, on the features below |
-| 17.5 | Few points: Nyström and choosing landmarks | uniform, leverage and pivoted choices, landmarks against features | exists, [kernel approximations](kernel_approximations.ipynb) |
-| 17.6 | What did it miss? Low rank plus neighbours | the residual as a kernel, tapering it, large scales by landmarks and small ones by zeros | new, on `nystrom_kernel`, `Residual`, `Tapered` |
+| # | Tutorial | Role | You call | Key concepts | Status |
+| --- | --- | --- | --- | --- | --- |
+| 17.1 | Put in zeros: tapers and compact support | adjective | `Tapered` (structure) | Wendland tapers, sparse Cholesky, the taper's range as the dial, accuracy against the share of zeros | exists in part, [kernels on the Earth](geo_kernels.ipynb) + new, on `Tapered`, `tapered_operator` |
+| 17.2 | Cut it into patches: split, solve, blend | noun | `KRR` (model) | a margin around each patch, seams and how blending hides them, one fit batched over patches of different sizes, a lengthscale per patch, the margin against the global solve | new, on `KRR` and geopatcher (in geotoolz) |
+| 17.3 | Few features: random, orthogonal, fixed | noun | `RandomFourierFeatures` (structure) | random against orthogonal draws, FastFood, sines on a box, accuracy per feature as the dimension grows, back to the primal | exists in part, [kernel approximations](kernel_approximations.ipynb) + new ([kernellib#84](https://github.com/jejjohnson/kernellib/issues/84)) |
+| 17.4 | Features beyond flat space: spheres, graphs, meshes, flows | noun | `SphericalHarmonicFeatures` (structure) | one recipe for every domain, how many functions a scale needs, products for space and time, features that keep a flow divergence-free | exists in part, [kernels on the Earth](geo_kernels.ipynb), [graphs and spatial models](graphs_and_spatial.ipynb) + new, on the features below |
+| 17.5 | Few points: Nyström and choosing landmarks | noun | `nystrom_operator` (setup) | uniform, leverage and pivoted choices, landmarks against features | exists, [kernel approximations](kernel_approximations.ipynb) |
+| 17.6 | What did it miss? Low rank plus neighbours | noun | `Residual` (structure) | the residual as a kernel, tapering it, large scales by landmarks and small ones by zeros | new, on `nystrom_kernel`, `Residual`, `Tapered` |
 
 **Note on 17.2.** It works because a sample many lengthscales away hardly changes the answer, so each patch needs its own samples and a margin, not the whole map.
 The margin depends on more than the lengthscale: where samples are few or noisy, the fit leans on samples further away and the margin has to grow.
@@ -1170,6 +1248,8 @@ The same patches can also speed up the exact solve and lose nothing, as a precon
 
 (kern-ch18)=
 ### 18 · One solve, or many steps
+
+**Level 2 · adverb.** In one solve or in many steps, and when to stop.
 
 **ELI5.**
 You have a thousand thermometers and want a map of the temperature.
@@ -1223,13 +1303,13 @@ The last notebook does the same for the verbs that are not a solve: averages ove
 - EigenPro: a gradient step in which the top $q$ eigendirections are scaled by $\lambda_{q+1} / \lambda_i$
 - Dual descent: random rows of the gradient of $\frac{1}{2} \gvect{\alpha}^\top (\mat{K} + \lambda N \mat{I}) \gvect{\alpha} - \gvect{\alpha}^\top \vect{y}$, whose minimum is the exact answer
 
-| # | Tutorial | Key concepts | Status |
-| --- | --- | --- | --- |
-| 18.1 | One solve: Cholesky, and every ridge from one decomposition | cost and memory of a dense solve, a whole ridge path, leave-one-out error along it, when the matrix stops fitting | new, on `KRR` |
-| 18.2 | A few clever steps: conjugate gradients, preconditioners, Falkon | why plain steps stall, Nyström and pivoted preconditioners, landmarks and iterations, accuracy against time | exists, [regression at scale](regression_at_scale.ipynb), [matrix-free GP regression](matrix_free_gp.ipynb) |
-| 18.3 | Many simple steps: gradient descent, where stopping early is a ridge | strong directions first, the filter of a step count against the filter of a ridge, a safe step size, held-out error per step | new |
-| 18.4 ⚒ | Small batches: SGD, EigenPro and dual descent | noise from batches, epochs and damped directions, step size against batch size, the same problem in primal and dual | exists in part, [regression at scale](regression_at_scale.ipynb) + new |
-| 18.5 | The other verbs at scale: averages and eigenvectors | a statistic added up over batches, pairs sampled in linear time, randomised eigenvectors, what each one loses | exists in part, [representation similarity](representation_similarity.ipynb) + new, on `CKAAccumulator`, `mmd_squared`, `KernelPCA`, `laplacian_eigpairs` |
+| # | Tutorial | Role | You call | Key concepts | Status |
+| --- | --- | --- | --- | --- | --- |
+| 18.1 | One solve: Cholesky, and every ridge from one decomposition | adverb | `KRR` (model) | cost and memory of a dense solve, a whole ridge path, leave-one-out error along it, when the matrix stops fitting | new, on `KRR` |
+| 18.2 | A few clever steps: conjugate gradients, preconditioners, Falkon | adverb | `Falkon` (model) | why plain steps stall, Nyström and pivoted preconditioners, landmarks and iterations, accuracy against time | exists, [regression at scale](regression_at_scale.ipynb), [matrix-free GP regression](matrix_free_gp.ipynb) |
+| 18.3 | Many simple steps: gradient descent, where stopping early is a ridge | adverb | — | strong directions first, the filter of a step count against the filter of a ridge, a safe step size, held-out error per step | new |
+| 18.4 ⚒ | Small batches: SGD, EigenPro and dual descent | adverb | `EigenPro` (model) | noise from batches, epochs and damped directions, step size against batch size, the same problem in primal and dual | exists in part, [regression at scale](regression_at_scale.ipynb) + new |
+| 18.5 | The other verbs at scale: averages and eigenvectors | adverb | `CKAAccumulator` (model) | a statistic added up over batches, pairs sampled in linear time, randomised eigenvectors, what each one loses | exists in part, [representation similarity](representation_similarity.ipynb) + new, on `CKAAccumulator`, `mmd_squared`, `KernelPCA`, `laplacian_eigpairs` |
 
 **Note on 18.3.** Early stopping and a ridge are close relatives and not twins.
 Both keep the strong directions and damp the weak ones, with curves of a slightly different shape, so the notebook compares their best held-out errors and doesn't claim that they agree.
@@ -1263,6 +1343,8 @@ Each one starts from a question and makes the same choices in order.
 (kern-ch19)=
 ### 19 · Climate
 
+**Level 1 · sentence.** Which climate models agree with the record, and did the climate shift?
+
 **ELI5.**
 Twenty computer models describe the same climate, and they disagree.
 You also have fifty years of real measurements.
@@ -1285,12 +1367,14 @@ It ranks them by how alike their patterns are, draws them on a kernel Taylor dia
 - Pattern agreement: $\mathrm{CKA}(\mat{K}_{\mathrm{model}}, \mat{K}_{\mathrm{record}})$, as in [10.5](#kern-ch10)
 - Change: $\mathrm{MMD}^2(P_{\mathrm{early}}, P_{\mathrm{late}})$ with shuffled blocks of days, as in [10.4](#kern-ch10)
 
-| # | Tutorial | Key concepts | Status |
-| --- | --- | --- | --- |
-| 19.1 | Which models agree with the record, and did it shift? | ranking models, a Taylor diagram, a shift in the tails, shuffling blocks, which days drive the result | new, on `cka`, `taylor_statistics`, `mmd_squared`, `permutation_test` |
+| # | Tutorial | Role | You call | Key concepts | Status |
+| --- | --- | --- | --- | --- | --- |
+| 19.1 | Which models agree with the record, and did it shift? | sentence | `mmd_squared` (primitive) | ranking models, a Taylor diagram, a shift in the tails, shuffling blocks, which days drive the result | new, on `cka`, `taylor_statistics`, `mmd_squared`, `permutation_test` |
 
 (kern-ch20)=
 ### 20 · Land
+
+**Level 1 · sentence.** A land-cover map from a handful of labels.
 
 **ELI5.**
 From the air you have a picture with hundreds of colours in every pixel, and somebody walked the ground and named ten of them.
@@ -1312,12 +1396,14 @@ Its embedding separates the land covers, a few labelled pixels pull the classes 
 **Key equations**
 - Steered embedding (Schrödinger eigenmap): $(\mat{L} + \alpha \mat{V}) \vect{v} = \lambda \mat{D} \vect{v}$ with $\mat{V}$ built from neighbours in the image or from labels
 
-| # | Tutorial | Key concepts | Status |
-| --- | --- | --- | --- |
-| 20.1 | A land-cover map from a handful of labels | a spatial and spectral graph, the weight between the two, clustering the embedding, a few labels | exists, [spatial-spectral eigenmaps](spatial_spectral_eigenmaps.ipynb) |
+| # | Tutorial | Role | You call | Key concepts | Status |
+| --- | --- | --- | --- | --- | --- |
+| 20.1 | A land-cover map from a handful of labels | sentence | `SchrodingerEigenmaps` (model) | a spatial and spectral graph, the weight between the two, clustering the embedding, a few labels | exists, [spatial-spectral eigenmaps](spatial_spectral_eigenmaps.ipynb) |
 
 (kern-ch21)=
 ### 21 · Atmosphere
+
+**Level 1 · sentence.** A global map from 100,000 satellite soundings.
 
 **ELI5.**
 A satellite circles the Earth and measures the air below it, a hundred thousand times.
@@ -1341,12 +1427,14 @@ A held-out orbit shows where each one fails.
 - Harmonic features: $f(\vect{x}) = \sum_{l,m} w_{lm} Y_{lm}(\vect{x})$ with the weight on degree $l$ set by the kernel's spectrum, as in [13.2](#kern-ch13)
 - Tapered solve: $(\mat{K} \circ \mat{T} + \lambda N \mat{I}) \gvect{\alpha} = \vect{y}$, sparse, as in [17.1](#kern-ch17); patches are blended as in [17.2](#kern-ch17)
 
-| # | Tutorial | Key concepts | Status |
-| --- | --- | --- | --- |
-| 21.1 | A global map from 100,000 satellite soundings | variogram, a valid kernel, harmonics against tapers and patches, a held-out orbit | exists in part, [kernels on the Earth](geo_kernels.ipynb) + new |
+| # | Tutorial | Role | You call | Key concepts | Status |
+| --- | --- | --- | --- | --- | --- |
+| 21.1 | A global map from 100,000 satellite soundings | sentence | `Tapered` (structure) | variogram, a valid kernel, harmonics against tapers and patches, a held-out orbit | exists in part, [kernels on the Earth](geo_kernels.ipynb) + new |
 
 (kern-ch22)=
 ### 22 · Society
+
+**Level 1 · sentence.** A fair loan model, with the trade-off drawn.
 
 **ELI5.**
 A bank trains a model on old loans to decide who gets a new one.
@@ -1380,9 +1468,9 @@ It ends with the rates for each group on held-out people, and the curve that sho
 - Parity gap, for a decision $\hat{y}$ and two groups: $\vert P(\hat{y} = 1 \mid s = 1) - P(\hat{y} = 1 \mid s = 0) \vert$
 - Odds gap: $\max_{y \in \{0, 1\}} \vert P(\hat{y} = 1 \mid s = 1, y) - P(\hat{y} = 1 \mid s = 0, y) \vert$
 
-| # | Tutorial | Key concepts | Status |
-| --- | --- | --- | --- |
-| 22.1 | Who gets the loan? A fair model on census data | why deleting the column fails, three definitions, the trade-off on held-out people, rates per group | exists in part, [dependence penalties](dependence_penalties.ipynb) + port, keras-fairkl `fair_adult_census`, `tutorial_fair_krr_part1` + new, on the three definitions |
+| # | Tutorial | Role | You call | Key concepts | Status |
+| --- | --- | --- | --- | --- | --- |
+| 22.1 | Who gets the loan? A fair model on census data | sentence | `KRR` (model) | why deleting the column fails, three definitions, the trade-off on held-out people, rates per group | exists in part, [dependence penalties](dependence_penalties.ipynb) + port, keras-fairkl `fair_adult_census`, `tutorial_fair_krr_part1` + new, on the three definitions |
 
 **Note on the definitions.** For a yes-or-no outcome whose rate differs between the groups, a useful prediction can't satisfy independence and equalised odds together.
 Which one to ask for is a decision about the problem, and no formula makes it for you.
