@@ -1509,5 +1509,7 @@ Each piece belongs to the library that owns its subject, and a row without an is
 (sec-kern-examples)=
 ## Examples
 
-The notebooks under Examples in the sidebar predate these contents.
-A row marked **exists** links to the ones that cover it, and each moves into its chapter when that chapter is written.
+The sidebar follows these contents: every notebook sits under the part and chapter it covers, with the number of its row, and a chapter without a notebook yet is only listed here.
+The notebooks predate the contents, so one can cover a row only in part.
+A notebook that covers several rows is in the sidebar once, and each of those rows links to it.
+The scikit-learn workflows are under "Examples outside the series".
