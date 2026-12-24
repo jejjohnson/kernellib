@@ -44,23 +44,68 @@ project:
         - file: guide/geo.md
         - file: guide/kernels_to_attention.md
         - file: agents.md
+    # Follows the parts, chapters and numbers of `notebooks/tutorials.md`. A new page goes
+    # under its chapter there; a chapter without a page yet is only on that page.
     - title: Tutorials
       children:
         - file: notebooks/tutorials.md
-        - file: notebooks/kernels_and_jax.ipynb
-    - title: Examples
-      children:
-        - file: notebooks/kernel_approximations.ipynb
-        - file: notebooks/similarity_measures.ipynb
-        - file: notebooks/matrix_free_gp.ipynb
-        - file: notebooks/sklearn_workflows.ipynb
-        - file: notebooks/regression_at_scale.ipynb
-        - file: notebooks/graph_embeddings.ipynb
-        - file: notebooks/graphs_and_spatial.ipynb
-        - file: notebooks/spatial_spectral_eigenmaps.ipynb
-        - file: notebooks/geo_kernels.ipynb
-        - file: notebooks/dependence_penalties.ipynb
-        - file: notebooks/representation_similarity.ipynb
+          title: "Contents: the whole plan"
+        - title: II · Kernelise a model
+          children:
+            - title: "6 · Find the structure"
+              children:
+                - file: notebooks/graph_embeddings.ipynb
+                  title: "6.1 Kernel PCA, graph kernels and eigenmaps"
+            - title: "8 · Dependence: measure it, remove it, seek it"
+              children:
+                - file: notebooks/similarity_measures.ipynb
+                  title: "8.1 Similarity measures, from correlation to CKA"
+                - file: notebooks/dependence_penalties.ipynb
+                  title: "8.2 Dependence penalties"
+        - title: III · Compare and explain
+          children:
+            - title: "10 · Average"
+              children:
+                - file: notebooks/representation_similarity.ipynb
+                  title: "10.5 Comparing networks with CKA"
+            - title: "11 · Differentiate"
+              children:
+                - file: notebooks/kernels_and_jax.ipynb
+                  title: "11.1 Kernels and JAX: derivatives and gradients"
+        - title: IV · Kernels for the Earth
+          children:
+            - title: "12 · Space and time"
+              children:
+                - file: notebooks/geo_kernels.ipynb
+                  title: "12.1 Kernels on the Earth"
+            - title: "14 · Networks and surfaces"
+              children:
+                - file: notebooks/graphs_and_spatial.ipynb
+                  title: "14.1 Graphs and spatial models"
+        - title: V · Too much data
+          children:
+            - title: "16 · Same kernel, never stored"
+              children:
+                - file: notebooks/matrix_free_gp.ipynb
+                  title: "16.1 Matrix-free GP regression"
+            - title: "17 · A simpler kernel"
+              children:
+                - file: notebooks/kernel_approximations.ipynb
+                  title: "17.5 Nyström and random Fourier features"
+            - title: "18 · One solve, or many steps"
+              children:
+                - file: notebooks/regression_at_scale.ipynb
+                  title: "18.2 Regression at scale"
+        - title: VI · Put it to work
+          children:
+            - title: "20 · Land"
+              children:
+                - file: notebooks/spatial_spectral_eigenmaps.ipynb
+                  title: "20.1 Spatial-spectral eigenmaps"
+        - title: Examples outside the series
+          children:
+            - file: notebooks/sklearn_workflows.ipynb
+              title: scikit-learn workflows
     - title: Roadmap
       children:
         - file: roadmap/roadmap.md
