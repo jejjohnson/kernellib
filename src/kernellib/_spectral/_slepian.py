@@ -51,7 +51,7 @@ def _degree_coefficients(
     *,
     radius: float = 1.0,
 ) -> Float[Array, " L"]:
-    """Per-degree spectrum ``a_l`` (Funk-Hecke convention), ``l = 0..l_max``.
+    r"""Per-degree spectrum ``a_l`` (Funk-Hecke convention), ``l = 0..l_max``.
 
     The single place a zonal kernel becomes its degree spectrum. A sphere-series
     kernel uses its closed-form `degree_spectrum` (Legendre convention
