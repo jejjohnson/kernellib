@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.0.25](https://github.com/jejjohnson/kernellib/compare/v0.0.24...v0.0.25) (2026-12-24)
+
+
+### Bug Fixes
+
+* **docs:** the docs build no longer depends on doi.org ([#342](https://github.com/jejjohnson/kernellib/issues/342)) ([ae2f75e](https://github.com/jejjohnson/kernellib/commit/ae2f75e0ccf86c6abfe8c11a1cef4d8a9efc1cc8))
+* the package imports where warnings are errors ([#351](https://github.com/jejjohnson/kernellib/issues/351)) ([f0cc6de](https://github.com/jejjohnson/kernellib/commit/f0cc6dedb525ec2f06fcea76e7df8ad8803b34df))
+
 ## [0.0.24](https://github.com/jejjohnson/kernellib/compare/v0.0.23...v0.0.24) (2026-12-05)
 
 
