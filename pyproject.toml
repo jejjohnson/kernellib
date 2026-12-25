@@ -27,7 +27,7 @@ dependencies = [
     "einx>=0.4.3",
     "lineax>=0.1.1",
     "gaussx-sketch>=0.10.0",
-    "gaussx-linalg>=0.10.0",
+    "gaussx-linalg>=0.11.2",
     # functax is declared via a PEP 508 direct URL until it ships to PyPI.
     "functax[jax] @ git+https://github.com/jejjohnson/functax.git@v0.0.17",
     # Great-circle distance (kernellib#326).
@@ -108,10 +108,10 @@ override-dependencies = [
 # them from GitHub. The `>=` floors in `dependencies` are what a PyPI release
 # will satisfy later. The packages import each other from the same commit, and
 # uv takes one git ref per repository, so every source names the same tag.
-gaussx-sketch = { git = "https://github.com/jejjohnson/gaussx.git", tag = "gaussx-v0.10.0", subdirectory = "packages/gaussx-sketch" }
-gaussx-linalg = { git = "https://github.com/jejjohnson/gaussx.git", tag = "gaussx-v0.10.0", subdirectory = "packages/gaussx-linalg" }
+gaussx-sketch = { git = "https://github.com/jejjohnson/gaussx.git", tag = "gaussx-linalg-v0.11.2", subdirectory = "packages/gaussx-sketch" }
+gaussx-linalg = { git = "https://github.com/jejjohnson/gaussx.git", tag = "gaussx-linalg-v0.11.2", subdirectory = "packages/gaussx-linalg" }
 # Tests and docs only: Gaussian recipes used as references and in notebooks.
-gaussx-infer = { git = "https://github.com/jejjohnson/gaussx.git", tag = "gaussx-v0.10.0", subdirectory = "packages/gaussx-infer" }
+gaussx-infer = { git = "https://github.com/jejjohnson/gaussx.git", tag = "gaussx-linalg-v0.11.2", subdirectory = "packages/gaussx-infer" }
 # geophysix is not on PyPI either; pinned by release tag.
 geophysix = { git = "https://github.com/jejjohnson/geophysix.git", tag = "v0.0.12" }
 # pipekit is a docs-only dependency, pinned by release tag (roadmap decision 7).

@@ -432,7 +432,10 @@ def _lanczos(
     n_nodes = L.in_size()
 
     def solve(extra: int):
-        mu, V = gaussx_linalg.eig(shifted, rank=min(n + extra, n_nodes), key=key)
+        # oversample=0: the depth is ours to choose, so gaussx adds nothing to it.
+        mu, V = gaussx_linalg.eig(
+            shifted, rank=min(n + extra, n_nodes), oversample=0, key=key
+        )
         top = jnp.argsort(-mu)[:n]
         return c - mu[top], V[:, top], c
 

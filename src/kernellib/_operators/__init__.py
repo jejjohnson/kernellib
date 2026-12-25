@@ -8,8 +8,10 @@ those dispatch on lineax's structural predicates, which are registered below.
 
 from __future__ import annotations
 
+import gaussx_linalg
 import jax
 import lineax as lx
+from jaxtyping import Array, Float, Int
 
 from kernellib._operators._batched import (
     batched_kernel_matvec,
@@ -152,6 +154,85 @@ def _(operator: _TransposedCrossKernelOperator):
         parent.X_inducing,
         parent.X_data,
         parent._batch_shape,
+    )
+
+
+# ---------------------------------------------------------------------------
+# gaussx_linalg.submatrix
+#
+# ``K[I, J]`` is ``k(A[I], B[J])``: R x C kernel evaluations. Without a rule of
+# its own gaussx materializes the whole matrix first, and
+# ``gaussx_linalg.StochasticDualDescentSolver``, which reads a few rows per
+# step, refuses the operator.
+# ---------------------------------------------------------------------------
+
+
+def _kernel_block(kernel_fn, params, has_params, A, B, row_idx, col_idx):
+    if A.ndim > 2:
+        raise ValueError(
+            "submatrix reads one kernel matrix, and this operator holds a batch of "
+            f"them, with points of shape {A.shape}; vmap over the operator instead."
+        )
+
+    def entry(x, y):
+        return kernel_fn(params, x, y) if has_params else kernel_fn(x, y)
+
+    return jax.vmap(lambda x: jax.vmap(lambda y: entry(x, y))(B[col_idx]))(A[row_idx])
+
+
+@gaussx_linalg.submatrix.register(ImplicitKernelOperator)
+def _(
+    operator: ImplicitKernelOperator,
+    row_idx: Int[Array, " R"],
+    col_idx: Int[Array, " C"],
+) -> Float[Array, "R C"]:
+    block = _kernel_block(
+        operator.kernel_fn,
+        operator.params,
+        operator._has_params,
+        operator.X,
+        operator.X,
+        row_idx,
+        col_idx,
+    )
+    if operator.noise_var == 0.0:
+        return block
+    # the fused noise sits where a row meets its own column
+    size = operator.X.shape[-2]
+    # broadcast and not einx, which rejects an empty index list
+    is_diagonal = (row_idx % size)[:, None] == (col_idx % size)[None, :]
+    return block + operator.noise_var * is_diagonal
+
+
+@gaussx_linalg.submatrix.register(KernelOperator)
+def _(
+    operator: KernelOperator, row_idx: Int[Array, " R"], col_idx: Int[Array, " C"]
+) -> Float[Array, "R C"]:
+    return _kernel_block(
+        operator.kernel_fn,
+        operator.params,
+        True,
+        operator.X1,
+        operator.X2,
+        row_idx,
+        col_idx,
+    )
+
+
+@gaussx_linalg.submatrix.register(ImplicitCrossKernelOperator)
+def _(
+    operator: ImplicitCrossKernelOperator,
+    row_idx: Int[Array, " R"],
+    col_idx: Int[Array, " C"],
+) -> Float[Array, "R C"]:
+    return _kernel_block(
+        operator.kernel_fn,
+        operator.params,
+        operator._has_params,
+        operator.X_data,
+        operator.X_inducing,
+        row_idx,
+        col_idx,
     )
 
 
