@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.0.26](https://github.com/jejjohnson/kernellib/compare/v0.0.25...v0.0.26) (2026-12-25)
+
+
+### Features
+
+* **operators:** read blocks of a kernel operator without forming it ([#353](https://github.com/jejjohnson/kernellib/issues/353)) ([014c3aa](https://github.com/jejjohnson/kernellib/commit/014c3aa280c99c08c023592b0e7860c030c19021))
+
 ## [0.0.25](https://github.com/jejjohnson/kernellib/compare/v0.0.24...v0.0.25) (2026-12-24)
 
 
