@@ -8,7 +8,6 @@ those dispatch on lineax's structural predicates, which are registered below.
 
 from __future__ import annotations
 
-import einx
 import gaussx_linalg
 import jax
 import lineax as lx
@@ -169,6 +168,12 @@ def _(operator: _TransposedCrossKernelOperator):
 
 
 def _kernel_block(kernel_fn, params, has_params, A, B, row_idx, col_idx):
+    if A.ndim > 2:
+        raise ValueError(
+            "submatrix reads one kernel matrix, and this operator holds a batch of "
+            f"them, with points of shape {A.shape}; vmap over the operator instead."
+        )
+
     def entry(x, y):
         return kernel_fn(params, x, y) if has_params else kernel_fn(x, y)
 
@@ -194,7 +199,8 @@ def _(
         return block
     # the fused noise sits where a row meets its own column
     size = operator.X.shape[-2]
-    is_diagonal = einx.equal("r, c -> r c", row_idx % size, col_idx % size)
+    # broadcast and not einx, which rejects an empty index list
+    is_diagonal = (row_idx % size)[:, None] == (col_idx % size)[None, :]
     return block + operator.noise_var * is_diagonal
 
 

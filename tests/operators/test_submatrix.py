@@ -60,3 +60,15 @@ def test_stochastic_dual_descent_solves_an_implicit_kernel():
     )
     exact = jnp.linalg.solve(operator.as_matrix(), y)
     assert tree_allclose(solver.solve(operator, y), exact, atol=1e-4)
+
+
+@pytest.mark.parametrize("name", OPERATORS)
+def test_an_empty_index_gives_an_empty_block(name):
+    empty = jnp.array([], dtype=int)
+    assert gaussx_linalg.submatrix(OPERATORS[name], empty, COLS).shape == (0, 2)
+
+
+def test_a_batched_operator_is_refused():
+    batched = kl.KernelOperator(_rbf, jnp.stack([X, X + 1]), jnp.stack([Z, Z]), 2.0)
+    with pytest.raises(ValueError, match="batch"):
+        gaussx_linalg.submatrix(batched, ROWS, COLS)
