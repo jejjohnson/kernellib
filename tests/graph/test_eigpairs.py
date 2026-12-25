@@ -276,9 +276,9 @@ class TestLanczosResidualCheck:
         ranks = []
         eig = _eigpairs.gaussx_linalg.eig
 
-        def spy(op, *, rank, key):
+        def spy(op, *, rank, oversample, key):
             ranks.append(rank)
-            return eig(op, rank=rank, key=key)
+            return eig(op, rank=rank, oversample=oversample, key=key)
 
         monkeypatch.setattr(_eigpairs.gaussx_linalg, "eig", spy)
         return ranks

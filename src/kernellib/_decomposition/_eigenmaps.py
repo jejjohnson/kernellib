@@ -423,8 +423,13 @@ def schrodinger_eigenmap(
         mv = lx.FunctionLinearOperator(op.mv, op.in_structure(), lx.symmetric_tag)
 
         def solve(oversample: int):
+            # oversample=0: every Ritz pair of the Krylov space, both ends of
+            # it, and not gaussx's largest ones out of a space it widens itself.
             mu, V = gaussx_linalg.eig(
-                mv, rank=min(stop + oversample, op.in_size()), key=key
+                mv,
+                rank=min(stop + oversample, op.in_size()),
+                oversample=0,
+                key=key,
             )
             order = jnp.argsort(mu)[:stop]
             # The largest Ritz value converges first and bounds lambda_max(op)
