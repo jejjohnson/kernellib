@@ -715,7 +715,7 @@ it is almost here, extend it where it lives. Regenerate with
 
 <!-- upstream -->
 
-Listed at gaussx 0.10.0, functax 0.0.17.
+Listed at gaussx 0.11.2, functax 0.0.17.
 
 ## Upstream: `gaussx`
 
@@ -764,7 +764,10 @@ Structured operators, solvers, preconditioners and Gaussian algebra. gaussx neve
 | `DenseSolver` | class | Re-exported from `gaussx_linalg`. |
 | `DiagonalSplit` | class | Re-exported from `gaussx_linalg`. |
 | `DiagonalizedOperator` | class | Re-exported from `gaussx_linalg`. |
+| `DualDescentResult` | class | Re-exported from `gaussx_linalg`. |
+| `EigInfo` | class | Re-exported from `gaussx_linalg`. |
 | `EigenDecomposition` | class | Re-exported from `gaussx_linalg`. |
+| `EstimateInfo` | class | Re-exported from `gaussx_linalg`. |
 | `FITCPreconditioner` | class | Re-exported from `gaussx_linalg`. |
 | `GaussxDeprecationWarning` | class | Re-exported from `gaussx_linalg`. |
 | `IndefiniteSLQLogdet` | class | Re-exported from `gaussx_linalg`. |
@@ -774,6 +777,7 @@ Structured operators, solvers, preconditioners and Gaussian algebra. gaussx neve
 | `Kronecker` | class | Re-exported from `gaussx_linalg`. |
 | `KroneckerSum` | class | Re-exported from `gaussx_linalg`. |
 | `KroneckerSumSqrt` | class | Re-exported from `gaussx_linalg`. |
+| `KrylovFunction` | class | Re-exported from `gaussx_linalg`. |
 | `LSMRSolver` | class | Re-exported from `gaussx_linalg`. |
 | `LineaxSolver` | class | Re-exported from `gaussx_linalg`. |
 | `LowRankUpdate` | class | Re-exported from `gaussx_linalg`. |
@@ -797,6 +801,7 @@ Structured operators, solvers, preconditioners and Gaussian algebra. gaussx neve
 | `SparseOperator` | class | Re-exported from `gaussx_linalg`. |
 | `SparsityPattern` | class | Re-exported from `gaussx_linalg`. |
 | `SpectralFunction` | class | Re-exported from `gaussx_linalg`. |
+| `StochasticDualDescentSolver` | class | Re-exported from `gaussx_linalg`. |
 | `SumOfKroneckers` | class | Re-exported from `gaussx_linalg`. |
 | `SumOfKroneckersSqrt` | class | Re-exported from `gaussx_linalg`. |
 | `SymbolicCholesky` | class | Re-exported from `gaussx_linalg`. |
@@ -825,14 +830,15 @@ Structured operators, solvers, preconditioners and Gaussian algebra. gaussx neve
 | `diag_conditional_variance` | function | Re-exported from `gaussx_linalg`. |
 | `diag_inv` | function | Re-exported from `gaussx_linalg`. |
 | `diag_inv_structured` | function | Re-exported from `gaussx_linalg`. |
+| `diag_inv_with_info` | function | Re-exported from `gaussx_linalg`. |
+| `diag_with_info` | function | Re-exported from `gaussx_linalg`. |
 | `diagonal_tag` | constant | Re-exported from `lineax`. |
 | `discrete_lyapunov_solve` | function | Re-exported from `gaussx_linalg`. |
 | `eig` | function | Re-exported from `gaussx_linalg`. |
+| `eig_with_info` | function | Re-exported from `gaussx_linalg`. |
 | `eigh_generalized` | function | Re-exported from `gaussx_linalg`. |
 | `eigvals` | function | Re-exported from `gaussx_linalg`. |
 | `estimate_spectral_bounds` | function | Re-exported from `gaussx_linalg`. |
-| `fem_matrices` | function | Re-exported from `gaussx_linalg`. |
-| `fem_projector` | function | Re-exported from `gaussx_linalg`. |
 | `frobenius_norm` | function | Re-exported from `gaussx_linalg`. |
 | `galerkin_levels` | function | Re-exported from `gaussx_linalg`. |
 | `gauss_newton_operator` | function | Re-exported from `gaussx_linalg`. |
@@ -841,6 +847,7 @@ Structured operators, solvers, preconditioners and Gaussian algebra. gaussx neve
 | `ggn_diagonal` | function | Re-exported from `gaussx_linalg`. |
 | `grid_coupling_indices` | function | Re-exported from `gaussx_linalg`. |
 | `grid_data` | function | Re-exported from `gaussx_linalg`. |
+| `hessian_operator` | function | Re-exported from `gaussx_linalg`. |
 | `hutchinson_hessian_diag` | function | Re-exported from `gaussx_linalg`. |
 | `iid_precision` | function | Re-exported from `gaussx_linalg`. |
 | `interpolation_operator` | function | Re-exported from `gaussx_linalg`. |
@@ -872,6 +879,7 @@ Structured operators, solvers, preconditioners and Gaussian algebra. gaussx neve
 | `lower_triangular_tag` | constant | Re-exported from `lineax`. |
 | `masked_obs_covariance` | function | Re-exported from `gaussx_linalg`. |
 | `matern_spde_params` | function | Re-exported from `gaussx_linalg`. |
+| `matrix_function` | function | Re-exported from `gaussx_linalg`. |
 | `negative_semidefinite_tag` | constant | Re-exported from `lineax`. |
 | `positive_semidefinite_tag` | constant | Re-exported from `lineax`. |
 | `product_operator` | function | Re-exported from `gaussx_linalg`. |
@@ -903,6 +911,7 @@ Structured operators, solvers, preconditioners and Gaussian algebra. gaussx neve
 | `sqrt_inv_matmul` | function | Re-exported from `gaussx_linalg`. |
 | `sqrt_matmul` | function | Re-exported from `gaussx_linalg`. |
 | `stable_squared_distances` | function | Re-exported from `gaussx_linalg`. |
+| `stochastic_dual_descent` | function | Re-exported from `gaussx_linalg`. |
 | `submatrix` | function | Re-exported from `gaussx_linalg`. |
 | `sum_of_kroneckers_sample` | function | Re-exported from `gaussx_linalg`. |
 | `sum_operator` | function | Re-exported from `gaussx_linalg`. |
@@ -915,6 +924,7 @@ Structured operators, solvers, preconditioners and Gaussian algebra. gaussx neve
 | `trace` | function | Re-exported from `gaussx_linalg`. |
 | `trace_and_diag` | function | Re-exported from `gaussx_linalg`. |
 | `trace_product` | function | Re-exported from `gaussx_linalg`. |
+| `trace_with_info` | function | Re-exported from `gaussx_linalg`. |
 | `tridiagonal_solve` | function | Re-exported from `gaussx_linalg`. |
 | `tridiagonal_solve_batched` | function | Re-exported from `gaussx_linalg`. |
 | `tridiagonal_tag` | constant | Re-exported from `lineax`. |
