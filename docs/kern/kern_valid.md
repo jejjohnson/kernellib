@@ -396,7 +396,7 @@ Now all of it for ten Decembers, 2011 to 2020. Each time we see other 300 places
 
 **The Matérn 3/2 breaks more quietly,** and this is more dangerous. At 8,000 km its error goes from 0.30 to 0.40 °C. You would think that the length is not good, and you would never look for a wrong kernel.
 
-And who uses 8,000 km? The most popular [rule of thumb](#kern-ch3) for the length is the median distance between the places. Here it is 9,860 km. So the default of many programs brings you exactly there.
+And who uses 8,000 km? The most popular [rule of thumb](#kern-reach-step-1) for the length is the median distance between the places. Here it is 9,860 km. So the default of many programs brings you exactly there.
 
 :::{dropdown} Code: the map
 

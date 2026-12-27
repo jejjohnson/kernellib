@@ -92,7 +92,7 @@ L3  ✓ verb         structure  │   │   └── 2.6  Work on the output: m
 L2    adjective               │   └── 3  Before you use it
 L3  ✓ adjective    structure  │       ├── 3.1  Is it valid? Rules, traps, and writing your own
 L3  ✓ adjective               │       ├── 3.2  How much does it hold? Eigenvalues and effective rank
-L3  ○ adjective    primitive  │       └── 3.3  How far does it reach? Choosing a lengthscale without a likelihood
+L3  ✓ adjective    primitive  │       └── 3.3  How far does it reach? Choosing a lengthscale without a likelihood
                               ├── II · Kernelise a model (22): what if a straight line isn't enough?
 L2    verb                    │   ├── 4  The recipe
 L3  ○ adverb       model      │   │   ├── 4.1  Two spaces, one answer: a weight per feature, or a weight per sample
@@ -405,7 +405,7 @@ The second answer also predicts what will be cheap later, because a matrix that 
 | --- | --- | --- | --- | --- | --- |
 | 3.1 | Is it valid? Rules, traps, and writing your own | adjective | `AbstractPointwiseKernel` (structure) | a negative eigenvalue as a counterexample; traps: an RBF of great-circle distance, `Tanh`, a cosine of distance in 2-D; the three base classes | exists, [a bell that breaks a world map](#kern-valid) |
 | 3.2 | How much does it hold? Eigenvalues and effective rank | adjective | — | smoothness sets how fast eigenvalues fall, more data against more patterns, what can be compressed | exists, [one map from 260 or 909 patterns](#kern-rank) |
-| 3.3 | How far does it reach? Choosing a lengthscale without a likelihood | adjective | `estimate_lengthscale` (primitive) | median and other rules of thumb, a length per column, a grid scored by alignment, when the rules fail | new, on `estimate_lengthscale`, `lengthscale_grid`, `kernel_alignment` ([kernellib#85](https://github.com/jejjohnson/kernellib/issues/85)) |
+| 3.3 | How far does it reach? Choosing a lengthscale without a likelihood | adjective | `estimate_lengthscale` (primitive) | median and other rules of thumb, a length per column, a grid scored by alignment, when the rules fail | exists, [one length for the whole sea](#kern-reach) |
 
 **Where each answer is used.** The traps of 3.1 come back on the globe in [13.1](#kern-ch13) and between distributions in [10.3](#kern-ch10).
 The effective dimension of 3.2 sets the number of features and landmarks in [chapter 17](#kern-ch17).
