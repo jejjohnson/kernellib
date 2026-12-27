@@ -186,7 +186,10 @@ class LinearModelKernel(AbstractPointwiseKernel):
         come closer than about 3e-6, the kernel is the mean of two that have
         them moved apart by $\pm\delta$, which is off by about
         $(\delta\,\tau/\Delta)^2 / 8$, or 1e-8 a hundred steps apart, in double
-        precision. The gradient then keeps about six digits. Single precision
+        precision. A model that remembers for more than some 1500 steps has a
+        smaller $\delta$, a hundredth of what it forgets in one, so that both stay
+        stable. The gradient then keeps about six digits, and fewer with a smaller
+        $\delta$. Single precision
         keeps three digits of the kernel, and none that count of the gradient.
         Under ``jit`` or
         ``grad`` the constructor cannot see whether it needs this, so there it
@@ -487,17 +490,24 @@ def _with_distinct_modes(
     # an error of (δ τ)² from the mean of the two, of ε/δ from the eigenvectors and of
     # ε/δ² in the gradient. In single precision there is no room for the last one
     eps = float(jnp.finfo(step.dtype).eps)
-    apart = eps ** (1.0 / 3.0 if eps < 1e-12 else 0.5)
+    widest = eps ** (1.0 / 3.0 if eps < 1e-12 else 0.5)
     value = jnp.linalg.eigvals(jax.lax.stop_gradient(step))
     gap = jnp.abs(einx.subtract("wave a, wave b -> wave a b", value, value))
     gap = gap + 2.0 * jnp.eye(size, dtype=gap.dtype)
     scale = reduce(jnp.abs(value), "wave part -> wave", "max")
+    # a model that forgets slowly must still forget once it is moved, and δ τ stay small
+    # for as long as it remembers
+    margin = jnp.where(scale < 1.0, 1.0 - scale, 1.0)
+    apart = jnp.clip(0.01 * margin, eps ** (2.0 / 3.0), widest)
     close = reduce(gap, "wave a b -> wave", "min") < 0.5 * apart * scale
     if not isinstance(close, Tracer) and not bool(jnp.any(close)):
         return [step]
     order = jnp.arange(size, dtype=gap.dtype) - 0.5 * (size - 1)
-    move = apart * einx.multiply(
-        "wave, a, a b -> wave a b", close * scale, order, jnp.eye(size, dtype=gap.dtype)
+    move = einx.multiply(
+        "wave, a, a b -> wave a b",
+        close * apart * scale,
+        order,
+        jnp.eye(size, dtype=gap.dtype),
     )
     return [step + move, step - move]
 

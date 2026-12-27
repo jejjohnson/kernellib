@@ -4,6 +4,7 @@ space and gradients through the constructors."""
 
 from __future__ import annotations
 
+import einx
 import equinox as eqx
 import jax
 import jax.numpy as jnp
@@ -11,14 +12,13 @@ import numpy as np
 import pytest
 
 import kernellib as kl
+from kernellib._einx import einsum, rearrange, reduce
 
 
 # half of the wavenumbers of a box of 2π, up to 3
-_ALL = np.stack(np.meshgrid(np.arange(-3, 4), np.arange(-3, 4)), axis=-1).reshape(-1, 2)
-WAVES = jnp.asarray(
-    [k for k in _ALL.tolist() if k[1] > 0 or (k[1] == 0 and k[0] > 0)], float
-)
-SPECTRUM = jnp.exp(-0.3 * jnp.sum(WAVES**2, axis=1))
+_ALL = [(a, b) for a in range(-3, 4) for b in range(-3, 4)]
+WAVES = jnp.asarray([k for k in _ALL if k[1] > 0 or (k[1] == 0 and k[0] > 0)], float)
+SPECTRUM = jnp.exp(-0.3 * reduce(WAVES**2, "wave d -> wave", "sum"))
 MEMORY = 6.0
 
 
@@ -27,15 +27,25 @@ def _points(n, key=0, days=9.0):
     return unit * jnp.array([4.0, 5.0, days])
 
 
+def _adjoint(a):
+    return jnp.conj(rearrange(a, "... i j -> ... j i"))
+
+
+def _unit(step):
+    """Each matrix over its largest singular value."""
+    size = jax.vmap(lambda a: jnp.linalg.norm(a, ord=2))(step)
+    return einx.divide("wave a b, wave -> wave a b", step, size)
+
+
 def _random_model(key=0, size=2):
     """A step that forgets and pushes, complex and different for each wave."""
     keys = jax.random.split(jax.random.key(key), 6)
     shape = (len(WAVES), size, size)
     parts = [jax.random.normal(k, shape) for k in keys]
     step = parts[0] + 1j * parts[1]
-    step = 0.9 * step / jnp.linalg.norm(step, ord=2, axis=(1, 2), keepdims=True)
+    step = 0.9 * _unit(step)
     halves = (parts[2] + 1j * parts[3], parts[4] + 1j * parts[5])
-    push, start = (a @ jnp.conj(jnp.swapaxes(a, 1, 2)) for a in halves)
+    push, start = (a @ _adjoint(a) for a in halves)
     return step, push, start
 
 
@@ -45,7 +55,7 @@ def _dense(step, push, start, X1, X2, i, j):
     last = int(max(X1[:, 2].max(), X2[:, 2].max()))
     each = [P]
     for _ in range(last):
-        each.append(F @ each[-1] @ F.conj().swapaxes(1, 2) + Q)
+        each.append(F @ np.asarray(each[-1] @ _adjoint(F)) + Q)
     out = np.zeros((len(X1), len(X2)))
     for a, x in enumerate(np.asarray(X1)):
         for b, y in enumerate(np.asarray(X2)):
@@ -54,10 +64,15 @@ def _dense(step, push, start, X1, X2, i, j):
                 cov = np.linalg.matrix_power(F, t - s) @ each[s]
             else:
                 cov = np.linalg.matrix_power(F, s - t) @ each[t]
-                cov = cov.conj().swapaxes(1, 2)
+                cov = np.asarray(_adjoint(cov))
             wave = np.exp(1j * np.asarray(WAVES) @ (x[:2] - y[:2]))
             out[a, b] = np.sum(np.asarray(SPECTRUM) * cov[:, i, j] * wave).real
     return out
+
+
+def _alone(numbers):
+    """One number per wave as a matrix of one part."""
+    return rearrange(numbers, "wave -> wave 1 1")
 
 
 def _pairs(k, X1, X2):
@@ -79,16 +94,16 @@ def test_one_speed_for_all_waves_is_advected_with_a_memory(velocity):
     Z1, Z2 = _points(7), _points(5, key=1)
     k = kl.LinearModelKernel.from_rates(WAVES, -1 / MEMORY - 1j * WAVES @ v, SPECTRUM)
     # the periodic kernel of the spectrum, carried by v
-    lag = Z1[:, None] - Z2[None]
+    lag = einx.subtract("n1 d, n2 d -> n1 n2 d", Z1, Z2)
     moved = lag[..., :2] - v * lag[..., 2:]
-    space = jnp.sum(SPECTRUM * jnp.cos(moved @ WAVES.T), axis=-1)
+    space = jnp.cos(einsum(moved, WAVES, "n1 n2 d, wave d -> n1 n2 wave")) @ SPECTRUM
     expected = space * jnp.exp(-jnp.abs(lag[..., 2]) / MEMORY)
     assert jnp.allclose(k(Z1, Z2), expected, atol=1e-12)
     # the same from a daily step
     step = jnp.exp(-1 / MEMORY - 1j * WAVES @ v)
     push = 1.0 - jnp.abs(step) ** 2
     stepped = kl.LinearModelKernel.from_step(
-        WAVES, step[:, None, None], push[:, None, None], SPECTRUM
+        WAVES, _alone(step), _alone(push), SPECTRUM
     )
     assert jnp.allclose(stepped(Z1, Z2), expected, atol=1e-12)
 
@@ -132,13 +147,13 @@ def test_it_is_the_state_space_model_written_out(parts):
 
 def test_without_pushes_the_start_alone_is_carried():
     step, push, start = _random_model()
-    step = step / jnp.linalg.norm(step, ord=2, axis=(1, 2), keepdims=True)
+    step = _unit(step)
     X = _whole_days(8)
     k = kl.LinearModelKernel.from_step(WAVES, step, None, SPECTRUM, start=start)
     expected = _dense(step, 0.0 * push, start, X, X, 0, 0)
     assert jnp.allclose(k(X, X), expected, atol=1e-10)
     # a turn that never fades has no covariance that pushes sustain
-    turn = jnp.exp(1j * WAVES[:, :1, None])
+    turn = jnp.exp(1j * _alone(WAVES[:, 0]))
     still = jnp.ones_like(turn)
     k = kl.LinearModelKernel.from_step(WAVES, turn, None, SPECTRUM, start=still)
     assert jnp.allclose(k.diag(X), jnp.sum(SPECTRUM))
@@ -171,13 +186,13 @@ def test_two_parts_that_forget_alike(memory, other, digits):
     # what the pushes sustain, by adding up a thousand days
     sustained = np.asarray(push[0])
     for _ in range(1000):
-        sustained = step[0] @ sustained @ step[0].T + push[0]
+        sustained = step[0] @ sustained @ jnp.real(_adjoint(step[0])) + push[0]
     start = jnp.broadcast_to(sustained, step.shape)
     expected = _dense(step, push, start, X, X, 0, 0)
     size = expected[0, 0]
     gram = k(X, X)
     assert jnp.allclose(gram, expected, rtol=0, atol=digits * size)
-    assert jnp.allclose(gram, gram.T, rtol=0, atol=1e-10 * size)
+    assert jnp.allclose(gram, _adjoint(gram), rtol=0, atol=1e-10 * size)
     assert jnp.linalg.eigvalsh(gram).min() > -digits * len(X) * size
     # a start of the same size changes nothing
     begun = kl.LinearModelKernel.from_step(WAVES, step, push, SPECTRUM, start=start)
@@ -262,6 +277,20 @@ def test_a_row_cannot_ask_for_the_slope_in_time(scale):
             eqx.filter_jit(joint)(*rows)
 
 
+@pytest.mark.parametrize("forgets", [1e-8, 1e-5])
+def test_equal_memories_of_a_million_steps(forgets):
+    """Moving them apart must not make the model grow."""
+    shape = (len(WAVES), 2, 2)
+    step = jnp.broadcast_to((1.0 - forgets) * jnp.eye(2), shape)
+    push = jnp.broadcast_to(jnp.eye(2), shape)
+    k = kl.LinearModelKernel.from_step(WAVES, step, push, SPECTRUM)
+    assert jnp.real(k.rates).max() < 0.0
+    X = jnp.zeros((3, 3)).at[:, 2].set(jnp.array([0.0, 1.0, 5.0]) / (10 * forgets))
+    lag = jnp.abs(einx.subtract("a, b -> a b", X[:, 2], X[:, 2]))
+    expected = jnp.exp(lag * jnp.log1p(-forgets))
+    assert jnp.allclose(k(X, X) / k.diag(X)[0], expected, atol=1e-5)
+
+
 def test_the_gradient_in_the_pushes_alone():
     """The step is not traced then, so the constructor sees it but not the weights."""
     step, push = _pushed(9.0, 4.0)
@@ -290,7 +319,7 @@ def test_symmetric_psd_and_its_diagonal():
     ):
         gram = k.gram(X)
         assert k.is_pointwise
-        assert jnp.allclose(gram, gram.T, atol=1e-10)
+        assert jnp.allclose(gram, _adjoint(gram), atol=1e-10)
         assert jnp.linalg.eigvalsh(gram).min() > -1e-10 * jnp.trace(gram)
         assert jnp.allclose(k.diag(X), jnp.diag(gram))
         assert jnp.allclose(eqx.filter_jit(k)(X, X), gram)
@@ -343,7 +372,7 @@ def test_slopes_in_space_match_finite_differences(model):
     def moved(a, b):
         return k.pairwise(x + a * h * east, y + b * h * north)
 
-    slopes = eqx.filter_jit(kl.Derivative(k, dx=0, dy=1).elwise)(x[None], y[None])[0]
+    slopes = eqx.filter_jit(kl.Derivative(k, dx=0, dy=1).pairwise)(x, y)
     finite = moved(1, 1) - moved(1, -1) - moved(-1, 1) + moved(-1, -1)
     assert jnp.allclose(slopes, finite / (4 * h**2), rtol=1e-5)
 
@@ -367,7 +396,7 @@ def test_the_gradient_through_the_constructors(other):
     def by_step(theta):
         memory, speed, size = theta
         step, push = _pushed(memory, other)
-        turn = jnp.exp(-1j * speed * WAVES[:, 0])[:, None, None]
+        turn = jnp.exp(-1j * speed * _alone(WAVES[:, 0]))
         k = kl.LinearModelKernel.from_step(WAVES, step * turn, push, size * SPECTRUM)
         return jnp.sum(k(X, X) ** 2)
 
