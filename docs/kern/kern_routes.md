@@ -395,8 +395,12 @@ def exact(A, a, B):
 
 
 def drawn(A, a, B, many=50):
-    waves = kl.RandomFourierFeatures(many, key).fit(kl.RBF(lengthscale=8.0), jnp.asarray(A))
-    return np.asarray(waves(jnp.asarray(B))) @ ridge(np.asarray(waves(jnp.asarray(A))), a, c)
+    waves = kl.RandomFourierFeatures(many, key).fit(
+        kl.RBF(lengthscale=8.0), jnp.asarray(A)
+    )
+    return np.asarray(waves(jnp.asarray(B))) @ ridge(
+        np.asarray(waves(jnp.asarray(A))), a, c
+    )
 
 
 print(left_days(exact), left_days(drawn))  # 0.67 0.67
