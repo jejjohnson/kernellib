@@ -87,8 +87,18 @@ const level = (f, W, y, colour = "ink", more = 'stroke-dasharray="4 3"') => `<li
 // ---- pixels that show the sea or a cloud, and classifiers that are solved here
 const KIND = ["sea", "low or thin cloud", "high cloud"], CK = ["f4", "f3", "f1"], X0 = DATA.few.x, T0 = DATA.few.t, Y0 = DATA.few.y, M = X0.length, WAY = { cuts: "Two cuts in the temperature", ordered: "One line, two cuts", line_squares: "Line, squares", line_hinge: "Line, squared hinge", bell_squares: "RBF, squares", bell_hinge: "RBF, squared hinge", degrees: "RBF for the °C" };
 const average = (v) => v.reduce((a, b) => a + b, 0) / v.length, spread0 = (v) => { const m = average(v); return Math.sqrt(average(v.map((q) => (q - m) ** 2))); }, winner = (v) => v.indexOf(Math.max(...v)), signs = (y, c) => y.map((v) => (v === c ? 1 : -1));
-// the weights of one score: least squares, or the squared hinge (solve, drop the rows that are right by more than one, repeat)
-function weigh(K, t, c, hinge) { let use = t.map((_, i) => i), a; for (let k = 0; k < 40; k++) { const L = cholesky(plusRidge(use.map((i) => use.map((j) => K[i][j])), c)), b = solveWith(L, use.map((i) => t[i])); a = t.map(() => 0); use.forEach((i, n) => (a[i] = b[n])); if (!hinge) return a; const next = t.map((_, i) => i).filter((i) => t[i] * dotted(K[i], a) < 1); if (next.length === use.length && next.every((v, n) => v === use[n])) break; use = next; } return a; }
+// the weights of one score: least squares, or the squared hinge (solve, drop the rows that are right by more than one, repeat). A step that makes the loss worse is halved, or the rows can go round in a circle
+function weigh(K, t, c, hinge) {
+  const weights = (use) => { const b = solveWith(cholesky(plusRidge(use.map((i) => use.map((j) => K[i][j])), c)), use.map((i) => t[i])), a = t.map(() => 0); use.forEach((i, n) => (a[i] = b[n])); return a; };
+  const scores = (a) => K.map((r) => dotted(r, a)), loss = (a, f) => c * dotted(a, f) + f.reduce((s, v, i) => s + Math.max(0, 1 - t[i] * v) ** 2, 0), wanted = (f) => t.map((_, i) => i).filter((i) => t[i] * f[i] < 1);
+  let a = t.map(() => 0), f = a, use = wanted(f); if (!hinge) return weights(use);
+  for (let k = 0; k < 200; k++) {
+    const b = weights(use), g = scores(b), next = wanted(g); if (next.length === use.length && next.every((v, n) => v === use[n])) return b;
+    let s = 1; const part = (u, v) => u.map((q, i) => q + s * (v[i] - q)); while (s > 1e-9 && loss(part(a, b), part(f, g)) > loss(a, f)) s /= 2;
+    [a, f] = [part(a, b), part(f, g)]; use = wanted(f);
+  }
+  throw new Error("the squared hinge did not settle");
+}
 
 // ---- the picture
 function scene(box, alt) {

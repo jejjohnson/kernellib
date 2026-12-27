@@ -252,7 +252,7 @@ With 60 very cold clouds, least squares moves its border from 11.8 to 7.3 °C, a
 (kern-sky-step-4)=
 ### Step 4: Solve, drop, solve again
 
-How do we find the weights for the squared hinge? There is no closed formula, but nearly. If we knew which pixels are right by more than one, we could throw them away, and the rest would be least squares. So we guess: at first all pixels are in. We solve, look who is right by more than one, drop them, and solve again. A dropped pixel may come back later. When the same pixels stay, we are done. This is Newton's method, and here it takes about eight solves for each class.
+How do we find the weights for the squared hinge? There is no closed formula, but nearly. If we knew which pixels are right by more than one, we could throw them away, and the rest would be least squares. So we guess: at first all pixels are in. We solve, look who is right by more than one, drop them, and solve again. A dropped pixel may come back later. When the same pixels stay, we are done. This is Newton's method, and here it takes about eight solves for each class. With a small ridge the pixels can go round in a circle and never settle. Then one goes only half of the way, or less, so that the loss always falls. The figure below does this.
 
 The pixels that stay have a weight $\alpha_n$, and all others have a weight of exactly zero. They are called {term}`support vectors`.
 
@@ -297,6 +297,8 @@ def hinge(kernel, c):
                 if (after == use).all():
                     break
                 use = after
+            else:
+                raise RuntimeError("the pixels keep changing, take a larger ridge")
         shares.append((a != 0).mean(0))
         return kernel(B, A) @ a
 
