@@ -66,6 +66,8 @@ project:
                   title: "2.1 Base kernels"
                 - file: kern/kern_combine.md
                   title: "2.2 Add, multiply, scale"
+                - file: kern/kern_input.md
+                  title: "2.3 Change the input"
         - title: II · Kernelise a model
           children:
             - title: "6 · Find the structure"

@@ -439,7 +439,7 @@ Start with a sum. Then plot the parts, and look at what is left over. If the res
 (kern-combine-chapter)=
 ## The rest of the chapter
 
-We changed the output of a kernel, and the inputs stayed the same. For the next step, look again at the periodic kernel. It was an RBF, but on a circle. So it changes the *input* and then uses an old kernel. [The next page](#kern-ch2) makes a tool out of this: one length for each column, tilted axes, a globe, and a logarithm of the depth.
+We changed the output of a kernel, and the inputs stayed the same. For the next step, look again at the periodic kernel. It was an RBF, but on a circle. So it changes the *input* and then uses an old kernel. [The next page](#kern-input) makes a tool out of this: one length for each column, tilted axes, a globe, and a logarithm of the depth.
 
 (kern-combine-reference)=
 ## Words and symbols
