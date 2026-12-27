@@ -229,13 +229,14 @@ The two dots at the start lie on both sides of the Azuero peninsula: 123 km over
 (kern-panama-solved)=
 ### Running example: The first of March
 
-We take a Matérn 3/2 for all three distances, and change nothing but the table of distances. The length and the noise come from {term}`leave-one-out`, once for all ten years.
+We take a Matérn 3/2 for all three distances, and change nothing but the table of distances. In kernellib each of these kernels has a `shape`, which takes the squared distance divided by $\ell^2$. So we can give it any distance. The length and the noise come from {term}`leave-one-out`, once for all ten years.
 
 :::{dropdown} Code: the way by sea, and three maps
 
 The network here has connections to the 16 closest cells and a simple check for land. The report uses 32 and a stricter one, so the last digits can differ.
 
 ```python
+import kernellib as kl
 from scipy.sparse import coo_matrix
 from scipy.sparse.csgraph import connected_components, dijkstra
 
@@ -268,8 +269,8 @@ tables = {
 
 
 def matern(d, length):
-    a = np.sqrt(3) * np.minimum(d, 1e5) / length
-    return (1 + a) * np.exp(-a)
+    d = np.minimum(d, 1e5)  # so far that the kernel is zero
+    return np.asarray(kl.Matern(nu=1.5).shape((d / length) ** 2))
 
 
 y = warm[:, seen]
