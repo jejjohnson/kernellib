@@ -95,7 +95,7 @@ L3  ✓ adjective               │   │   ├── 3.2  How much does it hold
 L3  ✓ adjective    primitive  │   │   └── 3.3  How far does it reach? Choosing a lengthscale without a likelihood
 L2    noun                    │   └── 3b Distances
 L3  ✓ noun         structure  │       ├── 3b.1 Differences and distances: what the direction is worth
-L3  ○ noun         primitive  │       ├── 3b.2 Which distance? Straight, scaled, round the globe, round the coast
+L3  ✓ noun         primitive  │       ├── 3b.2 Which distance? Straight, scaled, round the globe, round the coast
 L3  ○ noun         primitive  │       ├── 3b.3 From distance to kernel and back
 L3  ○ adverb       primitive  │       └── 3b.4 Computing them well: rounding, batches, neighbours, slopes
                               ├── II · Kernelise a model (22): what if a straight line isn't enough?
@@ -454,7 +454,7 @@ It has the number 3b because it was added after the other chapters had their num
 | # | Tutorial | Role | You call | Key concepts | Status |
 | --- | --- | --- | --- | --- | --- |
 | 3b.1 | Differences and distances: what the direction is worth | noun | `LinearTransform` (structure) | a table of arrows against a table of numbers, a pattern that moves, a tilt, columns that go round | exists, [cold waves between seven buoys](#kern-difference) |
-| 3b.2 | Which distance? Straight, scaled, round the globe, round the coast | noun | `great_circle_distance` (primitive) | the two sides of Panama, degrees against kilometres, the shortest way by sea, which one predicts best | new |
+| 3b.2 | Which distance? Straight, scaled, round the globe, round the coast | noun | `great_circle_distance` (primitive) | the two sides of Panama, degrees against kilometres, the shortest way by sea, which one predicts best | exists, [the sea on both sides of Panama](#kern-panama) |
 | 3b.3 | From distance to kernel and back | noun | `empirical_variogram` (primitive) | which distances give a valid kernel, the distance inside a kernel, a map drawn from distances | new |
 | 3b.4 | Computing them well: rounding, batches, neighbours, slopes | adverb | `nearest_neighbors` (primitive) | memory for all pairs, the expanded square and its rounding, batches, a tree, the slope at zero | new |
 

@@ -371,7 +371,7 @@ Look at the fifth row. Straight lines with the right direction are better than t
 | [A2](#kern-difference-a2), one speed | the current turns | bands that bend, and a short $\ell_t$ | an uncertain speed, or a fit for each month |
 | The readings are close enough | buoys more than half a wave apart | two hills in the evidence | more places, or what you know about the direction |
 | The difference makes sense | longitudes over the dateline, hours over midnight | a jump in the map at one line | [go round](#kern-difference-step-4), or use a circle |
-| Straight degrees are fine | a line from the equator to Norway | 1° of longitude gets shorter | the [next page](#kern-ch3b) |
+| Straight degrees are fine | a line from the equator to Norway | 1° of longitude gets shorter | the [next page](#kern-panama) |
 
 (kern-difference-which)=
 ## Which one to take
@@ -390,7 +390,7 @@ Look at the fifth row. Straight lines with the right direction are better than t
 | Page | Question |
 |:--|:--|
 | 3b.1, this page | What is the difference, and what does the distance forget? |
-| [3b.2](#kern-ch3b) | Two places on each side of Panama: which distance is the right one? |
+| [3b.2](#kern-panama) | Two places on each side of Panama: which distance is the right one? |
 | [3b.3](#kern-ch3b) | Which distances give a kernel, and which distance is hidden in a kernel? |
 | [3b.4](#kern-ch3b) | How do we compute them for 100,000 points, and correctly? |
 
