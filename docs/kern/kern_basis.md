@@ -239,7 +239,7 @@ $$
 \phi_j(x) = \frac{1}{\sqrt{L}} \sin\left( \omega_j (x + L) \right), \qquad \omega_j = \frac{\pi j}{2 L}
 $$ (kern-basis-eq-sines)
 
-The weight of each sine is the {term}`spectral density` of the kernel at its frequency, $S(\omega_j)$. For an RBF of size one this is $\sqrt{2 \pi} \, \ell \exp(-\omega^2 \ell^2 / 2)$. [The next page](#kern-ch2) is all about it. This method works for every stationary kernel that has such a density, and you find it in many programs as "Hilbert space" or HSGP [@solin2020hilbert].
+The weight of each sine is the {term}`spectral density` of the kernel at its frequency, $S(\omega_j)$. For an RBF of size one this is $\sqrt{2 \pi} \, \ell \exp(-\omega^2 \ell^2 / 2)$. [The next page](#kern-spectrum) is all about it. This method works for every stationary kernel that has such a density, and you find it in many programs as "Hilbert space" or HSGP [@solin2020hilbert].
 
 ::::{figure}
 :label: fig-kern-basis-edge
@@ -395,7 +395,7 @@ Turn the two features. The left picture changes, and the right one doesn't.
 
 So the fit, the forecast and the error bars can't tell you which features are "the true ones". Our three patterns are special only because we asked for right angles and for the largest one first. Nature has not promised to follow this rule.
 
-What *is* unique? For a stationary and continuous kernel it is the spectrum, and this is where [the next page](#kern-ch2) starts.
+What *is* unique? For a stationary and continuous kernel it is the spectrum, and this is where [the next page](#kern-spectrum) starts.
 
 (kern-basis-solved)=
 ### Running example: The whole profile from two thermometers
@@ -489,12 +489,12 @@ This is why people use sines even if they really want an RBF. In one dimension a
 | a stationary kernel, one or two dimensions, many readings | sines on a wide box | the spectral density | `LaplaceEigenfunctionFeatures` |
 | functions from a theory: polynomials, normal modes | these functions | the projection, with all entries | `FeatureKernel`, `functax.basis` |
 | many old examples of the same thing | their patterns | their variances | `eof_basis` + `FeatureKernel` |
-| a stationary kernel in many dimensions | waves with random frequencies | all equal | `RandomFourierFeatures`, on [the next page](#kern-ch2) |
+| a stationary kernel in many dimensions | waves with random frequencies | all equal | `RandomFourierFeatures`, on [the next page](#kern-spectrum) |
 
 (kern-basis-chapter)=
 ## The rest of the chapter
 
-The sines needed a weight for each frequency, and we took it from a formula. [The next page](#kern-ch2) starts from this side. We put weights on frequencies, as we like, and look at which kernel comes out: one spike, one bump, many bumps, or a long tail.
+The sines needed a weight for each frequency, and we took it from a formula. [The next page](#kern-spectrum) starts from this side. We put weights on frequencies, as we like, and look at which kernel comes out: one spike, one bump, many bumps, or a long tail.
 
 (kern-basis-reference)=
 ## Words and symbols
