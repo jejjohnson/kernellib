@@ -114,7 +114,7 @@ L3  ✓ noun phrase  model      │   │   ├── 6.1  PCA → kernel PCA, a
 L3  ✓ noun phrase             │   │   ├── 6.2  CCA → kernel CCA: what do two fields share?  ⚒
 L3  ✓ noun phrase  model      │   │   └── 6.3  Manifold learning: kernel PCA with a kernel built from neighbours
 L2    verb                    │   ├── 7  Groups and anomalies
-L3  ○ verb                    │   │   ├── 7.1  k-means → kernel k-means and spectral clustering  ⚒
+L3  ✓ verb                    │   │   ├── 7.1  k-means → kernel k-means and spectral clustering  ⚒
 L3  ○ verb                    │   │   ├── 7.2  A boundary → anomaly detection: what looks unusual?  ⚒
 L3  ○ verb         model      │   │   └── 7.3  A difference → anomalous change detection: which change is unusual?
 L2    verb                    │   ├── 8  Dependence: measure it, remove it, seek it
@@ -489,7 +489,7 @@ The part explains why this works, applies it to one model after another, and end
 | Local average | kernel smoothing ([5.4](#kern-ch5)), and attention ([5.5](#kern-ch5)) | average |
 | PCA | kernel PCA ([6.1](#kern-ch6)) | decompose |
 | CCA | kernel CCA ([6.2](#kern-ch6)) | decompose a pair |
-| k-means | kernel k-means ([7.1](#kern-ch7)) | average within groups |
+| k-means | kernel k-means ([7.1](#kern-groups)) | average within groups |
 | A boundary around the data | anomaly detection, with a one-class model ([7.2](#kern-ch7)) | solve with limits |
 | The difference of two images | anomalous change detection ([7.3](#kern-ch7)) | solve |
 | Correlation | HSIC ([8.1](#kern-ch8)) | average the product of two |
@@ -710,7 +710,7 @@ The season, the light and the sensor change every pixel, and the method learns t
 
 | # | Tutorial | Role | You call | Key concepts | Status |
 | --- | --- | --- | --- | --- | --- |
-| 7.1 ⚒ | k-means → kernel k-means and spectral clustering | verb | — | distances to a mean that is never formed, restarts, the relaxation, choosing the number of groups | new ([manipy#45](https://github.com/jejjohnson/manipy/issues/45) for spectral clustering) |
+| 7.1 ⚒ | k-means → kernel k-means and spectral clustering | verb | — | distances to a mean that is never formed, restarts, the relaxation, choosing the number of groups | exists, [water samples from three seas](#kern-groups); the estimators are still to be built ([manipy#45](https://github.com/jejjohnson/manipy/issues/45) for spectral clustering) |
 | 7.2 ⚒ | A boundary → anomaly detection: what looks unusual? | verb | — | a one-class boundary from normal samples only, the share allowed outside, boundary against density | new |
 | 7.3 | A difference → anomalous change detection: which change is unusual? | verb | `KRR` (model) | change everywhere against change in one place, ordinary values in an unusual pair, scoring the pair against predicting one image from the other, planted changes as the truth | new, on `KRR`, `to_operator` |
 
