@@ -372,7 +372,7 @@ One map with one set of places says little: with the set in the code above, cutt
 | [3b.1](#kern-difference) | What is the difference, and what does the distance forget? |
 | 3b.2, this page | Which distance is the right one? |
 | [3b.3](#kern-hidden) | Which distances give a kernel, and which distance is hidden in a kernel? |
-| [3b.4](#kern-ch3b) | How do we compute them for 100,000 points, and correctly? |
+| [3b.4](#kern-crowd) | How do we compute them for 100,000 points, and correctly? |
 
 (kern-panama-reference)=
 ## Words and symbols
