@@ -86,7 +86,7 @@ L2    noun                    │   ├── 2  Build one
 L3  ✓ noun         structure  │   │   ├── 2.1  Base kernels: smoothness, length, variance
 L3  ✓ verb         structure  │   │   ├── 2.2  Work on the function: add, multiply, scale, mix
 L3  ✓ verb         structure  │   │   ├── 2.3  Work on the input: scale, ARD, tilt, coordinates, warp
-L3  ○ verb         structure  │   │   ├── 2.4  Work on the basis: any features, and the full kernel they equal
+L3  ✓ verb         structure  │   │   ├── 2.4  Work on the basis: any features, and the full kernel they equal
 L3  ○ verb         structure  │   │   ├── 2.5  Work on the spectrum: pick the frequencies, get the kernel
 L3  ○ verb         structure  │   │   └── 2.6  Work on the output: many outputs, one kernel
 L2    adjective               │   └── 3  Before you use it
@@ -317,7 +317,7 @@ The last picture shows what the choice does to a prediction, long before any the
 | 2.1 | Base kernels: smoothness, length, variance | noun | `Matern` (structure) | RBF, Matérn, rational quadratic, periodic, linear and polynomial, read from their curves, draws and fits | exists, [ten years off Nice](#kern-base) |
 | 2.2 | Work on the function: add, multiply, scale, mix | verb | `Sum` (structure) | sums for "and", products for "while", an amplitude $a(\vect{x})$; why the result stays valid | exists, [a season with weather](#kern-combine) |
 | 2.3 | Work on the input: scale, ARD, tilt, coordinates, warp | verb | `Warped` (structure) | choosing columns, a Cholesky tilt, cyclic time, longitude and latitude in 3-D, log axes; what each map keeps or breaks | exists, [the warm layer of the sea](#kern-input) |
-| 2.4 | Work on the basis: any features, and the full kernel they equal | verb | `FeatureKernel` (structure) | features plus weights, finite rank, cosines that sum to the periodic kernel, sines on a box; projecting a kernel onto any basis, which representations are one-to-one | moves here, on `FeatureKernel`, `PeriodicFeatures`, `LaplaceEigenfunctionFeatures`, `functax.basis` |
+| 2.4 | Work on the basis: any features, and the full kernel they equal | verb | `FeatureKernel` (structure) | features plus weights, finite rank, cosines that sum to the periodic kernel, sines on a box; projecting a kernel onto any basis, which representations are one-to-one | exists, [two thermometers and three patterns](#kern-basis) |
 | 2.5 | Work on the spectrum: pick the frequencies, get the kernel | verb | `RandomFourierFeatures` (structure) | one spike, a few spikes, one bump, bumps anywhere, heavy tails; random draws from a spectrum; weights on pairs of frequencies | new, on `Cosine`, `RBF`, `RandomFourierFeatures` |
 | 2.6 | Work on the output: many outputs, one kernel | verb | `Product` (structure) | the output's number as an input, shared patterns, coarse and fine versions | new, on `FeatureKernel`, `ActiveDims`, `Product` |
 

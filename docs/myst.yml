@@ -68,6 +68,8 @@ project:
                   title: "2.2 Add, multiply, scale"
                 - file: kern/kern_input.md
                   title: "2.3 Change the input"
+                - file: kern/kern_basis.md
+                  title: "2.4 Start from features"
         - title: II · Kernelise a model
           children:
             - title: "6 · Find the structure"
