@@ -453,7 +453,7 @@ And $\mat{B}$ has $P (P + 1) / 2$ numbers to learn. For ten outputs these are 55
 (kern-output-chapter)=
 ## The end of the chapter
 
-We have now five ways to make a new kernel: combine two, change the input, start from features, put weight on frequencies, and add an output. In all of them the rules kept us safe, and the result was always valid. [The next chapter](#kern-ch3) is about the kernels that don't come from these rules. Is a formula that you wrote yourself really a kernel? How much can it hold? And how far does it reach?
+We have now five ways to make a new kernel: combine two, change the input, start from features, put weight on frequencies, and add an output. In all of them the rules kept us safe, and the result was always valid. [The next chapter](#kern-valid) is about the kernels that don't come from these rules. Is a formula that you wrote yourself really a kernel? How much can it hold? And how far does it reach?
 
 (kern-output-reference)=
 ## Words and symbols
