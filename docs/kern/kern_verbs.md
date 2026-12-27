@@ -378,7 +378,7 @@ $$
 \hat{\vect{f}} = \bar{y} + \sum_{j=1}^{N} \frac{\gamma_j}{\gamma_j + \lambda N} \, \vect{u}_j \, (\vect{u}_j^\top \vect{y})
 $$ (kern-verbs-eq-shrink)
 
-**So solving is decomposing, shrinking and putting together again.** Coordinates with large $\gamma_j$ stay as they are, and those with small ones disappear. This is the green line in the figure. Only 27 of the 597 are kept by more than one half. We have 597 weights, but the fit is only as free as 30 or so numbers. [Chapter 3](#kern-ch3) uses this to say how much a kernel can hold, and [chapter 17](#kern-ch17) to save work.
+**So solving is decomposing, shrinking and putting together again.** Coordinates with large $\gamma_j$ stay as they are, and those with small ones disappear. This is the green line in the figure. Only 27 of the 597 are kept by more than one half. We have 597 weights, but the fit is only as free as 30 or so numbers. [Page 3.2](#kern-rank) uses this to say how much a kernel can hold, and [chapter 17](#kern-ch17) to save work.
 
 *This verb in the series:* [chapter 6](#kern-ch6) and [chapter 7](#kern-ch7).
 
