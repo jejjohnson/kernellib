@@ -107,6 +107,12 @@ class Derivative(AbstractPointwiseKernel):
         if self.dx is None and self.dy is None:
             raise ValueError("Derivative needs dx, dy or both.")
         _check_differentiable(self.kernel, "Derivative")
+        rough = {self.dx, self.dy} & set(self.kernel._rough_dims)
+        if rough:
+            raise ValueError(
+                f"Derivative: the sample paths of {type(self.kernel).__name__} have no "
+                f"derivative along column {rough.pop()}."
+            )
 
     def pairwise(
         self, x: Float[Array, " D"], y: Float[Array, " D"]

@@ -143,6 +143,11 @@ class AbstractKernel(eqx.Module):
         """
         return False
 
+    @property
+    def _rough_dims(self) -> tuple[int, ...]:
+        """Input columns along which the GP has no derivative; `Derivative` reads it."""
+        return ()
+
     def elwise(
         self, X1: Float[Array, "N D"], X2: Float[Array, "N D"]
     ) -> Float[Array, " N"]:

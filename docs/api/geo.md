@@ -734,9 +734,60 @@ uncertain = kl.RandomAdvectionRBF(wind, 3.0 * jnp.eye(2), lengthscale=2.0)
 A deterministic wind that varies in space or time (true Lagrangian
 trajectories) is out of scope; it belongs with plumax's forward models.
 
+Not every wave moves at one speed. In a rotating ocean the long Rossby waves
+outrun the short ones, and two layers pass energy to each other.
+`LinearModelKernel` starts from the step of a linear model with random pushes,
+
+$$
+x_{t + \Delta}(\kappa) = F(\kappa)\, x_t(\kappa) + \eta_t(\kappa),
+\qquad \eta_t(\kappa) \sim \mathcal N\bigl(0, \Sigma_\eta(\kappa)\bigr),
+$$
+
+one small matrix $F$ per wavenumber $\kappa$, and gives the covariance that
+the pushes sustain. Mapping points with it equals running a Kalman smoother
+with that model. The physics is the choice of $F$:
+
+| Physics | Parts of the state | $F(\kappa)$ over $\Delta$ |
+| --- | --- | --- |
+| nothing moves, memory $T$ | 1 | $e^{-\Delta / T}$ |
+| one wave rule $\omega(\kappa)$ | 1 | $e^{-\Delta / T - \mathrm i \omega \Delta}$ |
+| a rule, and pushes that last | 2 | the rule, and the memory of the push |
+| a linearised layered model | its layers | the matrix exponential of the model |
+
+```python
+import jax.numpy as jnp
+import kernellib as kl
+
+# half of the wavenumbers of a periodic box of 1000 km, down to 100 km
+one_way = 2 * jnp.pi / 1000.0 * jnp.arange(-10, 11)
+kx, ky = (a.ravel() for a in jnp.meshgrid(one_way, one_way))
+half = (ky > 0) | ((ky == 0) & (kx > 0))
+waves = jnp.stack([kx, ky], axis=1)[half]  # rad / km
+size = jnp.sum(waves**2, axis=1)
+
+# Rossby waves: ω = −β κ_x / (|κ|² + 1/L²), with a memory of 25 days
+omega = -1.5e-3 * waves[:, 0] / (size + 30.0**-2)
+spectrum = jnp.exp(-0.5 * 60.0**2 * size)
+variances = 0.01 * spectrum / jnp.sum(spectrum)  # (10 cm)² in all
+rossby = kl.LinearModelKernel.from_rates(waves, -1 / 25.0 - 1j * omega, variances)
+
+# the same field with pushes that last for five days
+keep, lasts = jnp.exp(-1 / 25.0 - 1j * omega), jnp.full(len(waves), jnp.exp(-1 / 5.0))
+zero, one = jnp.zeros(len(waves)), jnp.ones(len(waves))
+step = jnp.stack([jnp.stack([keep, one], 1), jnp.stack([zero, lasts], 1)], 1)
+push = jnp.stack([jnp.stack([zero, zero], 1), jnp.stack([zero, spectrum], 1)], 1)
+pushed = kl.LinearModelKernel.from_step(waves, step, push, one)
+pushed = pushed * (0.01 / pushed.diag(jnp.zeros((1, 3)))[0])  # (10 cm)² again
+```
+
+Use `from_rates` for waves faster than half a turn per step, such as tides
+under a daily model.
+
 ::: kernellib.Advected
 
 ::: kernellib.RandomAdvectionRBF
+
+::: kernellib.LinearModelKernel
 
 ## Kernels on a triangle mesh
 

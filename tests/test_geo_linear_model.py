@@ -1,0 +1,371 @@
+"""`LinearModelKernel`: its special cases (still, drifting, a single wave), the
+state-space model written out densely, equal memories, long time axes, slopes in
+space and gradients through the constructors."""
+
+from __future__ import annotations
+
+import equinox as eqx
+import jax
+import jax.numpy as jnp
+import numpy as np
+import pytest
+
+import kernellib as kl
+
+
+# half of the wavenumbers of a box of 2π, up to 3
+_ALL = np.stack(np.meshgrid(np.arange(-3, 4), np.arange(-3, 4)), axis=-1).reshape(-1, 2)
+WAVES = jnp.asarray(
+    [k for k in _ALL.tolist() if k[1] > 0 or (k[1] == 0 and k[0] > 0)], float
+)
+SPECTRUM = jnp.exp(-0.3 * jnp.sum(WAVES**2, axis=1))
+MEMORY = 6.0
+
+
+def _points(n, key=0, days=9.0):
+    unit = jax.random.uniform(jax.random.key(key), (n, 3))
+    return unit * jnp.array([4.0, 5.0, days])
+
+
+def _random_model(key=0, size=2):
+    """A step that forgets and pushes, complex and different for each wave."""
+    keys = jax.random.split(jax.random.key(key), 6)
+    shape = (len(WAVES), size, size)
+    parts = [jax.random.normal(k, shape) for k in keys]
+    step = parts[0] + 1j * parts[1]
+    step = 0.9 * step / jnp.linalg.norm(step, ord=2, axis=(1, 2), keepdims=True)
+    halves = (parts[2] + 1j * parts[3], parts[4] + 1j * parts[5])
+    push, start = (a @ jnp.conj(jnp.swapaxes(a, 1, 2)) for a in halves)
+    return step, push, start
+
+
+def _dense(step, push, start, X1, X2, i, j):
+    """The covariance at whole steps, from x_{t+1} = F x_t + η written out."""
+    F, Q, P = (np.asarray(a) for a in (step, push, start))
+    last = int(max(X1[:, 2].max(), X2[:, 2].max()))
+    each = [P]
+    for _ in range(last):
+        each.append(F @ each[-1] @ F.conj().swapaxes(1, 2) + Q)
+    out = np.zeros((len(X1), len(X2)))
+    for a, x in enumerate(np.asarray(X1)):
+        for b, y in enumerate(np.asarray(X2)):
+            t, s = int(x[2]), int(y[2])
+            if t >= s:
+                cov = np.linalg.matrix_power(F, t - s) @ each[s]
+            else:
+                cov = np.linalg.matrix_power(F, s - t) @ each[t]
+                cov = cov.conj().swapaxes(1, 2)
+            wave = np.exp(1j * np.asarray(WAVES) @ (x[:2] - y[:2]))
+            out[a, b] = np.sum(np.asarray(SPECTRUM) * cov[:, i, j] * wave).real
+    return out
+
+
+def _pairs(k, X1, X2):
+    return jax.vmap(lambda x: jax.vmap(lambda y: k.pairwise(x, y))(X2))(X1)
+
+
+def _whole_days(n, key=0):
+    X = _points(n, key)
+    return X.at[:, 2].set(jnp.floor(X[:, 2]))
+
+
+# -- special cases ------------------------------------------------------------
+
+
+@pytest.mark.parametrize("velocity", [(0.0, 0.0), (0.7, -0.3)])
+def test_one_speed_for_all_waves_is_advected_with_a_memory(velocity):
+    # under half a turn a day for every wave, so that a daily step can hold it
+    v = jnp.array(velocity)
+    Z1, Z2 = _points(7), _points(5, key=1)
+    k = kl.LinearModelKernel.from_rates(WAVES, -1 / MEMORY - 1j * WAVES @ v, SPECTRUM)
+    # the periodic kernel of the spectrum, carried by v
+    lag = Z1[:, None] - Z2[None]
+    moved = lag[..., :2] - v * lag[..., 2:]
+    space = jnp.sum(SPECTRUM * jnp.cos(moved @ WAVES.T), axis=-1)
+    expected = space * jnp.exp(-jnp.abs(lag[..., 2]) / MEMORY)
+    assert jnp.allclose(k(Z1, Z2), expected, atol=1e-12)
+    # the same from a daily step
+    step = jnp.exp(-1 / MEMORY - 1j * WAVES @ v)
+    push = 1.0 - jnp.abs(step) ** 2
+    stepped = kl.LinearModelKernel.from_step(
+        WAVES, step[:, None, None], push[:, None, None], SPECTRUM
+    )
+    assert jnp.allclose(stepped(Z1, Z2), expected, atol=1e-12)
+
+
+def test_it_agrees_with_advected():
+    """One wave under `Cosine` moves as `Advected` moves it."""
+    wave, v = jnp.array([[1.2]]), jnp.array([0.4])
+    k = kl.LinearModelKernel.from_rates(wave, -1 / MEMORY - 1j * wave @ v, [0.8])
+    cosine = 0.8 * kl.Cosine(period=2 * jnp.pi / 1.2)
+    memory = kl.Matern(nu=0.5, lengthscale=MEMORY).select((1,))
+    Z = _points(8)[:, 1:]
+    expected = cosine(Z @ jnp.array([[1.0], [-0.4]]), Z @ jnp.array([[1.0], [-0.4]]))
+    assert jnp.allclose(k(Z, Z), expected * memory(Z, Z), atol=1e-12)
+
+
+def test_a_wave_moves_at_its_phase_speed():
+    wave = jnp.array([[0.6, 0.8]])  # |κ| = 1
+    k = kl.LinearModelKernel.from_rates(wave, -1j * jnp.array([0.3]), [2.0])
+    here = jnp.array([1.0, 2.0, 5.0])
+    crest = here + jnp.array([0.6 * 0.3, 0.8 * 0.3, 1.0]) * 4.0
+    assert jnp.allclose(k.pairwise(here, crest), 2.0)
+    assert jnp.allclose(k.pairwise(crest, here), 2.0)
+
+
+# -- the model written out ----------------------------------------------------
+
+
+@pytest.mark.parametrize("parts", [(0, 0), (0, 1), (1, 0), (1, 1)])
+def test_it_is_the_state_space_model_written_out(parts):
+    step, push, start = _random_model()
+    X1, X2 = _whole_days(9), _whole_days(8, key=1)
+    k = kl.LinearModelKernel.from_step(
+        WAVES, step, push, SPECTRUM, start=start, parts=parts
+    )
+    expected = _dense(step, push, start, X1, X2, *parts)
+    assert jnp.allclose(k(X1, X2), expected, rtol=1e-10, atol=1e-10)
+    assert jnp.allclose(_pairs(k, X1, X2), expected, rtol=1e-10, atol=1e-10)
+    assert not k.is_stationary
+    assert k.is_psd == (parts[0] == parts[1])
+
+
+def test_without_pushes_the_start_alone_is_carried():
+    step, push, start = _random_model()
+    step = step / jnp.linalg.norm(step, ord=2, axis=(1, 2), keepdims=True)
+    X = _whole_days(8)
+    k = kl.LinearModelKernel.from_step(WAVES, step, None, SPECTRUM, start=start)
+    expected = _dense(step, 0.0 * push, start, X, X, 0, 0)
+    assert jnp.allclose(k(X, X), expected, atol=1e-10)
+    # a turn that never fades has no covariance that pushes sustain
+    turn = jnp.exp(1j * WAVES[:, :1, None])
+    still = jnp.ones_like(turn)
+    k = kl.LinearModelKernel.from_step(WAVES, turn, None, SPECTRUM, start=still)
+    assert jnp.allclose(k.diag(X), jnp.sum(SPECTRUM))
+    with pytest.raises(Exception, match="sustain no covariance"):
+        kl.LinearModelKernel.from_step(WAVES, turn, still, SPECTRUM)
+
+
+def _pushed(memory, other):
+    """A field and a push that lasts, which the field adds up."""
+    keep, lasts = jnp.exp(-1 / memory), jnp.exp(-1 / other)
+    step = jnp.array([[keep, 1.0], [0.0, lasts]])
+    push = jnp.diag(jnp.array([0.0, 1.0]))
+    shape = (len(WAVES), 2, 2)
+    return jnp.broadcast_to(step, shape), jnp.broadcast_to(push, shape)
+
+
+@pytest.mark.parametrize(
+    ("memory", "other", "digits"),
+    [
+        (8.79, 8.82, 1e-10),
+        # equal, where the kernel is the mean of two that have the memories apart
+        (8.8, 8.8, 1e-7),
+        (8.8, 8.8 + 1e-6, 1e-7),
+    ],
+)
+def test_two_parts_that_forget_alike(memory, other, digits):
+    step, push = _pushed(memory, other)
+    X = _whole_days(40).at[:, 2].multiply(4.0)
+    k = kl.LinearModelKernel.from_step(WAVES, step, push, SPECTRUM)
+    # what the pushes sustain, by adding up a thousand days
+    sustained = np.asarray(push[0])
+    for _ in range(1000):
+        sustained = step[0] @ sustained @ step[0].T + push[0]
+    start = jnp.broadcast_to(sustained, step.shape)
+    expected = _dense(step, push, start, X, X, 0, 0)
+    size = expected[0, 0]
+    gram = k(X, X)
+    assert jnp.allclose(gram, expected, rtol=0, atol=digits * size)
+    assert jnp.allclose(gram, gram.T, rtol=0, atol=1e-10 * size)
+    assert jnp.linalg.eigvalsh(gram).min() > -digits * len(X) * size
+    # a start of the same size changes nothing
+    begun = kl.LinearModelKernel.from_step(WAVES, step, push, SPECTRUM, start=start)
+    assert jnp.allclose(begun(X, X), expected, rtol=0, atol=digits * size)
+
+
+# -- contracts ----------------------------------------------------------------
+
+
+def _turning(degrees):
+    """A state that turns by an angle per day, pushed in its second part."""
+    a = jnp.deg2rad(degrees)
+    turn = jnp.array([[jnp.cos(a), -jnp.sin(a)], [jnp.sin(a), jnp.cos(a)]])
+    shape = (len(WAVES), 2, 2)
+    push = jnp.diag(jnp.array([0.0, 1.0]))
+    return jnp.broadcast_to(0.9 * turn, shape), jnp.broadcast_to(push, shape)
+
+
+def test_it_warns_where_the_half_days_are_no_covariance():
+    hours = jnp.zeros((60, 3)).at[:, 2].set(0.5 * jnp.arange(60))
+    with pytest.warns(UserWarning, match="between whole steps"):
+        k = kl.LinearModelKernel.from_step(WAVES, *_turning(140.0), SPECTRUM)
+    assert jnp.linalg.eigvalsh(k(hours, hours)).min() < -0.01 * k.diag(hours)[0]
+    whole = hours[::2]
+    assert jnp.linalg.eigvalsh(k(whole, whole)).min() > 0.0
+
+
+@pytest.mark.filterwarnings("error")
+@pytest.mark.parametrize("model", [_turning(45.0), _pushed(8.79, 8.82), _pushed(25, 5)])
+def test_a_slow_model_is_a_covariance_at_any_time(model):
+    k = kl.LinearModelKernel.from_step(WAVES, *model, SPECTRUM)
+    times = jnp.sort(jax.random.uniform(jax.random.key(3), (60,), maxval=30.0))
+    X = jnp.zeros((60, 3)).at[:, 2].set(times)
+    assert jnp.linalg.eigvalsh(k(X, X)).min() > -1e-10 * k.diag(X)[0]
+
+
+def test_single_precision_stays_single_and_keeps_three_digits():
+    step, push = _pushed(8.8, 8.8)
+    X = _points(20, days=60.0)
+    exact = kl.LinearModelKernel.from_step(WAVES, step, push, SPECTRUM)(X, X)
+    given = [a.astype(jnp.float32) for a in (WAVES, step, push, SPECTRUM)]
+    for build in (
+        kl.LinearModelKernel.from_step,
+        eqx.filter_jit(kl.LinearModelKernel.from_step),
+    ):
+        k = build(*given)
+        gram = k(X.astype(jnp.float32), X.astype(jnp.float32))
+        assert k.rates.dtype == jnp.complex64
+        assert gram.dtype == jnp.float32
+        assert jnp.allclose(gram, exact, rtol=0, atol=2e-3 * exact[0, 0])
+
+
+def test_it_has_no_slope_in_time():
+    k = kl.LinearModelKernel.from_rates(WAVES, 0.0 * SPECTRUM - 0.1, SPECTRUM)
+    with pytest.raises(ValueError, match="no derivative along column 2"):
+        kl.Derivative(k, dx=2, dy=2)
+
+
+@pytest.mark.filterwarnings("ignore:.*between whole steps")
+def test_symmetric_psd_and_its_diagonal():
+    step, push, start = _random_model()
+    # a model that changes this much in a day is a covariance at whole days alone
+    X = _whole_days(30)
+    for k in (
+        kl.LinearModelKernel.from_step(WAVES, step, push, SPECTRUM),
+        kl.LinearModelKernel.from_step(WAVES, step, push, SPECTRUM, start=start),
+    ):
+        gram = k.gram(X)
+        assert k.is_pointwise
+        assert jnp.allclose(gram, gram.T, atol=1e-10)
+        assert jnp.linalg.eigvalsh(gram).min() > -1e-10 * jnp.trace(gram)
+        assert jnp.allclose(k.diag(X), jnp.diag(gram))
+        assert jnp.allclose(eqx.filter_jit(k)(X, X), gram)
+    assert k(X[:0], X).shape == (0, 30)
+
+
+@pytest.mark.parametrize("days", [0.0, 9.0])
+def test_ten_thousand_days_later_nothing_changes(days):
+    step, push, _ = _random_model()
+    k = kl.LinearModelKernel.from_step(WAVES, step, push, SPECTRUM)
+    X = _points(10, days=days)
+    later = X.at[:, 2].add(10_000.0)
+    assert k.is_stationary
+    assert k.shift(3.0) is k
+    # the times keep 1e-12 of their digits
+    assert jnp.allclose(k(later, later), k(X, X), atol=1e-9)
+
+
+def test_a_span_of_many_memories_neither_overflows_nor_breaks_the_gradient():
+    rates = jnp.full(len(WAVES), -1.0 + 0.3j)
+    X = _points(6).at[:, 2].set(jnp.array([0.0, 0.5, 1.0, 5e3, 5e3 + 0.5, 1e4]))
+
+    def total(scale):
+        k = kl.LinearModelKernel.from_rates(WAVES, scale * rates, SPECTRUM)
+        return jnp.sum(k(X, X) ** 2)
+
+    k = kl.LinearModelKernel.from_rates(WAVES, rates, SPECTRUM)
+    assert jnp.allclose(k(X, X), _pairs(k, X, X), atol=1e-12)
+    assert k(X, X)[0, 5] == 0.0
+    slope = jax.grad(total)(1.0)
+    finite = (total(1.0 + 1e-5) - total(1.0 - 1e-5)) / 2e-5
+    assert jnp.allclose(slope, finite, rtol=1e-6)
+
+
+@pytest.mark.parametrize("model", ["rates", "step", "start"])
+def test_slopes_in_space_match_finite_differences(model):
+    step, push, start = _random_model()
+    k = {
+        "rates": lambda: kl.LinearModelKernel.from_rates(
+            WAVES, -1 / MEMORY - 1j * WAVES[:, 0], SPECTRUM
+        ),
+        "step": lambda: kl.LinearModelKernel.from_step(WAVES, step, push, SPECTRUM),
+        "start": lambda: kl.LinearModelKernel.from_step(
+            WAVES, step, push, SPECTRUM, start=start
+        ),
+    }[model]()
+    x, y = _points(2)
+    h, east, north = 1e-4, jnp.array([1.0, 0, 0]), jnp.array([0, 1.0, 0])
+
+    def moved(a, b):
+        return k.pairwise(x + a * h * east, y + b * h * north)
+
+    slopes = eqx.filter_jit(kl.Derivative(k, dx=0, dy=1).elwise)(x[None], y[None])[0]
+    finite = moved(1, 1) - moved(1, -1) - moved(-1, 1) + moved(-1, -1)
+    assert jnp.allclose(slopes, finite / (4 * h**2), rtol=1e-5)
+
+
+def test_a_field_and_its_slopes_in_one_covariance():
+    k = kl.LinearModelKernel.from_rates(WAVES, -1 / MEMORY - 1j * WAVES[:, 0], SPECTRUM)
+    X = _points(4)
+    rows = kl.derivative_inputs(X, dims=(0, 1))
+    gram = eqx.filter_jit(kl.DerivativeIndexed(k))(rows, rows)
+    assert jnp.allclose(gram[:4, :4], k(X, X))
+    # the variance of ∂f/∂x is ∑ σ² κ_x²
+    assert jnp.allclose(gram[4, 4], jnp.sum(SPECTRUM * WAVES[:, 0] ** 2))
+    assert jnp.linalg.eigvalsh(gram).min() > -1e-9
+
+
+# the memories apart and equal: the gradient must cross the point where they meet
+@pytest.mark.parametrize("other", [3.0, 8.0])
+def test_the_gradient_through_the_constructors(other):
+    X = _points(8)
+
+    def by_step(theta):
+        memory, speed, size = theta
+        step, push = _pushed(memory, other)
+        turn = jnp.exp(-1j * speed * WAVES[:, 0])[:, None, None]
+        k = kl.LinearModelKernel.from_step(WAVES, step * turn, push, size * SPECTRUM)
+        return jnp.sum(k(X, X) ** 2)
+
+    def by_rates(theta):
+        memory, speed, size = theta
+        rates = -1 / memory - 1j * speed * WAVES[:, 0]
+        k = kl.LinearModelKernel.from_rates(WAVES, rates, size * SPECTRUM)
+        return jnp.sum(k(X, X) ** 2)
+
+    theta = jnp.array([8.0, 0.2, 0.7])
+    for loss in (by_step, by_rates):
+        loss = jax.jit(loss)
+        slope = jax.jit(jax.grad(loss))(theta)
+        finite = [
+            (loss(theta + 1e-3 * e) - loss(theta - 1e-3 * e)) / 2e-3 for e in jnp.eye(3)
+        ]
+        # equal memories leave the gradient six digits of its largest entry
+        assert jnp.allclose(
+            slope, jnp.array(finite), rtol=1e-4, atol=1e-5 * jnp.abs(slope).max()
+        )
+
+
+@pytest.mark.parametrize(
+    ("change", "match"),
+    [
+        ({"step": jnp.ones((3, 2, 2))}, "one square matrix per wave"),
+        ({"push": None}, "the pushes, the start"),
+        ({"push": jnp.ones((len(WAVES), 1, 1))}, "push must have the shape"),
+        ({"parts": (0, 2)}, "are not among"),
+    ],
+)
+def test_it_refuses_shapes_that_disagree(change, match):
+    step, push, _ = _random_model()
+    given = {"waves": WAVES, "step": step, "push": push, "weights": SPECTRUM}
+    with pytest.raises(ValueError, match=match):
+        kl.LinearModelKernel.from_step(**{**given, **change})
+
+
+def test_it_refuses_the_wrong_columns_and_rates():
+    k = kl.LinearModelKernel.from_rates(WAVES, 0.0 * SPECTRUM, SPECTRUM)
+    with pytest.raises(ValueError, match="expects"):
+        k(jnp.zeros((2, 2)), jnp.zeros((2, 2)))
+    with pytest.raises(ValueError, match="one value per wave"):
+        kl.LinearModelKernel.from_rates(WAVES, SPECTRUM[:2], SPECTRUM)
