@@ -87,6 +87,7 @@ project:
                 - file: kern/kern_difference.md
                   title: "3b.1 Differences and distances"
                 - file: kern/kern_panama.md
+                - file: kern/kern_hidden.md
                   title: "3b.2 Which distance?"
         - title: II · Kernelise a model
           children:
