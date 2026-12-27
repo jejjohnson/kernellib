@@ -13,7 +13,7 @@ abbreviations:
 
 +++ {"part": "abstract"}
 
-In this tutorial we take a linear method and bend it. A weather satellite measures the temperature of the sea in the infrared, but it sees it about 6 °C too cold, because the damp air is in the way. A linear regression on four numbers brings the error down to 0.77 °C, but at the edge of the view it is still too cold. We repair it in two ways. The first way makes new columns, and leaves the method alone. The second way changes the dot product, and never makes a column. With the same products inside, both give the same answer to nine digits. The second way also works with an endless list of columns, and we end with 0.67 °C. At the end we look at a method that can't be bent in the second way: the decision tree.
+In this tutorial we take a linear method and bend it. A weather satellite measures the temperature of the sea in the infrared, but it sees it about 6 °C too cold, because the damp air is in the way. A linear regression on four numbers brings the error down to 0.76 °C, but at the edge of the view it is still too cold. We repair it in two ways. The first way makes new columns, and leaves the method alone. The second way changes the dot product, and never makes a column. With the same products inside, both give the same answer to nine digits. The second way also works with an endless list of columns, and we end with 0.67 °C. At the end we look at a method that can't be bent in the second way: the decision tree.
 
 +++
 
@@ -157,7 +157,7 @@ We take out the mean of each column and divide by its standard deviation. A prod
 (kern-routes-step-1)=
 ### Step 1: Where the straight line fails
 
-First the plain method, a ridge regression on the four columns. We always guess one day from the other eleven, because pixels of the same day are neighbours and share their weather. The error is 0.77 °C. This is much better than 6 °C, but look at what is left over.
+First the plain method, a ridge regression on the four columns. We always guess one day from the other eleven, because pixels of the same day are neighbours and share their weather. The error is 0.76 °C. This is much better than 6 °C, but look at what is left over.
 
 ::::{figure}
 :label: fig-kern-routes-bend
@@ -222,7 +222,7 @@ for p in 1, 2, 3:
 # 1 5 0.76, 2 15 0.68, 3 35 0.67
 ```
 
-We use the same ridge for all three here. The numbers in the text choose it for each day from the other days, and they differ by 0.01 °C at most.
+We use the same ridge for all three here. The numbers in the text choose it for each day from the other days, and they are the same to 0.01 °C.
 :::
 
 But what if you don't know them? Then you take all of them, and here is the problem. There are $R = \binom{D + p}{p}$ products of up to $p$ columns.
@@ -356,7 +356,7 @@ $$ (kern-routes-eq-endless)
 
 This is a dot product with an endless number of columns, and we compute it with one exponential. Divide each row by its own size, $\mathrm{e}^{\Vert \vect{x} \Vert^2 / 2 \ell^2}$, and it becomes our old friend, the RBF $\mathrm{e}^{-\Vert \vect{x} - \vect{x}' \Vert^2 / 2 \ell^2}$. With it the error is 0.67 °C.
 
-The powers alone also have a weak side. With products of four the error goes up again, to 0.70 °C, and above 60° to 0.90 °C. A power grows without end when we come to the edge of the data. The RBF doesn't.
+The powers alone also have a weak side. With products of four the error goes up again, to 0.71 °C, and above 60° to 0.90 °C. A power grows without end when we come to the edge of the data. The RBF doesn't.
 
 But the RBF needs one weight for each pixel, and with a million pixels this is too much. **Then we go back to route 1.** We can't write an endless list, but we can draw a few columns from it. For the RBF these are waves with random directions and lengths [@rahimi2007rff]:
 
@@ -442,18 +442,18 @@ This also tells you when to like a tree. If your columns mean something and you 
 (kern-routes-test)=
 ## Does it work?
 
-Each day is guessed from the other eleven days. The ridge and the length are chosen from the errors on the other days.
+Each day is guessed from the other eleven days. The ridge and the length are chosen from the other days too: in three groups, they guess each other, and the best setting wins. The day itself has no say.
 
 | Method | Error, °C | Error above 60°, °C |
 |:--|--:|--:|
 | The satellite, not corrected | 6.23 | 7.05 |
 | A tree | 1.00 | 1.27 |
-| Straight line | 0.77 | 0.99 |
+| Straight line | 0.76 | 0.99 |
 | Straight line on 1/cos of the slant | 0.68 | 0.80 |
 | Squares and products of two | 0.68 | 0.76 |
-| Products of three | 0.67 | 0.75 |
-| Products of four | 0.70 | 0.90 |
-| RBF | 0.67 | 0.75 |
+| Products of three | 0.67 | 0.74 |
+| Products of four | 0.71 | 0.90 |
+| RBF | 0.67 | 0.76 |
 | The agency's own temperature | 0.58 | 0.67 |
 
 ::::{figure}
@@ -471,7 +471,7 @@ Each day is guessed from the other eleven days. The ridge and the length are cho
 Each dot is one day. Point at one to compare the methods on this day.
 ::::
 
-**The bend helps, by about 0.1 °C,** and most at the edge of the view. It doesn't matter much which bend we take. The RBF found by itself what we know from the physics, but not more: a straight line on the right column is only 0.02 °C behind.
+**The bend helps, by about 0.1 °C,** and most at the edge of the view. It doesn't matter much which bend we take. The RBF found by itself what we know from the physics, but not more: a straight line on the right column is less than 0.02 °C behind.
 
 The rest is probably not a bend. Thin clouds can hide in a pixel, and four numbers can't say in which layer the damp is. No kernel can find what is not in the columns. The agency is clearly better, with 0.58 °C. Its formula is of the kind that also uses a first guess of the temperature [@walton1998; @petrenko2014], so it knows something that we don't. And it had a say in which pixels we call clear, because we only kept the ones that it calls good. **A better column beats a better kernel.**
 
@@ -488,7 +488,7 @@ The rest is probably not a bend. Thin clouds can hide in a pixel, and four numbe
 
 **Numbers check.** Columns: $\binom{4+3}{3} = 35$ ✓. Route 1: $3{,}568 \times 35^2 = 4 \times 10^6$ operations. Route 2: $\tfrac13 \times 3{,}568^3 = 1.5 \times 10^{10}$, and $8 \times 3{,}568^2$ = 102 MB ✓. This is 3,000 times more work. We measured 400 times, because small matrices don't use the computer well.
 
-All fits for this page took two minutes. The numbers for 100 channels are computed from the formulas, not run.
+All fits for this page took four minutes, most of it for choosing the length and the ridge of the RBF. The numbers for 100 channels are computed from the formulas, not run.
 
 (kern-routes-breaks)=
 ## When it breaks
