@@ -106,6 +106,8 @@ project:
                   title: "5.1 Linear regression → kernel ridge"
                 - file: kern/kern_bars.md
                   title: "5.2 Bayesian linear regression → Gaussian process"
+                - file: kern/kern_sky.md
+                  title: "5.3 Linear classifier → kernel classifier"
             - title: "6 · Find the structure"
               children:
                 - file: notebooks/graph_embeddings.ipynb
