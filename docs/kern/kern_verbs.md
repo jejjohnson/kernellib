@@ -493,7 +493,7 @@ An average never needs the whole table at once, so it also works with many sampl
 | Assumption | Fails when | What you see | Then |
 |:--|:--|:--|:--|
 | [A1](#kern-verbs-a1), these inputs are enough | another year, another ocean | errors with the same sign for a whole kind of water | add the input that is missing, or fit again |
-| [A1](#kern-verbs-a1), the length fits | $\ell$ is very short | each bottle is only like itself: a density of spikes, a solve that forgets, all components alike | [choose the length](#kern-ch3) |
+| [A1](#kern-verbs-a1), the length fits | $\ell$ is very short | each bottle is only like itself: a density of spikes, a solve that forgets, all components alike | [choose the length](#kern-reach) |
 | [A1](#kern-verbs-a1), the length fits | $\ell$ is very long | everything is like everything, all differences vanish | the same |
 | [A2](#kern-verbs-a2), stations are independent | you shuffle or hide single bottles | differences that are none, errors that are too small | shuffle and hide whole groups |
 

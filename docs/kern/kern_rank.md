@@ -389,7 +389,7 @@ One more warning about our example. The true map is itself a product: NOAA makes
 (kern-rank-chapter)=
 ## The rest of the chapter
 
-We know now if a kernel is valid and how much it holds. The length made the first one break, and together with the smoothness it sets the count on this page. We chose it with ten years of true maps. [The next page](#kern-ch3) asks what to do if you don't have them: how far does a kernel reach, and can we choose this without trying?
+We know now if a kernel is valid and how much it holds. The length made the first one break, and together with the smoothness it sets the count on this page. We chose it with ten years of true maps. [The next page](#kern-reach) asks what to do if you don't have them: how far does a kernel reach, and can we choose this without trying?
 
 (kern-rank-reference)=
 ## Words and symbols
