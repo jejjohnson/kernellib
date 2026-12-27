@@ -294,6 +294,9 @@ def test_a_change_of_inputs_hides_which_column_is_time():
         kl.Derivative(k.transform(lambda x: x[::-1]), dx=2, dy=2)
     with pytest.raises(ValueError, match="before the inputs change"):
         kl.Derivative(k.periodic(3.0), dx=0, dy=0)
+    on_sphere = kl.LinearModelKernel.from_rates([[1.0, 0.0]], [-0.1], [1.0])
+    with pytest.raises(ValueError, match="before the inputs change"):
+        kl.Derivative(kl.Chordal(on_sphere, degrees=False), dx=1, dy=1)
     # a shift or a stretch leaves every column in its place
     kl.Derivative(k.stretch(2.0), dx=0, dy=0)
     with pytest.raises(ValueError, match="no derivative along column 2"):

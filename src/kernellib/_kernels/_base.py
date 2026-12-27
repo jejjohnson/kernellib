@@ -244,6 +244,17 @@ def _flatten(kernel: AbstractKernel, cls: type) -> tuple[AbstractKernel, ...]:
     return (kernel,)
 
 
+def _smooth_or_refused(kernel: AbstractKernel) -> tuple[()]:
+    """No rough column, or an error if ``kernel`` has one behind a change of inputs."""
+    if kernel._rough_dims:
+        raise ValueError(
+            f"{type(kernel).__name__} has no derivative along its columns "
+            f"{kernel._rough_dims}, and new inputs may mix those into any column, so a "
+            "derivative is only possible before the inputs change."
+        )
+    return ()
+
+
 class AbstractPointwiseKernel(AbstractKernel):
     """A kernel defined by ``k(x, x')``.
 

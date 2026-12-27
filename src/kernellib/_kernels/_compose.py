@@ -22,7 +22,12 @@ import jax.numpy as jnp
 from jax.typing import DTypeLike
 from jaxtyping import Array, Float, PRNGKeyArray
 
-from kernellib._kernels._base import AbstractKernel, AbstractStationaryKernel, GramParts
+from kernellib._kernels._base import (
+    AbstractKernel,
+    AbstractStationaryKernel,
+    GramParts,
+    _smooth_or_refused,
+)
 
 
 __all__ = [
@@ -385,17 +390,6 @@ class Shift(eqx.Module):
 
     def __call__(self, x: Float[Array, " D"]) -> Float[Array, " D"]:
         return x - self.offset
-
-
-def _smooth_or_refused(kernel: AbstractKernel) -> tuple[()]:
-    """No rough column, or an error if ``kernel`` has one behind a change of inputs."""
-    if kernel._rough_dims:
-        raise ValueError(
-            f"{type(kernel).__name__} has no derivative along its columns "
-            f"{kernel._rough_dims}, and new inputs may mix those into any column, so a "
-            "derivative is only possible before the inputs change."
-        )
-    return ()
 
 
 class Warped(AbstractKernel):
