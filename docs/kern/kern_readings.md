@@ -537,7 +537,7 @@ In kernellib, `KRR` computes the first way, `FeatureKernel` turns any features i
 (kern-readings-chapter)=
 ## The rest of the chapter
 
-Here we did one thing (predict) with one kernel, and looked at it from four sides. The [second half of chapter 1](#kern-ch1) turns this around. It takes one kernel matrix, and does four different things with it: average, solve, decompose and differentiate. More on how the four languages belong together is in @kanagawa2018, and where the penalty comes from is in @aronszajn1950.
+Here we did one thing (predict) with one kernel, and looked at it from four sides. [The next page](#kern-verbs) turns this around. It takes one kernel matrix, and does four different things with it: average, solve, decompose and differentiate. More on how the four languages belong together is in @kanagawa2018, and where the penalty comes from is in @aronszajn1950.
 
 (kern-readings-reference)=
 ## Words and symbols

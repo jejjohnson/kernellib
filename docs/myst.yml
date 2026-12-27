@@ -58,6 +58,8 @@ project:
               children:
                 - file: kern/kern_readings.md
                   title: "1.1 One kernel, read four ways"
+                - file: kern/kern_verbs.md
+                  title: "1.2 One matrix, four verbs"
         - title: II · Kernelise a model
           children:
             - title: "6 · Find the structure"
