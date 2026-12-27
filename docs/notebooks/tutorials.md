@@ -111,7 +111,7 @@ L3  ✓ noun phrase             │   │   ├── 5.5  Kernel smoothing → 
 L3  ✓ noun         structure  │   │   └── 5.6  One output → many: when does sharing help?
 L2    verb                    │   ├── 6  Find the structure
 L3  ✓ noun phrase  model      │   │   ├── 6.1  PCA → kernel PCA, and the way back
-L3  ○ noun phrase             │   │   ├── 6.2  CCA → kernel CCA: what do two fields share?  ⚒
+L3  ✓ noun phrase             │   │   ├── 6.2  CCA → kernel CCA: what do two fields share?  ⚒
 L3  ◐ noun phrase  model      │   │   └── 6.3  Manifold learning: kernel PCA with a kernel built from neighbours
 L2    verb                    │   ├── 7  Groups and anomalies
 L3  ○ verb                    │   │   ├── 7.1  k-means → kernel k-means and spectral clustering  ⚒
@@ -663,7 +663,7 @@ Laplacian eigenmaps build the matrix from a graph of neighbours, and turn out to
 | # | Tutorial | Role | You call | Key concepts | Status |
 | --- | --- | --- | --- | --- | --- |
 | 6.1 | PCA → kernel PCA, and the way back | noun phrase | `KernelPCA` (model) | centring, components, new samples, pre-images and denoising, choosing the number of components | exists, [a warm layer that moves](#kern-bend), [kernel PCA and eigenmaps](graph_embeddings.ipynb), [pre-images](dependence_penalties.ipynb) |
-| 6.2 ⚒ | CCA → kernel CCA: what do two fields share? | noun phrase | — | shared modes of two data sets, why perfect correlation is a warning, the penalty, linear CCA as the special case | new |
+| 6.2 ⚒ | CCA → kernel CCA: what do two fields share? | noun phrase | — | shared modes of two data sets, why perfect correlation is a warning, the penalty, linear CCA as the special case | exists, [the sea and the rain over the Pacific](#kern-pair) |
 | 6.3 | Manifold learning: kernel PCA with a kernel built from neighbours | noun phrase | `LaplacianEigenmaps` (model) | a neighbour graph, eigenmaps, locality-preserving projections for new samples, the graph as a kernel | exists, [kernel PCA and eigenmaps](graph_embeddings.ipynb) + new, on `commute_time_kernel` |
 
 **Note on 6.1.** Kernel entropy components, which pick directions by how much they say about the density and not by their variance, join as a section once [kernellib#274](https://github.com/jejjohnson/kernellib/issues/274) is done.
