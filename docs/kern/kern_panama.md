@@ -224,7 +224,7 @@ The two dots at the start lie on both sides of the Azuero peninsula: 123 km over
 
 **A cheaper way.** Often we don't need the path. It is enough to say that two readings in different oceans have nothing to do with each other. We keep the great-circle distance inside each ocean, and set the kernel to zero between them. The kernel matrix then has one block for each ocean and zeros between them. It is valid if the kernel is valid in each ocean, for example with the chord. On our small map the chord and the great circle are the same within 0.2 km for places up to 500 km apart.
 
-**Is the way by sea valid?** Nobody promises this. With the RBF or the Matérn we need a straight-line distance, and a path around a corner is not straight. In our test the kernel matrix had a smallest eigenvalue of −0.02 for some of the lengths that we tried. It must not be negative. With the lengths that we use in the end (150 to 370 km) the matrix of the *readings* was always positive, so we can compute the map. But this is luck. If we take all 2,266 cells and 190 km, the smallest eigenvalue is −0.08. So this is not a valid kernel, and you can't draw random maps from it or trust its error bars. The [next page](#kern-ch3b) explains how to see it from the distances. And [chapter 14](#kern-ch14) has kernels that know the coast and are always valid.
+**Is the way by sea valid?** Nobody promises this. With the RBF or the Matérn we need a straight-line distance, and a path around a corner is not straight. In our test the kernel matrix had a smallest eigenvalue of −0.02 for some of the lengths that we tried. It must not be negative. With the lengths that we use in the end (150 to 370 km) the matrix of the *readings* was always positive, so we can compute the map. But this is luck. If we take all 2,266 cells and 190 km, the smallest eigenvalue is −0.08. So this is not a valid kernel, and you can't draw random maps from it or trust its error bars. The [next page](#kern-hidden) explains how to see it from the distances. And [chapter 14](#kern-ch14) has kernels that know the coast and are always valid.
 
 (kern-panama-solved)=
 ### Running example: The first of March
@@ -371,7 +371,7 @@ One map with one set of places says little: with the set in the code above, cutt
 |:--|:--|
 | [3b.1](#kern-difference) | What is the difference, and what does the distance forget? |
 | 3b.2, this page | Which distance is the right one? |
-| [3b.3](#kern-ch3b) | Which distances give a kernel, and which distance is hidden in a kernel? |
+| [3b.3](#kern-hidden) | Which distances give a kernel, and which distance is hidden in a kernel? |
 | [3b.4](#kern-ch3b) | How do we compute them for 100,000 points, and correctly? |
 
 (kern-panama-reference)=
