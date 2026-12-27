@@ -88,9 +88,7 @@ def cruise(year):
         size = {c: np.nan_to_num(get(f"{c}_row_size")).astype(int) for c in COLUMNS}
         first = {c: np.r_[0, np.cumsum(size[c])] for c in COLUMNS}
         # a flag that isn't zero marks a doubtful value
-        good = {
-            c: np.where(get(f"{c}_WODflag") == 0, get(c), np.nan) for c in COLUMNS
-        }
+        good = {c: np.where(get(f"{c}_WODflag") == 0, get(c), np.nan) for c in COLUMNS}
     for s in np.flatnonzero(np.char.startswith(name, CRUISES[year])):
         n = size["z"][s]
         if all(size[c][s] == n for c in COLUMNS):
