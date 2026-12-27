@@ -21,7 +21,7 @@ Each chapter opens with an ELI5 (explain it like I'm five): the problem it solve
 Each step is checked against an exact answer where one exists: a closed form, a dense solve or a reference implementation.
 
 The marks say where a notebook stands:
-- **exists**: an executed notebook or guide in these docs covers it today, at least in part, and its link is in the row; **port**: one exists in a sister library's docs; **new**: it is still to be written;
+- **exists**: an executed notebook, a page or a guide in these docs covers it today, at least in part, and its link is in the row; **port**: one exists in a sister library's docs; **new**: it is still to be written;
 - **moves here**: it was planned in the [Gaussian-process series](https://jejjohnson.github.io/pyrox/tutorials/) and is taught here instead;
 - **⚒** marks a notebook that needs something built in one of the libraries first, often for only part of it; the pieces are listed [at the end](#kern-build-list).
 
@@ -80,7 +80,7 @@ The columns on the left are the level, the status, the role and the rung of what
 L1    sentence                Kernels (71)
                               ├── I · What is a kernel? (11)
 L1    sentence                │   ├── 1  One kernel, four readings
-L2  ○ noun         structure  │   │   ├── 1.1  One kernel, read four ways: similarity, features, covariance, penalty
+L2  ✓ noun         structure  │   │   ├── 1.1  One kernel, read four ways: similarity, features, covariance, penalty
 L2  ○ verb         model      │   │   └── 1.2  One matrix, four verbs: average, solve, decompose, differentiate
 L2    noun                    │   ├── 2  Build one
 L3  ◐ noun         structure  │   │   ├── 2.1  Base kernels: smoothness, length, variance
@@ -259,7 +259,7 @@ It builds one kernel matrix and does four things to it, a few lines each: averag
 
 | # | Tutorial | Role | You call | Key concepts | Status |
 | --- | --- | --- | --- | --- | --- |
-| 1.1 | One kernel, read four ways: similarity, features, covariance, penalty | noun | `RBF` (structure) | one prediction computed four ways, agreement to rounding error, what each reading makes obvious | new, on `RBF`, `FeatureKernel`, `KRR` |
+| 1.1 | One kernel, read four ways: similarity, features, covariance, penalty | noun | `RBF` (structure) | one prediction computed four ways, agreement to rounding error, what each reading makes obvious | exists, [across the Gulf Stream](#kern-readings) |
 | 1.2 | One matrix, four verbs: average, solve, decompose, differentiate | verb | `KRR` (model) | one kernel matrix and four short methods, the map of the series | new, on `KernelDensity`, `KRR`, `KernelPCA`, `sensitivity` |
 
 (kern-ch2)=

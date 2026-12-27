@@ -28,6 +28,7 @@ project:
     '\mat': '\mathbf{#1}'
     '\gvect': '\boldsymbol{#1}'
     '\gmat': '\boldsymbol{#1}'
+    '\op': '\mathrm{#1}'
   bibliography:
     - bib/dependence.bib
     - bib/graphs.bib
@@ -36,6 +37,7 @@ project:
     - bib/derivatives.bib
     - bib/density.bib
     - bib/change_detection.bib
+    - bib/foundations.bib
   toc:
     - file: index.md
     - title: Guide
@@ -50,6 +52,12 @@ project:
       children:
         - file: notebooks/tutorials.md
           title: "Contents: the whole plan"
+        - title: I · What is a kernel?
+          children:
+            - title: "1 · One kernel, four readings"
+              children:
+                - file: kern/kern_readings.md
+                  title: "1.1 One kernel, read four ways"
         - title: II · Kernelise a model
           children:
             - title: "6 · Find the structure"
@@ -134,6 +142,7 @@ site:
   template: book-theme
   options:
     logo_text: kernellib
+    style: assets/site.css
   # mystmd requires a full URL here (both `/reference/` and `reference/` are
   # rejected), so the deployed location is hard-coded the way `repo_url` is in
   # mkdocs.yml.
