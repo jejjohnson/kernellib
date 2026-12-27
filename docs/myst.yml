@@ -120,6 +120,8 @@ project:
                   title: "6.1 PCA → kernel PCA"
                 - file: kern/kern_pair.md
                   title: "6.2 CCA → kernel CCA"
+                - file: kern/kern_order.md
+                  title: "6.3 A kernel from neighbours"
                 - file: notebooks/graph_embeddings.ipynb
                   title: "Kernel PCA, graph kernels and eigenmaps"
             - title: "8 · Dependence: measure it, remove it, seek it"
