@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.0.27](https://github.com/jejjohnson/kernellib/compare/v0.0.26...v0.0.27) (2026-12-27)
+
+
+### Features
+
+* **geo:** the covariance of a linear model driven by random pushes ([#358](https://github.com/jejjohnson/kernellib/issues/358)) ([bca7486](https://github.com/jejjohnson/kernellib/commit/bca74865e7f155c008ccfe6b4e0369916f94ab1f)), refs [#355](https://github.com/jejjohnson/kernellib/issues/355)
+
 ## [0.0.26](https://github.com/jejjohnson/kernellib/compare/v0.0.25...v0.0.26) (2026-12-25)
 
 
