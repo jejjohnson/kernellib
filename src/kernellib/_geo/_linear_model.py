@@ -387,9 +387,13 @@ class LinearModelKernel(AbstractPointwiseKernel):
             return jnp.where(is_later, later, sooner)
 
         def by_pair(X1: Array, X2: Array) -> Array:
-            return jax.lax.map(
-                lambda x: jax.vmap(lambda y: self.pairwise(x, y))(X2), X1
-            )
+            # a gradient builds each row again: kept, every wave of every pair takes
+            # gigabytes, and `cond` sets those aside for the other branch too
+            @jax.checkpoint
+            def row(x: Array) -> Array:
+                return jax.vmap(lambda y: self.pairwise(x, y))(X2)
+
+            return jax.lax.map(row, X1)
 
         return jax.lax.cond(half * fastest < room, by_product, by_pair, X1, X2)
 

@@ -337,6 +337,20 @@ def test_equal_memories_of_a_million_steps(forgets):
     assert jnp.allclose(k(X, X) / k.diag(X)[0], expected, atol=1e-5)
 
 
+def test_a_gradient_does_not_keep_every_wave_of_every_pair():
+    X = _points(200)
+
+    def total(memory):
+        k = kl.LinearModelKernel.from_rates(
+            WAVES, 0.0 * SPECTRUM - 1 / memory, SPECTRUM
+        )
+        return jnp.sum(k.gram(X) ** 2)
+
+    compiled = jax.jit(jax.grad(total)).lower(MEMORY).compile()
+    every_pair = 16 * len(X) ** 2 * len(WAVES)  # bytes, one complex number for each
+    assert compiled.memory_analysis().temp_size_in_bytes < every_pair
+
+
 def test_the_gradient_in_the_pushes_alone():
     """The step is not traced then, so the constructor sees it but not the weights."""
     step, push = _pushed(9.0, 4.0)
