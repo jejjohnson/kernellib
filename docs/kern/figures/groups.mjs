@@ -102,14 +102,15 @@ function water(box, alt) {
 
 // ---- k-means and kernel k-means, one step at a time, in the browser
 function step(box, alt) {
-  const tools = make("div", box, "tools"), LENGTH = [0, 0.15, 0.2, 0.3, 0.5, 1, 2]; let length = 0, a, seed = 1, steps = 0, done = false, K = null, sum = 0; const rows = range(0, N - 1, 1);
+  const tools = make("div", box, "tools"), LENGTH = [0, 0.15, 0.2, 0.3, 0.5, 1, 2]; let length = 0, a, seed = 1, steps = 0, done = false, K = null; const rows = range(0, N - 1, 1);
   const table = () => { K = rows.map((i) => Float32Array.from(rows, (j) => (length ? Math.exp(-((Z1[i] - Z1[j]) ** 2 + (Z2[i] - Z2[j]) ** 2) / (2 * length * length)) : Z1[i] * Z1[j] + Z2[i] * Z2[j]))); };
   const random = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; }, apart = (i, j) => K[i][i] + K[j][j] - 2 * K[i][j];
-  const assign = (D) => { sum = 0; return rows.map((i) => { let b = 0; for (const g of [1, 2]) if (D[g][i] < D[b][i]) b = g; sum += D[b][i]; return b; }); };
+  const assign = (D) => rows.map((i) => { let b = 0; for (const g of [1, 2]) if (D[g][i] < D[b][i]) b = g; return b; });
   const begin = () => { const at = [Math.floor(random() * N)]; while (at.length < 3) { const d = rows.map((i) => Math.max(0, Math.min(...at.map((j) => apart(i, j))))); let u = random() * d.reduce((x, y) => x + y); at.push(Math.max(0, d.findIndex((v) => (u -= v) <= 0))); } a = assign(at.map((j) => rows.map((i) => apart(i, j)))); steps = 0; done = false; };
-  const once = () => { const D = [0, 1, 2].map((g) => { const m = rows.filter((i) => a[i] === g), s = rows.map((i) => { let t = 0; const r = K[i]; for (const j of m) t += r[j]; return t / m.length; }), own = m.reduce((t, i) => t + s[i], 0) / m.length; return rows.map((i) => (m.length ? K[i][i] - 2 * s[i] + own : Infinity)); }), b = assign(D); done = b.every((g, i) => g === a[i]); a = b; if (!done) steps++; };
+  const toMeans = () => [0, 1, 2].map((g) => { const m = rows.filter((i) => a[i] === g), s = rows.map((i) => { let t = 0; const r = K[i]; for (const j of m) t += r[j]; return t / m.length; }), own = m.reduce((t, i) => t + s[i], 0) / m.length; return rows.map((i) => (m.length ? K[i][i] - 2 * s[i] + own : Infinity)); });
+  const once = () => { const b = assign(toMeans()); done = b.every((g, i) => g === a[i]); a = b; if (!done) steps++; };
   const p = plot(box, alt, (W) => { const f = axes(W), q = match(a).p; return [340, f.s + cloud(f, a.map((g) => q[g]))]; }), more = make("div", box, "tools"), out = quiet(box);
-  const go = () => { p.redraw(); say(out, done ? "Finished. " : `Step ${steps}. `, [percent(match(a).share)], " in the right group. Sum of the squared distances to the means: ", [num(sum, 0)], "."); };
+  const go = () => { const D = toMeans(), sum = a.reduce((t, g, i) => t + D[g][i], 0); p.redraw(); say(out, done ? "Finished. " : `Step ${steps}. `, [percent(match(a).share)], " in the right group. Sum of the squared distances to the means: ", [num(sum, 0)], "."); };
   button(more, "One step", () => { once(); go(); }); button(more, "To the end", () => { for (let i = 0; i < 200 && !done; i++) once(); go(); }); button(more, "New random start", () => { begin(); go(); });
   choose(tools, LENGTH.map((l) => [`${l}`, l ? `RBF ${l}` : "k-means"]), "0", (l) => { length = +l; table(); begin(); go(); })();
 }
