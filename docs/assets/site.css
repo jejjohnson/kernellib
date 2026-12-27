@@ -1,0 +1,3 @@
+/* KaTeX keeps a hidden MathML copy of each formula, placed absolutely. In a table that
+   scrolls, that copy escapes the table and makes the whole page scroll on a phone. */
+.katex { position: relative; }
