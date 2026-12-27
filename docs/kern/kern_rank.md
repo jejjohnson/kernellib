@@ -344,12 +344,12 @@ B = F.T @ F + noise**2 * jnp.eye(700)
 weights = jnp.linalg.solve(B, F.T @ (y - middle))
 less = middle + features(every) @ weights
 print(error(less))  # 0.23
-print(float(jnp.sqrt((area * (less - full) ** 2).sum())))  # 0.07
+print(float(jnp.sqrt((area * (less - full) ** 2).sum())))  # 0.05
 print(float(jnp.abs(less - full).max()))  # 0.5
 ```
 :::
 
-The error is 0.21 °C with everything, and 0.23 °C with 700 places. The two maps differ by less than 0.1 °C on the mean, and in the worst cell by 0.5 °C.
+The error is 0.21 °C with everything, and 0.23 °C with 700 places. The two maps differ by about 0.05 °C, and in the worst cell by 0.5 °C.
 
 **Numbers check.** All: $3000^3 / 3 = 9 \times 10^9$ operations. Less: the features and the small matrix take $N M^2$ each, so $2 \cdot 3000 \cdot 700^2 = 2.9 \times 10^9$ ✓. This is 3 times less. For 3,000 readings nobody needs that. But with 100,000 readings the first number grows 37,000 times. The second one grows much less. By Step 3 the count of a Matérn 3/2 grows about like $N^{0.4}$, so we need 4 times more places, and the cost grows about 500 times.
 
