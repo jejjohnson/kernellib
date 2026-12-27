@@ -112,6 +112,8 @@ project:
                   title: "5.4 Local average → kernel smoothing"
                 - file: kern/kern_attention.md
                   title: "5.5 Kernel smoothing → attention"
+                - file: kern/kern_share.md
+                  title: "5.6 One output → many"
             - title: "6 · Find the structure"
               children:
                 - file: notebooks/graph_embeddings.ipynb
