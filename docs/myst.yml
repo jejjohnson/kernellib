@@ -124,6 +124,10 @@ project:
                   title: "6.3 A kernel from neighbours"
                 - file: notebooks/graph_embeddings.ipynb
                   title: "Kernel PCA, graph kernels and eigenmaps"
+            - title: "7 · Groups and anomalies"
+              children:
+                - file: kern/kern_groups.md
+                  title: "7.1 k-means → kernel k-means and spectral clustering"
             - title: "8 · Dependence: measure it, remove it, seek it"
               children:
                 - file: notebooks/similarity_measures.ipynb

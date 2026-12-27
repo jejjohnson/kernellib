@@ -397,7 +397,7 @@ This was the last page of "Find the structure". All three pages were built on th
 | [6.2](#kern-pair) | two kernel matrices, and an SVD between their components | what they share | a second pair, when one side was a single number |
 | 6.3 | a kernel made from neighbours | the road on which the samples lie | the right order, where PCA and the RBF fail |
 
-An RBF on whole profiles or maps brought little when we rebuilt profiles, compared two sets of maps, or put maps in order. **What helped was to bend the right place.** In [the next chapter](#kern-ch7) we don't look for coordinates any more, but for groups and for samples that don't belong.
+An RBF on whole profiles or maps brought little when we rebuilt profiles, compared two sets of maps, or put maps in order. **What helped was to bend the right place.** In [the next chapter](#kern-groups) we don't look for coordinates any more, but for groups and for samples that don't belong.
 
 (kern-order-reference)=
 ## Words and symbols
