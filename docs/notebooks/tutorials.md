@@ -1,8 +1,8 @@
 ---
 title: Kernel tutorials
-subtitle: "The contents: 71 notebooks in six parts"
+subtitle: "The contents: 75 notebooks in six parts"
 short_title: Contents
-description: "The contents of the kernellib tutorials: 71 notebooks in 22 chapters and six parts, with what each chapter is, its essence, its objectives, its key equations, and what exists today."
+description: "The contents of the kernellib tutorials: 75 notebooks in 23 chapters and six parts, with what each chapter is, its essence, its objectives, its key equations, and what exists today."
 ---
 
 +++ {"part": "abstract"}
@@ -77,8 +77,8 @@ Where a row names several objects, the column gives the one that carries the not
 The columns on the left are the level, the status, the role and the rung of what you call: ✓ a notebook covers it today, ◐ part of it exists, ○ it is still to be written.
 
 ```text
-L1    sentence                Kernels (71)
-                              ├── I · What is a kernel? (11)
+L1    sentence                Kernels (75)
+                              ├── I · What is a kernel? (15)
 L1    sentence                │   ├── 1  One kernel, four readings
 L2  ✓ noun         structure  │   │   ├── 1.1  One kernel, read four ways: similarity, features, covariance, penalty
 L2  ✓ verb         model      │   │   └── 1.2  One matrix, four verbs: average, solve, decompose, differentiate
@@ -89,10 +89,15 @@ L3  ✓ verb         structure  │   │   ├── 2.3  Work on the input: sc
 L3  ✓ verb         structure  │   │   ├── 2.4  Work on the basis: any features, and the full kernel they equal
 L3  ✓ verb         structure  │   │   ├── 2.5  Work on the spectrum: pick the frequencies, get the kernel
 L3  ✓ verb         structure  │   │   └── 2.6  Work on the output: many outputs, one kernel
-L2    adjective               │   └── 3  Before you use it
-L3  ✓ adjective    structure  │       ├── 3.1  Is it valid? Rules, traps, and writing your own
-L3  ✓ adjective               │       ├── 3.2  How much does it hold? Eigenvalues and effective rank
-L3  ✓ adjective    primitive  │       └── 3.3  How far does it reach? Choosing a lengthscale without a likelihood
+L2    adjective               │   ├── 3  Before you use it
+L3  ✓ adjective    structure  │   │   ├── 3.1  Is it valid? Rules, traps, and writing your own
+L3  ✓ adjective               │   │   ├── 3.2  How much does it hold? Eigenvalues and effective rank
+L3  ✓ adjective    primitive  │   │   └── 3.3  How far does it reach? Choosing a lengthscale without a likelihood
+L2    noun                    │   └── 3b Distances
+L3  ✓ noun         structure  │       ├── 3b.1 Differences and distances: what the direction is worth
+L3  ○ noun         primitive  │       ├── 3b.2 Which distance? Straight, scaled, round the globe, round the coast
+L3  ○ noun         primitive  │       ├── 3b.3 From distance to kernel and back
+L3  ○ adverb       primitive  │       └── 3b.4 Computing them well: rounding, batches, neighbours, slopes
                               ├── II · Kernelise a model (22): what if a straight line isn't enough?
 L2    verb                    │   ├── 4  The recipe
 L3  ○ adverb       model      │   │   ├── 4.1  Two spaces, one answer: a weight per feature, or a weight per sample
@@ -207,6 +212,7 @@ The [Gaussian-process series](https://jejjohnson.github.io/pyrox/tutorials/) put
 A kernel is a function of two inputs that returns one number.
 That number can be read as a similarity, as a dot product of hidden features, as a covariance, or as the rule that decides which functions count as simple.
 The part reads one kernel all four ways, then builds new ones, then checks a kernel before it is trusted with data.
+Its last chapter opens the step in front of the kernel: how far apart are two inputs?
 
 **The essence.** A kernel is where you write down what "alike" means, and everything after it follows from that choice.
 
@@ -214,7 +220,8 @@ The part reads one kernel all four ways, then builds new ones, then checks a ker
 - move between the four readings of a kernel and say which one a method uses;
 - build a kernel in five different ways and predict what each does to a fit;
 - prove a kernel valid or find a counterexample;
-- say how much detail a kernel can hold and how far it reaches.
+- say how much detail a kernel can hold and how far it reaches;
+- choose the distance inside a kernel, and compute it well.
 
 | Reading | The object | The question it answers | Where it leads |
 | --- | --- | --- | --- |
@@ -410,6 +417,49 @@ The second answer also predicts what will be cheap later, because a matrix that 
 **Where each answer is used.** The traps of 3.1 come back on the globe in [13.1](#kern-ch13) and between distributions in [10.3](#kern-ch10).
 The effective dimension of 3.2 sets the number of features and landmarks in [chapter 17](#kern-ch17).
 When a rule of thumb is not enough, [12.1](#kern-ch12) reads the length from a variogram and [9.1](#kern-ch9) learns it.
+
+(kern-ch3b)=
+### 3b · Distances
+
+**Level 2 · noun.** The distance that goes into the kernel.
+
+**ELI5.**
+Before you can say how alike two places are, you say how far apart they are.
+That sounds easy, until you ask how far it is from one side of Panama to the other.
+For a bird it is 80 km, for a ship without the canal it is a trip around South America, and for a fish it depends on whether it likes the cold.
+A kernel believes whatever distance you give it, so it is worth a look before you choose the kernel.
+
+**What it is.**
+The chapters before took the distance for granted, and this one opens it.
+It starts with the difference, which still knows the direction, and shows what is lost when only its length is kept.
+Then it compares distances for the same two places, asks which of them may go into a kernel, and finds the distance that every kernel carries inside.
+The last page is about computing: memory, rounding, neighbours, and the slope where two points meet.
+It has the number 3b because it was added after the other chapters had their numbers.
+
+**The essence.** The kernel only sees the distance, so choose the distance first.
+
+**Objectives.** By the end of the chapter you can:
+- say when a kernel needs the difference and when the distance is enough;
+- choose between straight, scaled, great-circle and by-sea distances;
+- test whether a distance gives a valid kernel, and read the distance out of a kernel;
+- compute distances for many points without running out of memory or digits.
+
+**Key equations**
+- Difference and distance: $\gvect{\Delta} = \vect{x} - \vect{x}'$ and $d = \Vert \mat{A} \gvect{\Delta} \Vert$
+- The distance inside a kernel: $d_k^2(\vect{x}, \vect{x}') = k(\vect{x}, \vect{x}) + k(\vect{x}', \vect{x}') - 2 k(\vect{x}, \vect{x}')$
+- The variogram is half of it: $\gamma = \frac{1}{2} d_k^2$
+- Schoenberg: $\exp(-\beta d^2)$ is valid for every $\beta > 0$ when, and only when, $d$ is a straight-line distance between features
+- Expanded, for speed: $\Vert \vect{x} - \vect{x}' \Vert^2 = \Vert \vect{x} \Vert^2 + \Vert \vect{x}' \Vert^2 - 2 \vect{x}^\top \vect{x}'$
+
+| # | Tutorial | Role | You call | Key concepts | Status |
+| --- | --- | --- | --- | --- | --- |
+| 3b.1 | Differences and distances: what the direction is worth | noun | `LinearTransform` (structure) | a table of arrows against a table of numbers, a pattern that moves, a tilt, columns that go round | exists, [cold waves between seven buoys](#kern-difference) |
+| 3b.2 | Which distance? Straight, scaled, round the globe, round the coast | noun | `great_circle_distance` (primitive) | the two sides of Panama, degrees against kilometres, the shortest way by sea, which one predicts best | new |
+| 3b.3 | From distance to kernel and back | noun | `empirical_variogram` (primitive) | which distances give a valid kernel, the distance inside a kernel, a map drawn from distances | new |
+| 3b.4 | Computing them well: rounding, batches, neighbours, slopes | adverb | `nearest_neighbors` (primitive) | memory for all pairs, the expanded square and its rounding, batches, a tree, the slope at zero | new |
+
+**Where each answer is used.** Moving patterns come back in [12.3](#kern-ch12), distances on the globe in [13.1](#kern-ch13), and the way along a network or a coast in [chapter 14](#kern-ch14).
+Distances between whole samples or fields are in [chapter 10](#kern-ch10).
 
 (kern-part-2)=
 ## Part II · Kernelise a model

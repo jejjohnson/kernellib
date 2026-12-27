@@ -405,7 +405,7 @@ Before you use a kernel, ask three questions:
 | How much does it hold? | [3.2](#kern-rank) | the effective dimension, compared to the number of readings |
 | How far does it reach? | this page | the lowest point of the leave-one-out error |
 
-They belong together. A long length makes fewer patterns, and on the globe it is also what makes a wrong kernel break. This is the end of Part I: we know what a kernel is, how to build one, and how to check it. In [Part II](#kern-ch4) we use them, and turn the models that you know into kernel models.
+They belong together. A long length makes fewer patterns, and on the globe it is also what makes a wrong kernel break. Now we know what a kernel is, how to build one, and how to check it. One thing is left in Part I: all these kernels start with a distance, and we never looked at it. This is the [next chapter](#kern-difference). After it, in [Part II](#kern-ch4), we use kernels, and turn the models that you know into kernel models.
 
 (kern-reach-reference)=
 ## Words and symbols

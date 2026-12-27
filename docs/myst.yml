@@ -82,6 +82,10 @@ project:
                   title: "3.2 How much does it hold?"
                 - file: kern/kern_reach.md
                   title: "3.3 How far does it reach?"
+            - title: "3b · Distances"
+              children:
+                - file: kern/kern_difference.md
+                  title: "3b.1 Differences and distances"
         - title: II · Kernelise a model
           children:
             - title: "6 · Find the structure"
