@@ -457,7 +457,7 @@ The weights on the globe are one integral for each degree. For 20 degrees and 4,
 (kern-valid-chapter)=
 ## The rest of the chapter
 
-Now we know that our kernel is a kernel. [The next page](#kern-ch3) asks how much it can hold: how many different patterns are there really in its matrix, and what does this mean for our 300 places?
+Now we know that our kernel is a kernel. [The next page](#kern-rank) asks how much it can hold: how many different patterns are there really in its matrix, and what does this mean for our 300 places?
 
 (kern-valid-reference)=
 ## Words and symbols

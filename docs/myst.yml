@@ -78,6 +78,8 @@ project:
               children:
                 - file: kern/kern_valid.md
                   title: "3.1 Is it valid?"
+                - file: kern/kern_rank.md
+                  title: "3.2 How much does it hold?"
         - title: II · Kernelise a model
           children:
             - title: "6 · Find the structure"
