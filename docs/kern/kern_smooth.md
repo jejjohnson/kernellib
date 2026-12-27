@@ -375,7 +375,7 @@ All fits for this page took about a minute and a half. The numbers for a million
 (kern-smooth-chapter)=
 ## The rest of the chapter
 
-Here, "near" meant near on the Earth, and we chose this. But what if we let the data say what "near" means? Then the average becomes the attention of a neural network. That is the next page, 5.5. The guide [Kernels to attention](../guide/kernels_to_attention.md) already shows this step on a cloudy satellite image.
+Here, "near" meant near on the Earth, and we chose this. But what if we let the data say what "near" means? Then the average becomes the attention of a neural network. That is [the next page](#kern-attention). The guide [Kernels to attention](../guide/kernels_to_attention.md) already shows this step on a cloudy satellite image.
 
 (kern-smooth-reference)=
 ## Words and symbols

@@ -110,6 +110,8 @@ project:
                   title: "5.3 Linear classifier → kernel classifier"
                 - file: kern/kern_smooth.md
                   title: "5.4 Local average → kernel smoothing"
+                - file: kern/kern_attention.md
+                  title: "5.5 Kernel smoothing → attention"
             - title: "6 · Find the structure"
               children:
                 - file: notebooks/graph_embeddings.ipynb

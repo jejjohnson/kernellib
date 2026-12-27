@@ -107,7 +107,7 @@ L3  ✓ noun phrase  model      │   │   ├── 5.1  Linear regression →
 L3  ✓ noun phrase  model      │   │   ├── 5.2  Bayesian linear regression → Gaussian process
 L3  ✓ noun phrase             │   │   ├── 5.3  Linear classifier → kernel classifier  ⚒
 L3  ✓ noun phrase             │   │   ├── 5.4  Local average → kernel smoothing
-L3  ◐ noun phrase             │   │   ├── 5.5  Kernel smoothing → attention
+L3  ✓ noun phrase             │   │   ├── 5.5  Kernel smoothing → attention
 L3  ○ noun         structure  │   │   └── 5.6  One output → many: when does sharing help?
 L2    verb                    │   ├── 6  Find the structure
 L3  ✓ noun phrase  model      │   │   ├── 6.1  PCA → kernel PCA, and the way back
@@ -599,7 +599,7 @@ The last notebook predicts several outputs and asks when that pays.
 | 5.2 | Bayesian linear regression → Gaussian process | noun phrase | `KRR` (model) | one mean under two names, error bars, the evidence, where to go next | exists, [error bars for a satellite](#kern-bars) |
 | 5.3 ⚒ | Linear classifier → kernel classifier | noun phrase | — | least squares on labels, the squared hinge, support vectors, one class against the rest | exists, [sea, low cloud or high cloud](#kern-sky); the estimator is still to be built ([kernellib#275](https://github.com/jejjohnson/kernellib/issues/275)) |
 | 5.4 | Local average → kernel smoothing | noun phrase | — | averaging against solving, edges and clusters, the bandwidth, a local line in place of a local average | exists, [a map from the buoys of one hour](#kern-smooth) |
-| 5.5 | Kernel smoothing → attention | noun phrase | — | softmax as a normalised kernel, learned queries and keys, several heads as several lengthscales, why the kernel need not be valid, efficient attention as an approximate kernel | exists as a guide, [kernels to attention](../guide/kernels_to_attention.md) + new |
+| 5.5 | Kernel smoothing → attention | noun phrase | — | softmax as a normalised kernel, learned queries and keys, several heads as several lengthscales, why the kernel need not be valid, efficient attention as an approximate kernel | exists, [slow waves in the Pacific](#kern-attention), and a guide, [kernels to attention](../guide/kernels_to_attention.md) |
 | 5.6 | One output → many: when does sharing help? | noun | `Product` (structure) | separate against shared fits, the same places against different places, noise that differs between outputs | new, on the kernels of [2.6](#kern-ch2) |
 
 **Where 5.2 leads.** The notebook ends with a table that sends each question to a chapter of the [Gaussian-process series](https://jejjohnson.github.io/pyrox/tutorials/).
