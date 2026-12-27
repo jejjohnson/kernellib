@@ -60,9 +60,7 @@ import urllib.request
 import numpy as np
 
 SITE = "https://coastwatch.pfeg.noaa.gov/erddap/griddap/ncdcOisst21Agg_LonPM180.csvp"
-WHAT = (
-    "?sst%5B({}-03-01)%5D%5B(0.0)%5D%5B(3.125):(14.875)%5D%5B(-89.875):(-74.125)%5D"
-)
+WHAT = "?sst%5B({}-03-01)%5D%5B(0.0)%5D%5B(3.125):(14.875)%5D%5B(-89.875):(-74.125)%5D"
 tables = []
 for year in range(2011, 2021):
     text = urllib.request.urlopen(SITE + WHAT.format(year), timeout=300).read()
