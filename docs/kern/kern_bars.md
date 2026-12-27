@@ -415,7 +415,7 @@ And if the plain Gaussian process is not enough, the [Gaussian process series](h
 (kern-bars-chapter)=
 ## The rest of the chapter
 
-So far we have guessed a number. But often we want an answer like "cloud" or "no cloud". Can the same solve do this? This is page 5.3, [the kernel classifier](#kern-ch5).
+So far we have guessed a number. But often we want an answer like "cloud" or "no cloud". Can the same solve do this? This is [the next page](#kern-sky).
 
 (kern-bars-reference)=
 ## Words and symbols
