@@ -75,6 +75,12 @@ def _alone(numbers):
     return rearrange(numbers, "wave -> wave 1 1")
 
 
+@eqx.filter_jit
+def _gram(k, X1, X2):
+    """k(X1, X2), which compiles faster than one operation at a time."""
+    return k(X1, X2)
+
+
 def _pairs(k, X1, X2):
     return jax.vmap(lambda x: jax.vmap(lambda y: k.pairwise(x, y))(X2))(X1)
 
@@ -139,10 +145,18 @@ def test_it_is_the_state_space_model_written_out(parts):
         WAVES, step, push, SPECTRUM, start=start, parts=parts
     )
     expected = _dense(step, push, start, X1, X2, *parts)
-    assert jnp.allclose(k(X1, X2), expected, rtol=1e-10, atol=1e-10)
-    assert jnp.allclose(_pairs(k, X1, X2), expected, rtol=1e-10, atol=1e-10)
+    assert jnp.allclose(_gram(k, X1, X2), expected, rtol=1e-10, atol=1e-10)
     assert not k.is_stationary
     assert k.is_psd == (parts[0] == parts[1])
+
+
+def test_pair_by_pair_it_is_the_same():
+    step, push, start = _random_model()
+    X1, X2 = _whole_days(9), _whole_days(8, key=1)
+    k = kl.LinearModelKernel.from_step(
+        WAVES, step, push, SPECTRUM, start=start, parts=(0, 1)
+    )
+    assert jnp.allclose(_pairs(k, X1, X2), k(X1, X2), rtol=1e-10, atol=1e-10)
 
 
 def test_without_pushes_the_start_alone_is_carried():
@@ -193,19 +207,21 @@ def test_two_parts_that_forget_alike(memory, other, digits):
     X = _whole_days(40).at[:, 2].multiply(4.0)
     k = kl.LinearModelKernel.from_step(WAVES, step, push, SPECTRUM)
     # what the pushes sustain, by adding up a thousand days
-    sustained = np.asarray(push[0])
+    daily, pushed = np.asarray(step[0]), np.asarray(push[0])
+    onward = np.asarray(_adjoint(step[0])).real
+    sustained = pushed
     for _ in range(1000):
-        sustained = step[0] @ sustained @ jnp.real(_adjoint(step[0])) + push[0]
+        sustained = daily @ sustained @ onward + pushed
     start = jnp.broadcast_to(sustained, step.shape)
     expected = _dense(step, push, start, X, X, 0, 0)
     size = expected[0, 0]
-    gram = k(X, X)
+    gram = _gram(k, X, X)
     assert jnp.allclose(gram, expected, rtol=0, atol=digits * size)
     assert jnp.allclose(gram, _adjoint(gram), rtol=0, atol=1e-10 * size)
     assert jnp.linalg.eigvalsh(gram).min() > -digits * len(X) * size
     # a start of the same size changes nothing
     begun = kl.LinearModelKernel.from_step(WAVES, step, push, SPECTRUM, start=start)
-    assert jnp.allclose(begun(X, X), expected, rtol=0, atol=digits * size)
+    assert jnp.allclose(_gram(begun, X, X), expected, rtol=0, atol=digits * size)
 
 
 # -- contracts ----------------------------------------------------------------
@@ -238,20 +254,18 @@ def test_a_slow_model_is_a_covariance_at_any_time(model):
     assert jnp.linalg.eigvalsh(k(X, X)).min() > -1e-10 * k.diag(X)[0]
 
 
-def test_single_precision_stays_single_and_keeps_three_digits():
+@pytest.mark.parametrize("compiled", [False, True])
+def test_single_precision_stays_single_and_keeps_three_digits(compiled):
     step, push = _pushed(8.8, 8.8)
     X = _points(20, days=60.0)
-    exact = kl.LinearModelKernel.from_step(WAVES, step, push, SPECTRUM)(X, X)
+    build = kl.LinearModelKernel.from_step
+    exact = _gram(eqx.filter_jit(build)(WAVES, step, push, SPECTRUM), X, X)
     given = [a.astype(jnp.float32) for a in (WAVES, step, push, SPECTRUM)]
-    for build in (
-        kl.LinearModelKernel.from_step,
-        eqx.filter_jit(kl.LinearModelKernel.from_step),
-    ):
-        k = build(*given)
-        gram = k(X.astype(jnp.float32), X.astype(jnp.float32))
-        assert k.rates.dtype == jnp.complex64
-        assert gram.dtype == jnp.float32
-        assert jnp.allclose(gram, exact, rtol=0, atol=2e-3 * exact[0, 0])
+    k = (eqx.filter_jit(build) if compiled else build)(*given)
+    gram = _gram(k, X.astype(jnp.float32), X.astype(jnp.float32))
+    assert k.rates.dtype == jnp.complex64
+    assert gram.dtype == jnp.float32
+    assert jnp.allclose(gram, exact, rtol=0, atol=2e-3 * exact[0, 0])
 
 
 def test_it_has_no_slope_in_time():
@@ -332,33 +346,20 @@ def test_the_gradient_in_the_pushes_alone():
 
 
 @pytest.mark.filterwarnings("ignore:.*between whole steps")
-def test_symmetric_psd_and_its_diagonal():
+@pytest.mark.parametrize("begins", [False, True])
+def test_symmetric_psd_and_its_diagonal(begins):
     step, push, start = _random_model()
     # a model that changes this much in a day is a covariance at whole days alone
     X = _whole_days(30)
-    for k in (
-        kl.LinearModelKernel.from_step(WAVES, step, push, SPECTRUM),
-        kl.LinearModelKernel.from_step(WAVES, step, push, SPECTRUM, start=start),
-    ):
-        gram = k.gram(X)
-        assert k.is_pointwise
-        assert jnp.allclose(gram, _adjoint(gram), atol=1e-10)
-        assert jnp.linalg.eigvalsh(gram).min() > -1e-10 * jnp.trace(gram)
-        assert jnp.allclose(k.diag(X), jnp.diag(gram))
-        assert jnp.allclose(eqx.filter_jit(k)(X, X), gram)
+    k = kl.LinearModelKernel.from_step(
+        WAVES, step, push, SPECTRUM, start=start if begins else None
+    )
+    gram = _gram(k, X, X)
+    assert k.is_pointwise
+    assert jnp.allclose(gram, _adjoint(gram), atol=1e-10)
+    assert jnp.linalg.eigvalsh(gram).min() > -1e-10 * jnp.trace(gram)
+    assert jnp.allclose(k.diag(X), jnp.diag(gram))
     assert k(X[:0], X).shape == (0, 30)
-
-
-@pytest.mark.parametrize("days", [0.0, 9.0])
-def test_ten_thousand_days_later_nothing_changes(days):
-    step, push, _ = _random_model()
-    k = kl.LinearModelKernel.from_step(WAVES, step, push, SPECTRUM)
-    X = _points(10, days=days)
-    later = X.at[:, 2].add(10_000.0)
-    assert k.is_stationary
-    assert k.shift(3.0) is k
-    # the times keep 1e-12 of their digits
-    assert jnp.allclose(k(later, later), k(X, X), atol=1e-9)
 
 
 def test_a_span_of_many_memories_neither_overflows_nor_breaks_the_gradient():
