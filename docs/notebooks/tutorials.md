@@ -97,7 +97,7 @@ L2    noun                    │   └── 3b Distances
 L3  ✓ noun         structure  │       ├── 3b.1 Differences and distances: what the direction is worth
 L3  ✓ noun         primitive  │       ├── 3b.2 Which distance? Straight, scaled, round the globe, round the coast
 L3  ✓ noun         primitive  │       ├── 3b.3 From distance to kernel and back
-L3  ○ adverb       primitive  │       └── 3b.4 Computing them well: rounding, batches, neighbours, slopes
+L3  ✓ adverb       primitive  │       └── 3b.4 Computing them well: rounding, batches, neighbours, slopes
                               ├── II · Kernelise a model (22): what if a straight line isn't enough?
 L2    verb                    │   ├── 4  The recipe
 L3  ○ adverb       model      │   │   ├── 4.1  Two spaces, one answer: a weight per feature, or a weight per sample
@@ -456,7 +456,7 @@ It has the number 3b because it was added after the other chapters had their num
 | 3b.1 | Differences and distances: what the direction is worth | noun | `LinearTransform` (structure) | a table of arrows against a table of numbers, a pattern that moves, a tilt, columns that go round | exists, [cold waves between seven buoys](#kern-difference) |
 | 3b.2 | Which distance? Straight, scaled, round the globe, round the coast | noun | `great_circle_distance` (primitive) | the two sides of Panama, degrees against kilometres, the shortest way by sea, which one predicts best | exists, [the sea on both sides of Panama](#kern-panama) |
 | 3b.3 | From distance to kernel and back | noun | `empirical_variogram` (primitive) | which distances give a valid kernel, the distance inside a kernel, a map drawn from distances | exists, [the distance hidden in the sea](#kern-hidden) |
-| 3b.4 | Computing them well: rounding, batches, neighbours, slopes | adverb | `nearest_neighbors` (primitive) | memory for all pairs, the expanded square and its rounding, batches, a tree, the slope at zero | new |
+| 3b.4 | Computing them well: rounding, batches, neighbours, slopes | adverb | `nearest_neighbors` (primitive) | memory for all pairs, the expanded square and its rounding, batches, a tree, the slope at zero | exists, [six satellites over the Atlantic](#kern-crowd) |
 
 **Where each answer is used.** Moving patterns come back in [12.3](#kern-ch12), distances on the globe in [13.1](#kern-ch13), and the way along a network or a coast in [chapter 14](#kern-ch14).
 Distances between whole samples or fields are in [chapter 10](#kern-ch10).

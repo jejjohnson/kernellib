@@ -392,7 +392,7 @@ Look at the fifth row. Straight lines with the right direction are better than t
 | 3b.1, this page | What is the difference, and what does the distance forget? |
 | [3b.2](#kern-panama) | Two places on each side of Panama: which distance is the right one? |
 | [3b.3](#kern-hidden) | Which distances give a kernel, and which distance is hidden in a kernel? |
-| [3b.4](#kern-ch3b) | How do we compute them for 100,000 points, and correctly? |
+| [3b.4](#kern-crowd) | How do we compute them for 100,000 points, and correctly? |
 
 (kern-difference-reference)=
 ## Words and symbols

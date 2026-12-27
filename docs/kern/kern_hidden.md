@@ -379,7 +379,7 @@ In the code we repair the way along the surface of the globe with three coordina
 | [3b.1](#kern-difference) | What is the difference, and what does the distance forget? |
 | [3b.2](#kern-panama) | Which distance is the right one? |
 | 3b.3, this page | Which distances give a kernel, and which distance is hidden in a kernel? |
-| [3b.4](#kern-ch3b) | How do we compute them for 100,000 points, and correctly? |
+| [3b.4](#kern-crowd) | How do we compute them for 100,000 points, and correctly? |
 
 (kern-hidden-reference)=
 ## Words and symbols
