@@ -262,7 +262,7 @@ $$
 \text{keeps of pattern } i = \frac{\gamma_i}{\gamma_i + c}, \qquad d = \sum_i \frac{\gamma_i}{\gamma_i + c}
 $$ (kern-dials-eq-free)
 
-If $\gamma_i$ is much larger than the ridge, the pattern is kept. If it is much smaller, the pattern is gone. The sum $d$ is the {term}`effective dimension`: how many free numbers the fit really uses.
+If $\gamma_i$ is much larger than the ridge, the pattern is kept. If it is much smaller, the pattern is gone. The sum $d$ is the {term}`effective dimension`: how many free numbers the kernel part of the fit really uses. (The mean $m$ is one more, and we don't count it.)
 
 ::::{figure}
 :label: fig-kern-dials-keeps
