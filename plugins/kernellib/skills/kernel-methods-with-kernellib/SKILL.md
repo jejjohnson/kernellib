@@ -162,6 +162,7 @@ attainable with 199 permutations).
 | Inducing-point / Nyström KRR | `kl.Falkon`, `kl.NystromFeatures` |
 | `trace(K H L H) / n**2` | `kl.hsic(kernel_x, kernel_y, X, Y)`; normalised, `kl.cka` |
 | `mean(vmap(grad(f))(X) ** 2, axis=0)`, `mean(grad(F)(X) ** 2, axis=0)` | `kl.sensitivity(f, X)` (per feature), `kl.point_sensitivity(f, X)` (per sample); predictors and dataset functionals like HSIC |
+| The covariance of a linear model driven by noise (`x_{t+1} = F x_t + η` per wavenumber: advection, damping, Rossby or gravity waves) | `kl.LinearModelKernel.from_step(waves, step, push, weights)`, or `.from_rates(...)` for one number per wave; points are `[space, time]` |
 | An MMD two-sample test | `kl.mmd_squared` + `kl.permutation_test(..., kind="two_sample")` |
 | A median-distance bandwidth | `kl.estimate_lengthscale(X)` |
 | `jnp.log(jnp.mean(K(Q, X), axis=1))` as a KDE | `kl.KernelDensity(kernel).fit(X).log_density(Q)` (no underflow; normalised) |

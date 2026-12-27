@@ -20,6 +20,7 @@ from kernellib._geo._great_circle import (
     GreatCircleSpherical,
     GreatCircleWendland,
 )
+from kernellib._geo._linear_model import LinearModelKernel
 from kernellib._geo._localization import localization_matrix
 from kernellib._geo._mesh import (
     AbstractMeshKernel,
@@ -74,6 +75,7 @@ __all__ = [
     "JunStein",
     "LatitudeScaled",
     "LegendreLatitudeFn",
+    "LinearModelKernel",
     "LinearTransform",
     "MeshHeat",
     "MeshMatern",

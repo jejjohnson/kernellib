@@ -22,7 +22,12 @@ import jax.numpy as jnp
 from jax.typing import DTypeLike
 from jaxtyping import Array, Float, PRNGKeyArray
 
-from kernellib._kernels._base import AbstractKernel, AbstractStationaryKernel, GramParts
+from kernellib._kernels._base import (
+    AbstractKernel,
+    AbstractStationaryKernel,
+    GramParts,
+    _smooth_or_refused,
+)
 
 
 __all__ = [
@@ -348,6 +353,18 @@ class ActiveDims(AbstractKernel):
         return self.kernel.pairwise(self._select(x), self._select(y))
 
     @property
+    def _rough_dims(self) -> tuple[int, ...]:
+        # column d of the kernel is column dims[d] here
+        rough = sorted({self.dims[d] for d in self.kernel._rough_dims})
+        if rough and rough[0] < 0:
+            raise ValueError(
+                f"{type(self.kernel).__name__} has no derivative along column "
+                f"{rough[0]}, which counts from the end. Count it from the start in "
+                "dims to take derivatives along the others."
+            )
+        return tuple(rough)
+
+    @property
     def is_pointwise(self) -> bool:
         return self.kernel.is_pointwise
 
@@ -424,6 +441,12 @@ class Warped(AbstractKernel):
     def is_stationary(self) -> bool:
         return isinstance(self.warp, Shift | Stretch) and self.kernel.is_stationary
 
+    @property
+    def _rough_dims(self) -> tuple[int, ...]:
+        if isinstance(self.warp, Shift | Stretch):
+            return self.kernel._rough_dims
+        return _smooth_or_refused(self.kernel)
+
 
 class Periodised(AbstractKernel):
     r"""Make any kernel periodic: apply it to inputs wrapped onto circles.
@@ -490,6 +513,10 @@ class Periodised(AbstractKernel):
     @property
     def is_psd(self) -> bool:
         return self.kernel.is_psd
+
+    @property
+    def _rough_dims(self) -> tuple[int, ...]:
+        return _smooth_or_refused(self.kernel)
 
     @property
     def is_stationary(self) -> bool:

@@ -143,6 +143,20 @@ class AbstractKernel(eqx.Module):
         """
         return False
 
+    @property
+    def _rough_dims(self) -> tuple[int, ...]:
+        """Input columns along which the GP has no derivative.
+
+        A composite has those of the kernels it holds, which are right as long as its
+        columns are theirs; `ActiveDims` renames them. `Derivative` reads it.
+        """
+        parts = jax.tree.leaves(
+            self,
+            is_leaf=lambda node: node is not self and isinstance(node, AbstractKernel),
+        )
+        rough = [p._rough_dims for p in parts if isinstance(p, AbstractKernel)]
+        return tuple(sorted({dim for dims in rough for dim in dims}))
+
     def elwise(
         self, X1: Float[Array, "N D"], X2: Float[Array, "N D"]
     ) -> Float[Array, " N"]:
@@ -228,6 +242,17 @@ def _flatten(kernel: AbstractKernel, cls: type) -> tuple[AbstractKernel, ...]:
     if isinstance(kernel, cls):
         return kernel.kernels  # ty: ignore[unresolved-attribute]
     return (kernel,)
+
+
+def _smooth_or_refused(kernel: AbstractKernel) -> tuple[()]:
+    """No rough column, or an error if ``kernel`` has one behind a change of inputs."""
+    if kernel._rough_dims:
+        raise ValueError(
+            f"{type(kernel).__name__} has no derivative along its columns "
+            f"{kernel._rough_dims}, and new inputs may mix those into any column, so a "
+            "derivative is only possible before the inputs change."
+        )
+    return ()
 
 
 class AbstractPointwiseKernel(AbstractKernel):

@@ -13,7 +13,11 @@ import equinox as eqx
 from jaxtyping import Array, Float
 
 from kernellib._einx import rearrange
-from kernellib._kernels._base import AbstractKernel, GramParts
+from kernellib._kernels._base import (
+    AbstractKernel,
+    GramParts,
+    _smooth_or_refused,
+)
 from kernellib.functional._geo import lonlat_to_unit
 
 
@@ -105,3 +109,7 @@ class Chordal(AbstractKernel):
     @property
     def is_pointwise(self) -> bool:
         return self.kernel.is_pointwise
+
+    @property
+    def _rough_dims(self) -> tuple[int, ...]:
+        return _smooth_or_refused(self.kernel)
