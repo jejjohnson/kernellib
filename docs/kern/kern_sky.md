@@ -411,7 +411,7 @@ All fits for this page took 70 seconds, most of it to choose the length and the 
 (kern-sky-chapter)=
 ## The rest of the chapter
 
-Up to here, each guess needed a solve with all rows. The next page, 5.4, asks what happens if we [skip the solve](#kern-ch5) and only take an average of the neighbours.
+Up to here, each guess needed a solve with all rows. [The next page](#kern-smooth) asks what happens if we skip the solve and only take an average of the neighbours.
 
 (kern-sky-reference)=
 ## Words and symbols
