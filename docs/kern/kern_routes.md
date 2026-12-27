@@ -517,7 +517,7 @@ All fits for this page took four minutes, most of it for choosing the length and
 (kern-routes-chapter)=
 ## The rest of the part
 
-This is the whole recipe: write a method with dot products, and put a kernel in. From here on, each page takes one linear method and does it. We start with [prediction](#kern-ch5), where the first page looks at the two dials that we only turned quietly here, the length and the ridge.
+This is the whole recipe: write a method with dot products, and put a kernel in. From here on, each page takes one linear method and does it. We start with prediction, where [the first page](#kern-dials) looks at the two dials that we only turned quietly here, the length and the ridge.
 
 (kern-routes-reference)=
 ## Words and symbols
