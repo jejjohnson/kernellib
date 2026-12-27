@@ -116,8 +116,10 @@ project:
                   title: "5.6 One output → many"
             - title: "6 · Find the structure"
               children:
+                - file: kern/kern_bend.md
+                  title: "6.1 PCA → kernel PCA"
                 - file: notebooks/graph_embeddings.ipynb
-                  title: "6.1 Kernel PCA, graph kernels and eigenmaps"
+                  title: "Kernel PCA, graph kernels and eigenmaps"
             - title: "8 · Dependence: measure it, remove it, seek it"
               children:
                 - file: notebooks/similarity_measures.ipynb
