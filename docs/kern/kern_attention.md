@@ -404,7 +404,7 @@ The guide [Kernels to attention](../guide/kernels_to_attention.md) goes on from 
 (kern-attention-chapter)=
 ## The rest of the chapter
 
-Up to now, each method had one output. The last page of this chapter, 5.6, asks when it helps to guess [several outputs together](#kern-ch5).
+Up to now, each method had one output. The [last page of this chapter](#kern-share) asks when it helps to guess several outputs together.
 
 (kern-attention-reference)=
 ## Words and symbols
