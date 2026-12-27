@@ -100,6 +100,10 @@ project:
                   title: "4.1 Two spaces, one answer"
                 - file: kern/kern_routes.md
                   title: "4.2 Two ways to kernelise anything"
+            - title: "5 · Predict"
+              children:
+                - file: kern/kern_dials.md
+                  title: "5.1 Linear regression → kernel ridge"
             - title: "6 · Find the structure"
               children:
                 - file: notebooks/graph_embeddings.ipynb

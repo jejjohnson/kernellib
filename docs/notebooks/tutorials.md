@@ -103,7 +103,7 @@ L2    verb                    │   ├── 4  The recipe
 L3  ✓ adverb       model      │   │   ├── 4.1  Two spaces, one answer: a weight per feature, or a weight per sample
 L3  ✓ adverb       structure  │   │   └── 4.2  Two ways to kernelise anything: swap the inputs, or the dot product
 L2    verb                    │   ├── 5  Predict
-L3  ◐ noun phrase  model      │   │   ├── 5.1  Linear regression → kernel ridge
+L3  ✓ noun phrase  model      │   │   ├── 5.1  Linear regression → kernel ridge
 L3  ○ noun phrase  model      │   │   ├── 5.2  Bayesian linear regression → Gaussian process
 L3  ○ noun phrase             │   │   ├── 5.3  Linear classifier → kernel classifier  ⚒
 L3  ◐ noun phrase             │   │   ├── 5.4  Local average → kernel smoothing
@@ -595,7 +595,7 @@ The last notebook predicts several outputs and asks when that pays.
 
 | # | Tutorial | Role | You call | Key concepts | Status |
 | --- | --- | --- | --- | --- | --- |
-| 5.1 | Linear regression → kernel ridge | noun phrase | `KRR` (model) | the dual solve, lengthscale against ridge, leave-one-out error from one solve, extrapolation falling back to zero | port, gaussx `kernel_regression` + new, on `KRR` |
+| 5.1 | Linear regression → kernel ridge | noun phrase | `KRR` (model) | the dual solve, lengthscale against ridge, leave-one-out error from one solve, extrapolation falling back to the mean | exists, [two dials on a thousand pixels](#kern-dials) |
 | 5.2 | Bayesian linear regression → Gaussian process | noun phrase | `KRR` (model) | one mean under two names, error bars, the evidence, where to go next | new, on `KRR` |
 | 5.3 ⚒ | Linear classifier → kernel classifier | noun phrase | — | least squares on labels, the squared hinge, support vectors, one class against the rest | new ([kernellib#275](https://github.com/jejjohnson/kernellib/issues/275)) |
 | 5.4 | Local average → kernel smoothing | noun phrase | — | averaging against solving, edges and clusters, the bandwidth, a local line in place of a local average | exists in part, as a guide, [kernels to attention](../guide/kernels_to_attention.md) + new |
