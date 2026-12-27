@@ -117,7 +117,7 @@ The rain is a weighted sum of the temperatures, plus something that we can't exp
 :::
 
 :::{aside}
-**A1 breaks** if a strong El Niño brings more than twice the rain of a weak one. The [next page](#kern-ch4) repairs this.
+**A1 breaks** if a strong El Niño brings more than twice the rain of a weak one. The [next page](#kern-routes) repairs this.
 :::
 
 :::{prf:assumption} Small weights
@@ -347,7 +347,7 @@ $$ (kern-spaces-eq-votes)
 Each older winter has a vote. For a forecast, we add all votes to the mean. Take another November and compare with the rain that came.
 ::::
 
-This is what a kernel needs. In [Part I](#kern-readings-step-1) a kernel was a table of similarities, and here is a method that only wants such a table. If we write another similarity into it, for example a bell of the distance between two maps, we get another method, and it is not linear any more. That is the topic of [the next page](#kern-ch4).
+This is what a kernel needs. In [Part I](#kern-readings-step-1) a kernel was a table of similarities, and here is a method that only wants such a table. If we write another similarity into it, for example a bell of the distance between two maps, we get another method, and it is not linear any more. That is the topic of [the next page](#kern-routes).
 
 The primal can't do this. Its matrix has a row for each cell, and it needs the cells.
 
@@ -448,7 +448,7 @@ All computing for this page took less than one minute. The slow parts are the tw
 
 | Assumption | Fails when | What you see | Then |
 |:--|:--|:--|:--|
-| [A1](#kern-spaces-a1), a straight line | the effect bends, or you go further than your data | the extremes are wrong, always on the same side | a kernel: [the next page](#kern-ch4) |
+| [A1](#kern-spaces-a1), a straight line | the effect bends, or you go further than your data | the extremes are wrong, always on the same side | a kernel: [the next page](#kern-routes) |
 | [A2](#kern-spaces-a2), small weights | columns with different units | the column with the largest numbers wins | scale the columns |
 | [A3](#kern-spaces-a3), independent rows | days, or neighbouring pixels | a very good leave-one-out error, and a bad forecast | leave out whole blocks |
 | There is a ridge | $c = 0$ and more columns than rows | many solutions fit every winter perfectly, and the computer gives you one of them or an error | choose $c$ with left-out rows |
@@ -469,7 +469,7 @@ All computing for this page took less than one minute. The slow parts are the tw
 (kern-spaces-chapter)=
 ## The rest of the chapter
 
-We have now a linear regression that only looks at similarities. This was the first half of the recipe. [The next page](#kern-ch4) is the second half: put a kernel in the place of the dot product, or put new columns into the table and stay with a weight per column. We do both with one example, and see when they are the same.
+We have now a linear regression that only looks at similarities. This was the first half of the recipe. [The next page](#kern-routes) is the second half: put a kernel in the place of the dot product, or put new columns into the table and stay with a weight per column. We do both with one example, and see when they are the same.
 
 (kern-spaces-reference)=
 ## Words and symbols

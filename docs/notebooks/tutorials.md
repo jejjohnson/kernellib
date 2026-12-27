@@ -101,7 +101,7 @@ L3  ✓ adverb       primitive  │       └── 3b.4 Computing them well: ro
                               ├── II · Kernelise a model (22): what if a straight line isn't enough?
 L2    verb                    │   ├── 4  The recipe
 L3  ✓ adverb       model      │   │   ├── 4.1  Two spaces, one answer: a weight per feature, or a weight per sample
-L3  ○ adverb       structure  │   │   └── 4.2  Two ways to kernelise anything: swap the inputs, or the dot product
+L3  ✓ adverb       structure  │   │   └── 4.2  Two ways to kernelise anything: swap the inputs, or the dot product
 L2    verb                    │   ├── 5  Predict
 L3  ◐ noun phrase  model      │   │   ├── 5.1  Linear regression → kernel ridge
 L3  ○ noun phrase  model      │   │   ├── 5.2  Bayesian linear regression → Gaussian process
@@ -546,7 +546,7 @@ The second notebook turns this into a recipe with two routes: replace the inputs
 | # | Tutorial | Role | You call | Key concepts | Status |
 | --- | --- | --- | --- | --- | --- |
 | 4.1 | Two spaces, one answer: a weight per feature, or a weight per sample | adverb | `KRR` (model) | primal and dual ridge, the bridge between them, timing both as $N$ and $D$ change, reading $\gvect{\alpha}$ | exists, [rain in Florida, and the sea in November](#kern-spaces) |
-| 4.2 | Two ways to kernelise anything: swap the inputs, or the dot product | adverb | `FeatureKernel` (structure) | the kernel trick and its representer theorem, explicit features, one algorithm done both ways, what resists | new, on `Polynomial`, `FeatureKernel`, `RandomFourierFeatures` |
+| 4.2 | Two ways to kernelise anything: swap the inputs, or the dot product | adverb | `FeatureKernel` (structure) | the kernel trick and its representer theorem, explicit features, one algorithm done both ways, what resists | exists, [the temperature of the sea, seen from space](#kern-routes) |
 
 **What resists.** Methods that care about single columns, such as decision trees and the lasso, do not fit the second route.
 They still run on features, but their splits and zeros then refer to the features and not to the original columns.
