@@ -94,6 +94,10 @@ project:
                   title: "3b.4 Computing distances well"
         - title: II · Kernelise a model
           children:
+            - title: "4 · The recipe"
+              children:
+                - file: kern/kern_spaces.md
+                  title: "4.1 Two spaces, one answer"
             - title: "6 · Find the structure"
               children:
                 - file: notebooks/graph_embeddings.ipynb
