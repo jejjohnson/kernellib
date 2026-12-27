@@ -145,8 +145,17 @@ class AbstractKernel(eqx.Module):
 
     @property
     def _rough_dims(self) -> tuple[int, ...]:
-        """Input columns along which the GP has no derivative; `Derivative` reads it."""
-        return ()
+        """Input columns along which the GP has no derivative.
+
+        A composite has those of the kernels it holds, which are right as long as its
+        columns are theirs; `ActiveDims` renames them. `Derivative` reads it.
+        """
+        parts = jax.tree.leaves(
+            self,
+            is_leaf=lambda node: node is not self and isinstance(node, AbstractKernel),
+        )
+        rough = [p._rough_dims for p in parts if isinstance(p, AbstractKernel)]
+        return tuple(sorted({dim for dims in rough for dim in dims}))
 
     def elwise(
         self, X1: Float[Array, "N D"], X2: Float[Array, "N D"]

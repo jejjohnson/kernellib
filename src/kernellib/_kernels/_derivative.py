@@ -12,7 +12,7 @@ operators in `kernellib._derivatives`; a one-off derivative of `pairwise` is
 
 from __future__ import annotations
 
-from collections.abc import Sequence
+from collections.abc import Collection, Sequence
 
 import equinox as eqx
 import jax
@@ -26,14 +26,25 @@ from kernellib._kernels._base import AbstractKernel, AbstractPointwiseKernel
 __all__ = ["Derivative", "DerivativeIndexed", "derivative_inputs"]
 
 
-def _check_differentiable(kernel: AbstractKernel, name: str) -> None:
-    """Reject kernels whose GP is not mean-square differentiable."""
+def _check_differentiable(
+    kernel: AbstractKernel, name: str, dims: Collection[int | None] | None = None
+) -> None:
+    """Reject kernels whose GP is not mean-square differentiable along ``dims``.
+
+    ``None`` is all the columns.
+    """
     if not kernel.is_pointwise:
         raise TypeError(
             f"{name} differentiates pairwise(x, y); {type(kernel).__name__} is "
             "Gram-only."
         )
     _reject_rough(kernel, name)
+    rough = [d for d in kernel._rough_dims if dims is None or d in dims]
+    if rough:
+        raise ValueError(
+            f"{name}: the sample paths of {type(kernel).__name__} have no "
+            f"derivative along column {rough[0]}."
+        )
 
 
 def _reject_rough(kernel: AbstractKernel, name: str) -> None:
@@ -106,13 +117,7 @@ class Derivative(AbstractPointwiseKernel):
     def __check_init__(self) -> None:
         if self.dx is None and self.dy is None:
             raise ValueError("Derivative needs dx, dy or both.")
-        _check_differentiable(self.kernel, "Derivative")
-        rough = {self.dx, self.dy} & set(self.kernel._rough_dims)
-        if rough:
-            raise ValueError(
-                f"Derivative: the sample paths of {type(self.kernel).__name__} have no "
-                f"derivative along column {rough.pop()}."
-            )
+        _check_differentiable(self.kernel, "Derivative", (self.dx, self.dy))
 
     def pairwise(
         self, x: Float[Array, " D"], y: Float[Array, " D"]
@@ -183,7 +188,7 @@ class DerivativeIndexed(AbstractPointwiseKernel):
     kernel: AbstractKernel
 
     def __check_init__(self) -> None:
-        _check_differentiable(self.kernel, "DerivativeIndexed")
+        _check_differentiable(self.kernel, "DerivativeIndexed", ())
 
     def pairwise(
         self, x: Float[Array, " D1"], y: Float[Array, " D1"]
@@ -191,6 +196,13 @@ class DerivativeIndexed(AbstractPointwiseKernel):
         block = _value_gradient_block(self.kernel.pairwise, x[:-1], y[:-1])
         i = jnp.round(x[-1]).astype(jnp.int32) + 1
         j = jnp.round(y[-1]).astype(jnp.int32) + 1
+        for dim in self.kernel._rough_dims:
+            i = eqx.error_if(
+                i,
+                (i == dim + 1) | (j == dim + 1),
+                f"DerivativeIndexed: the sample paths of {type(self.kernel).__name__} "
+                f"have no derivative along column {dim}.",
+            )
         return block[i, j]
 
     @property

@@ -348,6 +348,11 @@ class ActiveDims(AbstractKernel):
         return self.kernel.pairwise(self._select(x), self._select(y))
 
     @property
+    def _rough_dims(self) -> tuple[int, ...]:
+        # column d of the kernel is column dims[d] here
+        return tuple(sorted({self.dims[d] for d in self.kernel._rough_dims}))
+
+    @property
     def is_pointwise(self) -> bool:
         return self.kernel.is_pointwise
 

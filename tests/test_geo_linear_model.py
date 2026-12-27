@@ -234,6 +234,49 @@ def test_it_has_no_slope_in_time():
     k = kl.LinearModelKernel.from_rates(WAVES, 0.0 * SPECTRUM - 0.1, SPECTRUM)
     with pytest.raises(ValueError, match="no derivative along column 2"):
         kl.Derivative(k, dx=2, dy=2)
+    # nor has anything built from it, under the number that the column has there
+    for composite, column in (
+        (2.0 * k, 2),
+        (kl.RBF() + k, 2),
+        (kl.RBF() * k, 2),
+        (kl.Modulated(k, amplitude=lambda x: 1.0 + x[0] ** 2), 2),
+        (k.select((1, 2, 0)), 0),
+    ):
+        with pytest.raises(ValueError, match=f"no derivative along column {column}"):
+            kl.Derivative(composite, dx=column, dy=column)
+        # a slope in space is fine
+        kl.Derivative(composite, dx=1, dy=1)
+    with pytest.raises(ValueError, match="no derivative along column 2"):
+        kl.CurlFree(k)
+
+
+@pytest.mark.parametrize("scale", [None, 2.0])
+def test_a_row_cannot_ask_for_the_slope_in_time(scale):
+    k = kl.LinearModelKernel.from_rates(WAVES, 0.0 * SPECTRUM - 0.1, SPECTRUM)
+    joint = kl.DerivativeIndexed(k if scale is None else scale * k)
+    X = _points(3)
+    allowed = kl.derivative_inputs(X, dims=(0,))
+    asked = kl.derivative_inputs(X, dims=(2,))
+    for rows in ((asked, allowed), (allowed, asked)):
+        with pytest.raises(eqx.EquinoxRuntimeError, match="along column 2"):
+            eqx.filter_jit(joint)(*rows)
+
+
+def test_the_gradient_in_the_pushes_alone():
+    """The step is not traced then, so the constructor sees it but not the weights."""
+    step, push = _pushed(9.0, 4.0)
+    X = _points(8)
+
+    def total(sizes):
+        k = kl.LinearModelKernel.from_step(
+            WAVES, step, sizes[0] * push, sizes[1] * SPECTRUM
+        )
+        return jnp.sum(k(X, X))
+
+    # the covariance is linear in each of the two
+    gradient = jax.grad(total)(jnp.array([2.0, 3.0]))
+    whole = total(jnp.array([2.0, 3.0]))
+    assert jnp.allclose(gradient, whole / jnp.array([2.0, 3.0]))
 
 
 @pytest.mark.filterwarnings("ignore:.*between whole steps")

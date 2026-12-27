@@ -60,7 +60,7 @@ class LinearModelKernel(AbstractPointwiseKernel):
       wavenumbers belong to. Take a box larger than the region.
     - **Rough in time.** The field has no derivative in time, so take
       derivatives in space only: `Derivative` raises for the time column, and
-      `DerivativeIndexed` cannot see which one its rows ask for.
+      `DerivativeIndexed` for a row that asks for one.
     - **Cost.** A Gram matrix takes $N_1 N_2 N_\kappa$ products per part. It is
       a matrix product as long as $e^{(t - t') / T}$ of the fastest memory $T$
       fits the floats, a span of 600 $T$ in double precision and of 70 $T$ in
@@ -284,7 +284,11 @@ class LinearModelKernel(AbstractPointwiseKernel):
         rates, weight, swapped = (
             jnp.concatenate(each, axis=1) for each in (rates, weight, swapped)
         )
-        if first is None and i == j and not isinstance(rates, Tracer):
+        if (
+            first is None
+            and i == j
+            and not any(isinstance(a, Tracer) for a in (rates, weight))
+        ):
             _warn_between_steps(rates, weight)
         whole = None
         if transient:
@@ -505,18 +509,24 @@ def _warn_between_steps(rates: Any, weight: Any) -> None:
     """
     rates, weight = np.asarray(rates), np.asarray(weight)
     # each term is a peak at Im λ as wide as −Re λ, and all fall as 1/ω² far away
-    width = np.max(np.abs(rates), axis=1, keepdims=True) + 1e-30
+    width = np.asarray(reduce(np.abs(rates), "wave mode -> wave 1", "max")) + 1e-30
     reach = np.concatenate([[0.0], np.geomspace(1e-3, 1e3, 61)])
     peaks = einx.add(
         "wave mode, wave sample -> wave (mode sample)",
         np.imag(rates),
         width * np.concatenate([-reach, reach]),
     )
-    apart = 1j * peaks[:, :, None] - rates[:, None]
-    spectrum = 2.0 * np.sum(np.real(weight[:, None] / apart), axis=2)
+    apart = einx.subtract(
+        "wave sample, wave mode -> wave sample mode", 1j * peaks, rates
+    )
+    terms = einx.divide(
+        "wave mode, wave sample mode -> wave sample mode", weight, apart
+    )
+    spectrum = 2.0 * reduce(np.real(terms), "wave sample mode -> wave sample", "sum")
     # S ω², so that the far end counts as much as the peaks
     scaled = spectrum * (width**2 + peaks**2)
-    if np.any(scaled < -1e-3 * np.max(np.abs(scaled), axis=1, keepdims=True)):
+    largest = reduce(np.abs(scaled), "wave sample -> wave 1", "max")
+    if np.any(scaled < -1e-3 * largest):
         warnings.warn(
             "LinearModelKernel: between whole steps this is not a covariance, so use "
             "it at whole steps only. The state changes too much in a step, or the "
