@@ -111,11 +111,11 @@ You have not made up a new question. You only put old ones together, and so noth
 :label: kern-combine-a1
 :enumerator: A1
 
-The season and the weather are independent. A warm week says nothing about how the season goes on.
+The season and the weather are independent: a warm week says nothing about how the season goes on. And the weather is of the same size on every day of the year.
 :::
 
 :::{aside}
-**A1 breaks** in [Step 3](#kern-combine-step-3). The weather is stronger in summer. The amplitude repairs this.
+**The second part of A1 breaks** in [Step 3](#kern-combine-step-3). The weather is stronger in summer. The amplitude repairs this. The two parts are still independent.
 :::
 
 :::{prf:assumption} The settings come from the 43 cruises
@@ -204,6 +204,7 @@ Go through the forecasts. The computation is done ahead; the numbers are in GeoB
 :::{dropdown} Code: a sum and its parts
 
 ```python
+import gaussx
 import jax
 import jax.numpy as jnp
 import kernellib as kl
@@ -217,14 +218,14 @@ rms = lambda v: float(jnp.sqrt((v**2).mean()))
 
 def fit(k, noise):
     """The weights, the evidence, and a function for the mean and spread of a new reading."""
-    K = k(X, X) + noise**2 * jnp.eye(N)
-    alpha = jnp.linalg.solve(K, y - middle)
-    evidence = -0.5 * (y - middle) @ alpha - 0.5 * jnp.linalg.slogdet(K)[1]
+    K = kl.to_operator(k, X, noise=noise**2)  # the matrix K + noise² I
+    alpha = gaussx.solve(K, y - middle)
+    evidence = -0.5 * (y - middle) @ alpha - 0.5 * gaussx.logdet(K)
     evidence -= 0.5 * N * jnp.log(2 * jnp.pi)
 
     def new(Z):
         row = k(Z, X)
-        known = jnp.einsum("mn,nm->m", row, jnp.linalg.solve(K, row.T))
+        known = jax.vmap(lambda r: r @ gaussx.solve(K, r))(row)
         return middle + row @ alpha, jnp.sqrt(k.diag(Z) + noise**2 - known)
 
     return alpha, float(evidence), new
@@ -418,7 +419,7 @@ The settings are the real price. Our five kernels have 3, 4, 6, 5 and 5 of them.
 
 | Assumption | Fails when | What you see | Then |
 |:--|:--|:--|:--|
-| [A1](#kern-combine-a1), the parts are independent | the weather depends on the season | bands that are too wide in winter and too narrow in summer | an amplitude |
+| [A1](#kern-combine-a1), the weather has one size | the weather is stronger in one season | bands that are too wide in winter and too narrow in summer | an amplitude |
 | [A2](#kern-combine-a2), the data know the settings | two parts have similar lengths | the parts go up and down against each other, only their sum is stable | fix one from other data, as we did with the 9 days |
 | The product keeps what you need | you look further than its shortest length | a forecast that goes back to the mean | add a term that stays |
 
