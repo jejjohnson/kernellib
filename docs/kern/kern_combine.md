@@ -204,7 +204,7 @@ Go through the forecasts. The computation is done ahead; the numbers are in GeoB
 :::{dropdown} Code: a sum and its parts
 
 ```python
-import gaussx
+import gaussx_linalg
 import jax
 import jax.numpy as jnp
 import kernellib as kl
@@ -219,13 +219,13 @@ rms = lambda v: float(jnp.sqrt((v**2).mean()))
 def fit(k, noise):
     """The weights, the evidence, and a function for the mean and spread of a new reading."""
     K = kl.to_operator(k, X, noise=noise**2)  # the matrix K + noise² I
-    alpha = gaussx.solve(K, y - middle)
-    evidence = -0.5 * (y - middle) @ alpha - 0.5 * gaussx.logdet(K)
+    alpha = gaussx_linalg.solve(K, y - middle)
+    evidence = -0.5 * (y - middle) @ alpha - 0.5 * gaussx_linalg.logdet(K)
     evidence -= 0.5 * N * jnp.log(2 * jnp.pi)
 
     def new(Z):
         row = k(Z, X)
-        known = jax.vmap(lambda r: r @ gaussx.solve(K, r))(row)
+        known = jax.vmap(lambda r: r @ gaussx_linalg.solve(K, r))(row)
         return middle + row @ alpha, jnp.sqrt(k.diag(Z) + noise**2 - known)
 
     return alpha, float(evidence), new
