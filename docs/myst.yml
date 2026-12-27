@@ -72,6 +72,8 @@ project:
                   title: "2.4 Start from features"
                 - file: kern/kern_spectrum.md
                   title: "2.5 Work on the spectrum"
+                - file: kern/kern_output.md
+                  title: "2.6 Change the output"
         - title: II · Kernelise a model
           children:
             - title: "6 · Find the structure"
