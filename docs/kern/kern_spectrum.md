@@ -489,7 +489,7 @@ But in time you can do better. The Matérns, the cosine, and their sums and prod
 
 | Assumption | Fails when | What you see | Then |
 |:--|:--|:--|:--|
-| [A1](#kern-spectrum-a1), only the time between two readings counts | the hour, the season or the place matters | the mean over many days is not flat | a mean function, pairs of frequencies, or an [amplitude](#kern-combine-step-4) |
+| [A1](#kern-spectrum-a1), only the time between two readings counts | the hour, the season or the place matters | the mean over many days is not flat | a mean function, pairs of frequencies, or an [amplitude](#kern-combine-step-3) |
 | [A2](#kern-spectrum-a2), the same spectrum later | another season, or another place | bands that are too narrow or too wide | learn the weights for each season |
 | The spectrum has an end | the signal has a long tail | a very short length, and a fit that goes to the mean in gaps | a Matérn as the first part, bumps on top |
 | Enough random waves | $R$ is small | a kernel that wobbles | more waves, or sines on a box |
@@ -509,7 +509,7 @@ But in time you can do better. The Matérns, the cosine, and their sums and prod
 (kern-spectrum-chapter)=
 ## The rest of the chapter
 
-Until now our kernels had one output: a temperature. But the ship measures more than this, and the outputs know something about each other. [The last page of this chapter](#kern-ch2) puts a second kernel on the outputs.
+Until now our kernels had one output: a temperature. But the ship measures more than this, and the outputs know something about each other. [The last page of this chapter](#kern-output) puts a second kernel on the outputs.
 
 (kern-spectrum-reference)=
 ## Words and symbols
