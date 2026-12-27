@@ -415,7 +415,7 @@ All fits for this page took 74 seconds.
 (kern-dials-chapter)=
 ## The rest of the chapter
 
-Kernel ridge gives one number for each new pixel, and doesn't say how sure it is. At the edge of the picture it was 5 °C wrong, and it didn't tell us. The next page, 5.2, keeps the same solve and adds [an error bar](#kern-ch5).
+Kernel ridge gives one number for each new pixel, and doesn't say how sure it is. At the edge of the picture it was 5 °C wrong, and it didn't tell us. [The next page](#kern-bars) keeps the same solve and adds an error bar.
 
 (kern-dials-reference)=
 ## Words and symbols
