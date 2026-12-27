@@ -161,6 +161,15 @@ def test_without_pushes_the_start_alone_is_carried():
         kl.LinearModelKernel.from_step(WAVES, turn, still, SPECTRUM)
 
 
+def test_parts_that_never_forget_together_are_refused():
+    """Four parts whose mean keeps its size, though each entry of Fⁿ falls to 1/4."""
+    step = jnp.stack([0.5 * jnp.eye(4) + jnp.full((4, 4), 0.125)])
+    with pytest.raises(Exception, match="sustain no covariance"):
+        kl.LinearModelKernel.from_step(
+            WAVES[:1], step, jnp.stack([jnp.eye(4)]), SPECTRUM[:1]
+        )
+
+
 def _pushed(memory, other):
     """A field and a push that lasts, which the field adds up."""
     keep, lasts = jnp.exp(-1 / memory), jnp.exp(-1 / other)

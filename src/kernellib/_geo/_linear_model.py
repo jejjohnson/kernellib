@@ -470,9 +470,11 @@ def _sustained(
         return (total + power @ total @ _adjoint(power), power @ power), None
 
     (total, power), _ = jax.lax.scan(double, (push, step), length=_DOUBLINGS)
+    # ‖Fⁿ‖ bounds the size of every eigenvalue of Fⁿ, which no single entry does
+    left = jnp.sqrt(reduce(jnp.abs(power) ** 2, "wave a b -> wave", "sum"))
     total = eqx.error_if(
         total,
-        ~jnp.all(jnp.abs(power) < 0.5),
+        ~jnp.all(left < 0.5),
         "LinearModelKernel: the pushes sustain no covariance, because a step matrix "
         "has an eigenvalue of size one or more. Give a model that forgets, or "
         "push=None and a start.",
