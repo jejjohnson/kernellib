@@ -210,7 +210,7 @@ $$
 y_n - f_{-n}(\vect{x}_n) = \frac{\alpha_n}{[\mat{A}^{-1}]_{nn}}
 $$ (kern-dials-eq-one-out)
 
-where $f_{-n}$ is the fit that never saw pixel $n$. (This is for a known mean. We also estimate the mean, and the code has the version for that.) There is nothing approximate here: we checked it against fits where a row is really gone.
+where $f_{-n}$ is the fit that never saw pixel $n$. There is only one thing to look out for: the mean $m$ must not know pixel $n$ either, so we take the mean of the other 999, and the code does this with one more solve. Then nothing is approximate here. We checked it against fits where a row is really gone.
 
 We can read it. The error on a seen pixel is $c \, \alpha_n$. The formula divides $\alpha_n$ by a number that is small when the pixel is important for its own guess. So **the error grows most for the pixels that only listened to themselves.**
 
@@ -218,7 +218,7 @@ Now {term}`leave-one-out` chooses a length of 4 and a ridge of 0.0001, with an e
 
 | Setting | Length | Ridge | Seen, °C | One pixel left out, °C | One day left out, °C |
 |:--|--:|--:|--:|--:|--:|
-| Nearly no smoothing | 0.25 | 10⁻⁶ | 0.00 | 2.97 | 3.33 |
+| Nearly no smoothing | 0.25 | 10⁻⁶ | 0.00 | 3.04 | 3.33 |
 | Best with one pixel left out | 4 | 0.0001 | 0.57 | 0.62 | 0.68 |
 | Best with one day left out | 16 | 0.001 | 0.63 | 0.64 | 0.65 |
 | Too much smoothing | 0.25 | 1,000 | 4.58 | 4.58 | 4.60 |
@@ -232,11 +232,9 @@ def one_out(kernel, c):
     """The error on each pixel if it had been left out, from one inverse."""
     Z = jnp.asarray((X - X.mean(0)) / X.std(0))
     n = len(y)
-    H = jnp.eye(n) - 1 / n  # takes the mean out
-    K = H @ kernel(Z, Z) @ H
-    S = jnp.linalg.solve(K + c * jnp.eye(n), jnp.eye(n)) * c - 1 / n
-    left = S @ jnp.asarray(y - y.mean())
-    return rms(np.asarray(left / jnp.diag(S)))
+    S = jnp.linalg.inv(kernel(Z, Z) + c * jnp.eye(n))
+    others = (y.sum() - y) / (n - 1)  # the mean without this pixel
+    return rms(np.asarray((S @ y - others * S.sum(1)) / jnp.diag(S)))
 
 
 def left_days(kernel, c):
@@ -247,7 +245,7 @@ def left_days(kernel, c):
 for length, c in (0.5, 1e-4), (4.0, 1e-4), (16.0, 1e-3):
     k = kl.RBF(lengthscale=length)
     print(length, c, round(one_out(k, c), 2), round(left_days(k, c), 2))
-# 0.5 0.0001 2.27 2.81, 4.0 0.0001 0.62 0.68, 16.0 0.001 0.64 0.65
+# 0.5 0.0001 2.32 2.81, 4.0 0.0001 0.62 0.68, 16.0 0.001 0.64 0.65
 ```
 
 This takes about half a minute, nearly all of it for the days.
@@ -281,17 +279,17 @@ If $\gamma_i$ is much larger than the ridge, the pattern is kept. If it is much 
 The first 60 of the 1,000 patterns. The length decides how fast the bars fall, and the ridge where we cut.
 ::::
 
-Both dials change this number. The length changes the $\gamma_i$, and the ridge changes $c$. The worst corner uses 999 free numbers for 1,000 pixels, and the best setting for a new day uses 13. A straight line on four columns has 4, and the mean.
+Both dials change this number. The length changes the $\gamma_i$, and the ridge changes $c$. The worst corner uses 1,000 free numbers for 1,000 pixels, and the best setting for a new day uses 14. A straight line on four columns has 5, one of them for its height.
 
 Now we can read the band. Here are five settings with nearly the same number of free numbers:
 
 | Length | Ridge | Free numbers | One day left out, °C |
 |--:|--:|--:|--:|
 | 2 | 10 | 12 | 1.46 |
-| 4 | 1 | 11 | 0.76 |
-| 8 | 0.01 | 16 | 0.66 |
-| 16 | 0.001 | 13 | 0.65 |
-| 32 | 0.0001 | 12 | 0.66 |
+| 4 | 1 | 12 | 0.76 |
+| 8 | 0.01 | 17 | 0.66 |
+| 16 | 0.001 | 14 | 0.65 |
+| 32 | 0.0001 | 13 | 0.66 |
 
 From a length of 8 on, the settings are twins. But the first one is much worse, with the same count. **The count tells us how much freedom a fit has, and not how well it is spent.** With length 2 there are many patterns, and the large ridge takes a bit away from each of them, also from the smooth ones that matter. With length 16 the smooth ones are kept whole, and the rough ones are gone. So if you want a smoother fit, first try a longer length, and not a larger ridge.
 
@@ -389,7 +387,7 @@ One honest word on this test: we chose the length and the ridge on 1,000 of the 
 
 There is a trick in the third row. The patterns $\gamma_i$ don't depend on the ridge. So we compute them once for each length, and then the ten ridges are nearly free. We only solve again when the length changes.
 
-All fits for this page took 71 seconds.
+All fits for this page took 74 seconds.
 
 (kern-dials-breaks)=
 ## When it breaks
