@@ -64,6 +64,8 @@ project:
               children:
                 - file: kern/kern_base.md
                   title: "2.1 Base kernels"
+                - file: kern/kern_combine.md
+                  title: "2.2 Add, multiply, scale"
         - title: II · Kernelise a model
           children:
             - title: "6 · Find the structure"
