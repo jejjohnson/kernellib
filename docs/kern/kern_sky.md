@@ -62,9 +62,11 @@ import json
 import re
 import urllib.request
 
+import gaussx_linalg
 import jax
 import jax.numpy as jnp
 import kernellib as kl
+import lineax as lx
 import numpy as np
 
 jax.config.update("jax_enable_x64", True)
@@ -282,16 +284,16 @@ def hinge(kernel, c):
     """Solve, drop the pixels that are right by more than one, and repeat."""
 
     def fit(A, Y, B):
-        K, Y, a = np.asarray(kernel(A, A)), np.asarray(Y), np.zeros(Y.shape)
+        K, Y = kernel(A, A), jnp.asarray(Y)
+        a = np.zeros(Y.shape)
         for j, t in enumerate(Y.T):
-            use = np.ones(len(t), bool)
+            use = jnp.ones(len(t))
             for _ in range(50):
-                rows = np.flatnonzero(use)
-                a[:, j] = 0
-                a[rows, j] = np.linalg.solve(
-                    K[np.ix_(rows, rows)] + c * np.eye(len(rows)), t[rows]
-                )
-                after = t * (K @ a[:, j]) < 1
+                # a dropped pixel gets zeros in its row and column, so its weight is 0
+                M = K * use[:, None] * use + c * jnp.eye(len(t))
+                M = lx.MatrixLinearOperator(M, lx.positive_semidefinite_tag)
+                a[:, j] = gaussx_linalg.solve(M, use * t)
+                after = 1.0 * (t * (K @ a[:, j]) < 1)
                 if (after == use).all():
                     break
                 use = after
