@@ -12,6 +12,7 @@ from __future__ import annotations
 
 from functools import partial
 
+import einx
 import equinox as eqx
 import jax
 import jax.numpy as jnp
@@ -20,6 +21,7 @@ import pytest
 
 import kernellib as kl
 from kernellib import functional as F
+from kernellib._einx import rearrange
 
 
 X1 = jr.normal(jr.key(0), (7, 3))
@@ -28,6 +30,19 @@ X2 = jr.normal(jr.key(1), (5, 3))
 
 def _matern_reference(A, B, nu):
     return F.matern_kernel(A, B, jnp.array(1.7), jnp.array(0.9), nu)
+
+
+_WAVES = jnp.array([[0.4, 0.0], [0.3, -0.7]])
+_TURNS = jnp.array([0.5, -0.2])
+_VARIANCES = jnp.array([1.1, 0.6])
+
+
+def _waves_reference(A, B):
+    """Two waves that turn and forget within five units of the last column."""
+    lag = einx.subtract("a d, b d -> a b d", A, B)
+    waves = jnp.concatenate([_WAVES, rearrange(-_TURNS, "wave -> wave 1")], axis=1)
+    phase = einx.dot("a b d, wave d -> a b wave", lag, waves)
+    return jnp.exp(-0.2 * jnp.abs(lag[..., 2])) * (jnp.cos(phase) @ _VARIANCES)
 
 
 # (kernel, functional reference, is PSD). Periodic and Cosine act on the
@@ -114,6 +129,12 @@ ZOO = [
         lambda A, B: F.constant_kernel(A, B, jnp.array(1.8)),
         True,
         id="constant",
+    ),
+    pytest.param(
+        kl.LinearModelKernel.from_rates(_WAVES, -0.2 - 1j * _TURNS, _VARIANCES),
+        _waves_reference,
+        True,
+        id="linear_model",
     ),
 ]
 

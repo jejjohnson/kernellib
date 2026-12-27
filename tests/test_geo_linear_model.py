@@ -166,7 +166,10 @@ def test_without_pushes_the_start_alone_is_carried():
     k = kl.LinearModelKernel.from_step(WAVES, step, None, SPECTRUM, start=start)
     expected = _dense(step, 0.0 * push, start, X, X, 0, 0)
     assert jnp.allclose(k(X, X), expected, atol=1e-10)
-    # a turn that never fades has no covariance that pushes sustain
+
+
+def test_a_turn_that_never_fades_needs_a_start():
+    X = _whole_days(8)
     turn = jnp.exp(1j * _alone(WAVES[:, 0]))
     still = jnp.ones_like(turn)
     k = kl.LinearModelKernel.from_step(WAVES, turn, None, SPECTRUM, start=still)
@@ -286,6 +289,9 @@ def test_it_has_no_slope_in_time():
         kl.Derivative(composite, dx=1, dy=1)
     with pytest.raises(ValueError, match="no derivative along column 2"):
         kl.CurlFree(k)
+    # a column counted from the end has no fixed number
+    with pytest.raises(ValueError, match="column -1, which counts from the end"):
+        kl.Derivative(k.select((0, 1, -1)), dx=2, dy=2)
 
 
 def test_a_change_of_inputs_hides_which_column_is_time():

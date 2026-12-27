@@ -355,7 +355,14 @@ class ActiveDims(AbstractKernel):
     @property
     def _rough_dims(self) -> tuple[int, ...]:
         # column d of the kernel is column dims[d] here
-        return tuple(sorted({self.dims[d] for d in self.kernel._rough_dims}))
+        rough = sorted({self.dims[d] for d in self.kernel._rough_dims})
+        if rough and rough[0] < 0:
+            raise ValueError(
+                f"{type(self.kernel).__name__} has no derivative along column "
+                f"{rough[0]}, which counts from the end. Count it from the start in "
+                "dims to take derivatives along the others."
+            )
+        return tuple(rough)
 
     @property
     def is_pointwise(self) -> bool:
