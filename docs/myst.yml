@@ -86,6 +86,8 @@ project:
               children:
                 - file: kern/kern_difference.md
                   title: "3b.1 Differences and distances"
+                - file: kern/kern_panama.md
+                  title: "3b.2 Which distance?"
         - title: II · Kernelise a model
           children:
             - title: "6 · Find the structure"
