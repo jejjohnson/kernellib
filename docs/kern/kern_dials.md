@@ -210,7 +210,7 @@ $$
 y_n - f_{-n}(\vect{x}_n) = \frac{\alpha_n}{[\mat{A}^{-1}]_{nn}}
 $$ (kern-dials-eq-one-out)
 
-where $f_{-n}$ is the fit that never saw pixel $n$. There is only one thing to look out for: the mean $m$ must not know pixel $n$ either, so we take the mean of the other 999, and the code does this with one more solve. Then nothing is approximate here. We checked it against fits where a row is really gone.
+where $f_{-n}$ is the fit that never saw pixel $n$. There is only one thing to look out for: the mean $m$ must not know pixel $n$ either, so we take the mean of the other 999, and the code does this with one more solve. Then nothing is approximate here. We checked it against fits where a row is really gone. (The columns are scaled once with all thousand rows. One pixel more or less doesn't change this scale much.)
 
 We can read it. The error on a seen pixel is $c \, \alpha_n$. The formula divides $\alpha_n$ by a number that is small when the pixel is important for its own guess. So **the error grows most for the pixels that only listened to themselves.**
 
