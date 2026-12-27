@@ -274,6 +274,20 @@ def test_it_has_no_slope_in_time():
         kl.CurlFree(k)
 
 
+def test_a_change_of_inputs_hides_which_column_is_time():
+    k = kl.LinearModelKernel.from_rates(WAVES, 0.0 * SPECTRUM - 0.1, SPECTRUM)
+    with pytest.raises(ValueError, match="before the inputs change"):
+        kl.Derivative(k.transform(lambda x: x[::-1]), dx=2, dy=2)
+    with pytest.raises(ValueError, match="before the inputs change"):
+        kl.Derivative(k.periodic(3.0), dx=0, dy=0)
+    # a shift or a stretch leaves every column in its place
+    kl.Derivative(k.stretch(2.0), dx=0, dy=0)
+    with pytest.raises(ValueError, match="no derivative along column 2"):
+        kl.Derivative(k.stretch(2.0), dx=2, dy=2)
+    # and a smooth kernel may be warped at will
+    kl.Derivative(kl.RBF().transform(lambda x: x[::-1]), dx=0, dy=0)
+
+
 @pytest.mark.parametrize("scale", [None, 2.0])
 def test_a_row_cannot_ask_for_the_slope_in_time(scale):
     k = kl.LinearModelKernel.from_rates(WAVES, 0.0 * SPECTRUM - 0.1, SPECTRUM)

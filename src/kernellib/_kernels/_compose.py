@@ -387,6 +387,17 @@ class Shift(eqx.Module):
         return x - self.offset
 
 
+def _smooth_or_refused(kernel: AbstractKernel) -> tuple[()]:
+    """No rough column, or an error if ``kernel`` has one behind a change of inputs."""
+    if kernel._rough_dims:
+        raise ValueError(
+            f"{type(kernel).__name__} has no derivative along its columns "
+            f"{kernel._rough_dims}, and new inputs may mix those into any column, so a "
+            "derivative is only possible before the inputs change."
+        )
+    return ()
+
+
 class Warped(AbstractKernel):
     """Apply a kernel to warped inputs, ``k(x, x') = k_0(w(x), w(x'))``.
 
@@ -428,6 +439,12 @@ class Warped(AbstractKernel):
     @property
     def is_stationary(self) -> bool:
         return isinstance(self.warp, Shift | Stretch) and self.kernel.is_stationary
+
+    @property
+    def _rough_dims(self) -> tuple[int, ...]:
+        if isinstance(self.warp, Shift | Stretch):
+            return self.kernel._rough_dims
+        return _smooth_or_refused(self.kernel)
 
 
 class Periodised(AbstractKernel):
@@ -495,6 +512,10 @@ class Periodised(AbstractKernel):
     @property
     def is_psd(self) -> bool:
         return self.kernel.is_psd
+
+    @property
+    def _rough_dims(self) -> tuple[int, ...]:
+        return _smooth_or_refused(self.kernel)
 
     @property
     def is_stationary(self) -> bool:
