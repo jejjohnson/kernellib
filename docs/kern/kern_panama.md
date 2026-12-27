@@ -274,7 +274,8 @@ def matern(d, length):
 
 y = warm[:, seen]
 mean, size = y.mean(1, keepdims=True), y.std(1, keepdims=True)
-crossing = np.where(same, np.inf, straight[:, seen]).min(1) < 250
+unread = ~np.isin(np.arange(len(places)), seen)
+crossing = unread & (np.where(same, np.inf, straight[:, seen]).min(1) < 250)
 for name, d in tables.items():
     best = (np.inf,)
     for length in np.geomspace(100, 4000, 18):
@@ -290,7 +291,7 @@ for name, d in tables.items():
     print(
         name,
         round(length),
-        np.sqrt(np.mean(wrong**2)).round(2),
+        np.sqrt(np.mean(wrong[:, unread] ** 2)).round(2),
         np.sqrt(np.mean(wrong[:, crossing] ** 2)).round(2),
     )
 ```
@@ -314,13 +315,13 @@ The first of March 2018 with 50 readings. Go to "Guess minus truth", change the 
 (kern-panama-test)=
 ### Is it good?
 
-One map with one set of places says little: with the set in the code above, cutting the connection wins. So we take 20 random sets of places, and all ten years. We look at the whole map, and at the cells that have a reading from the *other* ocean within 250 km. This is where the land matters.
+One map with one set of places says little: with the set in the code above, cutting the connection wins. So we take 20 random sets of places, and all ten years. We look at all cells that we didn't read, and at those of them that have a reading from the *other* ocean within 250 km. This is where the land matters.
 
 | Error in °C | 50 readings: everywhere | 50 readings: close to the other ocean | 100 readings: everywhere | 100 readings: close to the other ocean |
 |:--|--:|--:|--:|--:|
-| Straight, over land | 0.69 | 1.19 | 0.45 | 0.66 |
-| Straight, but no land crossing | 0.68 | 1.12 | 0.44 | **0.53** |
-| By sea | **0.67** | **1.05** | 0.44 | 0.54 |
+| Straight, over land | 0.70 | 1.20 | 0.46 | 0.67 |
+| Straight, but no land crossing | 0.69 | 1.13 | 0.44 | 0.55 |
+| By sea | **0.68** | **1.06** | 0.45 | 0.55 |
 
 **Close to the land bridge it helps.** The way by sea is better there in 19 of the 20 sets with 50 readings, and in all 20 with 100. The error falls by 11 % and 18 %.
 
