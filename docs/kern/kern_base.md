@@ -445,7 +445,7 @@ Two things are special here.
 - **They have an origin.** For the other kernels only the distance between two days counts. We call them {term}`stationary`. Here we also had to choose a zero, the year 2000. Around it the function is known best, and away from it the size grows without end.
 - **They never forget.** A reading from 1998 has a say in 2007, and not a small one. Choose the polynomial in the figure. Between the cruises it is about as good as a line, but in the later years it is off by 69 °C.
 
-Is there a trend in the four years? Leave-one-out says no. The best linear and the best cubic fit that we found are both the flat one, which is just the mean. We need the season first, and then the trend on top of it. This is [the next page](#kern-ch2).
+Is there a trend in the four years? Leave-one-out says no. The best linear and the best cubic fit that we found are both the flat one, which is just the mean. We need the season first, and then the trend on top of it. This is [the next page](#kern-combine).
 
 :::{dropdown} Code: straight lines and polynomials
 
@@ -518,11 +518,11 @@ The kernel is the cheap part. All eight need $N^2$ numbers for the matrix, here 
 
 | Assumption | Fails when | What you see | Then |
 |:--|:--|:--|:--|
-| [A1](#kern-base-a1), one mean | the sea gets warmer | errors with the same sign in the last years | add a trend, on the next page |
-| [A2](#kern-base-a2), noise is independent | readings are closer than 9 days | an error bar that is too small | a second, short kernel for the weather |
+| [A1](#kern-base-a1), one mean | the sea gets warmer | errors with the same sign in the last years | [add a trend](#kern-combine-step-1) |
+| [A2](#kern-base-a2), noise is independent | readings are closer than 9 days | an error bar that is too small | [a second, short kernel](#kern-combine-step-1) for the weather |
 | Smooth enough | the RBF on a rough function with dense readings | waves between the readings, a matrix that can't be solved | Matérn 3/2 or 1/2 |
-| The same everywhere | summer varies more than winter | too sure in summer, not sure enough in winter | an amplitude that changes, on the next page |
-| It comes back exactly | a warm summer | errors that stay for weeks | multiply the periodic kernel with a slow one |
+| The same everywhere | summer varies more than winter | too sure in summer, not sure enough in winter | [an amplitude that changes](#kern-combine-step-3) |
+| It comes back exactly | a warm summer | errors that stay for weeks | [multiply](#kern-combine-step-2) the periodic kernel with a slow one |
 
 (kern-base-which)=
 ## Which one to use
@@ -541,7 +541,7 @@ When you don't know, take a Matérn 3/2 or 5/2, make a plot of a few draws, and 
 (kern-base-chapter)=
 ## The rest of the chapter
 
-No base kernel is right for this station. The sea has a season, *and* weather that forgets in 9 days, *and* maybe a slow warming. [The next page](#kern-ch2) puts these together with a plus and a times. After this come new inputs, features, spectra and several outputs, always with the same station.
+No base kernel is right for this station. The sea has a season, *and* weather that forgets in 9 days, *and* maybe a slow warming. [The next page](#kern-combine) puts these together with a plus and a times. After this come new inputs, features, spectra and several outputs, always with the same station.
 
 (kern-base-reference)=
 ## Words and symbols
