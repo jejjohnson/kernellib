@@ -239,7 +239,7 @@ function test(box, alt) {
   make("b", box, "title", `The same test from 37 starting points, always with ${ELL} km`);
   const kinds = [["rbf", "kernel"], ["lines", "straight lines"], ["nearest", "nearest reading"]];
   const q = plot(box, "The error of the kernel, of straight lines and of the nearest reading, for 37 starting points", (W) => { const f = frame(W, 150, [0.4, 0.92], [0, 3], { yticks: [], xticks: [0.4, 0.5, 0.6, 0.7, 0.8, 0.9].map((v) => [v, num(v, 1)]), x: "typical error over every minute, °C", y: " ", left: 108, top: 8 }); let s = f.s; kinds.forEach(([k, w], i) => { const y = f.Y(2.5 - i), m = DATA.test.reduce((t, r) => t + r[k], 0) / 37; s += text(f.L - 8, y + 4, w, "end"); for (const r of DATA.test) s += `<circle cx="${f.X(r[k]).toFixed(1)}" cy="${y.toFixed(1)}" r="${r.start === start.value ? 5.5 : 3}" fill="var(--${r.start === start.value ? "ink" : "muted"})" opacity="${r.start === start.value ? 1 : 0.45}"/>`; s += plumb(f.X(m), y - 12, y + 12, "f1", 'stroke-width="2.5"'); }); return [150, s]; });
-  key(box, [["muted", "one starting point", "dot"], ["ink", "the one above", "dot"], ["f1", "mean of the 37"]]);
+  key(box, [["muted", "one starting point", "dot"], ["ink", "the one chosen above", "dot"], ["f1", "mean of the 37"]]);
   const out = quiet(box), go = () => { start.put(); ell.put(); now = solve(); p.redraw(); q.redraw(); say(out, `With ${ell.value} km the curve is off by `, [`${num(now.bad, 2)} °C`], " over the whole record, and ", [`${num(100 * now.held, 0)} %`], " of the record is inside the band."); };
   now = solve(); start.input.oninput = ell.input.oninput = go; go();
 }

@@ -320,13 +320,13 @@ $$
 \lambda N = \sigma_\varepsilon^2
 $$ (kern-readings-eq-ridge)
 
-The ridge is not just a knob. **It is the variance of the noise.** And a regression also has a residual, which tells us how wrong the prediction still can be:
+The ridge is not just a knob. **It is the variance of the noise.** And a regression also has a residual, which tells us how wrong the prediction $\hat{f}(x_*)$ is on average over all made-up crossings:
 
 $$
-\mathrm{var}(f(x_*) \mid \vect{y}) = k(x_*, x_*) - \vect{k}_*^\top (\mat{K} + \sigma_\varepsilon^2 \mat{I})^{-1} \vect{k}_*
+\mathbb{E}\left[ \left( f(x_*) - \hat{f}(x_*) \right)^2 \right] = k(x_*, x_*) - \vect{k}_*^\top (\mat{K} + \sigma_\varepsilon^2 \mat{I})^{-1} \vect{k}_*
 $$ (kern-readings-eq-variance)
 
-If all of this is Gaussian, then it is a {term}`Gaussian process`, and [pyrox has a whole series on it](https://jejjohnson.github.io/pyrox/gp-start/). For the curve and the error bar we don't even need that, because least squares only looks at covariances.
+Its square root is our error bar. For the curve and for this average error, the covariances are enough. If the made-up crossings are also Gaussian, then we have a {term}`Gaussian process`, and the same number is the variance of $f(x_*)$ *given our 19 readings*. [pyrox has a whole series on it](https://jejjohnson.github.io/pyrox/gp-start/).
 
 **What it makes obvious: the error bar.** Similarities, bumps and prices all give a curve, but none of them tells you by itself how wrong it is.
 
