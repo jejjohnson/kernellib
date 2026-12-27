@@ -60,6 +60,10 @@ project:
                   title: "1.1 One kernel, read four ways"
                 - file: kern/kern_verbs.md
                   title: "1.2 One matrix, four verbs"
+            - title: "2 · Build one"
+              children:
+                - file: kern/kern_base.md
+                  title: "2.1 Base kernels"
         - title: II · Kernelise a model
           children:
             - title: "6 · Find the structure"
