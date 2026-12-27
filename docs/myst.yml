@@ -74,6 +74,10 @@ project:
                   title: "2.5 Work on the spectrum"
                 - file: kern/kern_output.md
                   title: "2.6 Change the output"
+            - title: "3 · Before you use it"
+              children:
+                - file: kern/kern_valid.md
+                  title: "3.1 Is it valid?"
         - title: II · Kernelise a model
           children:
             - title: "6 · Find the structure"

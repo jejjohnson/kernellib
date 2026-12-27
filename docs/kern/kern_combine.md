@@ -374,7 +374,7 @@ Now we can write down the rules. In the last column you see the same thing with 
 | scale: $c \, k$ with $c \ge 0$ | $\sqrt{c}$ times the function | every feature times $\sqrt{c}$ |
 | use an amplitude: $a(x) \, k \, a(x')$ | $a(x)$ times the function | every feature times $a(x)$ |
 
-**You may not subtract.** $k_1 - k_2$ would be a function from which something is taken away that it perhaps never had. If you try it, the matrix gets negative eigenvalues, and this means a negative variance. The solve can still give you numbers, but they mean nothing. [Chapter 3](#kern-ch3) is about how to test this.
+**You may not subtract.** $k_1 - k_2$ would be a function from which something is taken away that it perhaps never had. If you try it, the matrix gets negative eigenvalues, and this means a negative variance. The solve can still give you numbers, but they mean nothing. [Page 3.1](#kern-valid) is about how to test this.
 
 :::{dropdown} Code: three valid kernels and one that isn't
 

@@ -148,7 +148,7 @@ For any set of places, the matrix $\mat{K}$ with $K_{nm} = k(x_n, x_m)$ has no n
 :::
 
 :::{aside}
-**A3 breaks** for many functions that look like a good similarity. [Chapter 3](#kern-ch3) has examples.
+**A3 breaks** for many functions that look like a good similarity. [Page 3.1](#kern-valid) has examples.
 :::
 
 A3 looks like a detail for mathematicians, but it is the reason why the four ways are one. A matrix with a negative eigenvalue can't be a covariance (some mix of temperatures would have a negative variance), there are no real features for it, and some curves would have a negative price.
@@ -515,7 +515,7 @@ With 19 readings all of it takes less than a millisecond. For many readings the 
 | [A1](#kern-readings-a1), one length everywhere | there is a front | large errors in one place only, and waves next to it | a kernel for rough curves, or [a length that changes](#kern-ch12) |
 | [A1](#kern-readings-a1), the length is right | $\ell$ is much too short or too long | with 10 km the curve falls to the mean between readings, with 120 km it misses the edge | [choose it](#kern-ch3) from the data |
 | [A2](#kern-readings-a2), errors of their own | the thermometer drifts | a curve that follows the errors | put the drift into the kernel as a second term |
-| [A3](#kern-readings-a3), a valid kernel | a similarity made up by hand | negative variances, a solve that fails | [test it](#kern-ch3), or build it from valid parts |
+| [A3](#kern-readings-a3), a valid kernel | a similarity made up by hand | negative variances, a solve that fails | [test it](#kern-valid), or build it from valid parts |
 
 (kern-readings-which)=
 ## Which one to use

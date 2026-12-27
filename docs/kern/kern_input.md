@@ -332,7 +332,7 @@ Take Longyearbyen, and look at the shape on the right. On this flat map, a circl
 
 From Suva in Fiji to Apia in Samoa it is 1,200 km. With degrees their similarity is 0.00, and with points in 3-D it is 0.85.
 
-You may ask why we don't put the way over the ground into the RBF, which would be more natural. This is a trap. It is not a map of the input, but another distance, and the result is not always a valid kernel. [Page 3.1](#kern-ch3) shows this, and [chapter 13](#kern-ch13) is about kernels for the globe.
+You may ask why we don't put the way over the ground into the RBF, which would be more natural. This is a trap. It is not a map of the input, but another distance, and the result is not always a valid kernel. [Page 3.1](#kern-valid) shows this, and [chapter 13](#kern-ch13) is about kernels for the globe.
 
 (kern-input-code)=
 ### All maps in code
