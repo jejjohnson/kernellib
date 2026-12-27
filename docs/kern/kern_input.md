@@ -344,6 +344,7 @@ import gaussx_linalg
 import jax
 import jax.numpy as jnp
 import kernellib as kl
+import lineax as lx
 
 jax.config.update("jax_enable_x64", True)
 
@@ -467,8 +468,9 @@ def tilt(x):
 
 deep = kl.Modulated(kl.Warped(20.0**2 * kl.RBF(), tilt), lambda x: fade(x[1]))
 K = deep(X, X) + jnp.diag((1.8 * fade(X[:, 1])) ** 2 + 0.05**2)
-alpha = jnp.linalg.solve(K, y - middle)
-evidence = -0.5 * (y - middle) @ alpha - 0.5 * jnp.linalg.slogdet(K)[1]
+K = lx.MatrixLinearOperator(K, lx.positive_semidefinite_tag)
+alpha = gaussx_linalg.solve(K, y - middle)
+evidence = -0.5 * (y - middle) @ alpha - 0.5 * gaussx_linalg.logdet(K)
 print(evidence - 0.5 * len(y) * jnp.log(2 * jnp.pi))  # -97.0
 for new, truth in ((x_between, y_between), (x_later, y_later)):
     print(rms(middle + deep(jnp.asarray(new), X) @ alpha - truth))  # 0.38, 0.73
