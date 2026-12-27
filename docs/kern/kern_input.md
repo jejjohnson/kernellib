@@ -510,7 +510,7 @@ Start with a length for each column, always. For the others, ask yourself for ea
 (kern-input-chapter)=
 ## The rest of the chapter
 
-We changed the output of a kernel on [the last page](#kern-combine), and its input here. Both start from a kernel that somebody gave us. [The next page](#kern-ch2) starts from nothing: from a list of features, for example some waves or some bumps. We ask which kernel they make, and which list we need for the kernel that we want.
+We changed the output of a kernel on [the last page](#kern-combine), and its input here. Both start from a kernel that somebody gave us. [The next page](#kern-basis) starts from nothing: from a list of features, for example some waves or some bumps. We ask which kernel they make, and which list we need for the kernel that we want.
 
 (kern-input-reference)=
 ## Words and symbols
