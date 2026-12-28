@@ -313,7 +313,7 @@ The whole chapter in one table:
 | a network whose inside hardly knows $s$, or any other model that you train | CKA or HSIC in the training | this page |
 | the best prediction, and you may use $s$ | $s$ as an input | [8.2](#kern-forget-checks) |
 
-**Next.** HSIC compares pairs of numbers from the same look. In [chapter 9](#kern-ch9) we compare two whole sets of samples that have no pairs: do they come from the same distribution?
+**Next.** In all these chapters we chose the kernel and its length by hand, or from a list. In [chapter 9](#kern-lengths) we learn the kernel from the data.
 
 (kern-train-reference)=
 ## Words and symbols

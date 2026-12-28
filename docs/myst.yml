@@ -146,6 +146,10 @@ project:
                   title: "Similarity measures, from correlation to CKA"
                 - file: notebooks/dependence_penalties.ipynb
                   title: "Dependence penalties"
+            - title: "9 · Don't know the kernel? Learn it"
+              children:
+                - file: kern/kern_lengths.md
+                  title: "9.1 Learn the lengths"
         - title: III · Compare and explain
           children:
             - title: "10 · Average"
