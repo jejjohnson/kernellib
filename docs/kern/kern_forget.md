@@ -306,7 +306,7 @@ All fits of this page, about 220 of them, and their tests took less than a minut
 | you don't have $s$ later, or may not use it | the penalty |
 | $y$ really depends on $s$ | none of them: ask what you want to forget, and why |
 
-**Next.** Here we had to know what we predict. Often we don't: we want one clean, short description of the 22 channels, for many uses. On [page 8.3](#kern-ch8) we take the angle out of kernel PCA.
+**Next.** Here we had to know what we predict. Often we don't: we want one clean, short description of the 22 channels, for many uses. On [page 8.3](#kern-steer) we take the angle out of kernel PCA.
 
 (kern-forget-reference)=
 ## Words and symbols

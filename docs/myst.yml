@@ -138,6 +138,8 @@ project:
                   title: "8.1 Correlation → HSIC"
                 - file: kern/kern_forget.md
                   title: "8.2 Regression → fair regression"
+                - file: kern/kern_steer.md
+                  title: "8.3 Kernel PCA → steered kernel PCA"
                 - file: notebooks/similarity_measures.ipynb
                   title: "Similarity measures, from correlation to CKA"
                 - file: notebooks/dependence_penalties.ipynb
