@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.0.28](https://github.com/jejjohnson/kernellib/compare/v0.0.27...v0.0.28) (2026-12-28)
+
+
+### Bug Fixes
+
+* **distances:** take squared distances from gaussx, so float32 keeps close points ([#399](https://github.com/jejjohnson/kernellib/issues/399)) ([f055b97](https://github.com/jejjohnson/kernellib/commit/f055b978fca22bffb35e66f17662c1590355fd0b))
+* **docs:** judge the tide of page 9.2 over exactly eight weeks ([#396](https://github.com/jejjohnson/kernellib/issues/396)) ([6a766e8](https://github.com/jejjohnson/kernellib/commit/6a766e8abbb31be0e95cf61e9e961c2d5609f5ee))
+
 ## [0.0.27](https://github.com/jejjohnson/kernellib/compare/v0.0.26...v0.0.27) (2026-12-27)
 
 
