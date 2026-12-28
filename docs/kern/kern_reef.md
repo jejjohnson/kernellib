@@ -2,7 +2,7 @@
 title: "9.3 · Don't know the inputs? Learn them"
 subtitle: "Kernel tutorials · learn the kernel"
 short_title: "9.3 Learn the inputs"
-description: "How deep is the water over a coral reef? A satellite sees four colours, and we have a few hundred soundings. We put a small network in front of an RBF kernel, and the network learns what the kernel should see. Trained on hidden squares of the map, it has an error of 0.91 m with 300 soundings, against 0.93 for four learned lengths. One line of physics, a logarithm, brings more: 0.80. Trained on the soundings that it already knows, the network folds the data and gets worse."
+description: "How deep is the water over a coral reef? A satellite sees four colours, and we have a few hundred soundings. We put a small network in front of an RBF kernel, and the network learns what the kernel should see. Trained on hidden squares of the map, it has an error of 0.89 m with 300 soundings, against 0.93 for four learned lengths. One line of physics, a logarithm, brings more: 0.80. Trained on the soundings that it already knows, the network folds the data and gets worse."
 label: "kern-reef"
 date: "2026-12-28"
 keywords: ["kernel", "deep kernel learning", "neural network", "learned features", "overfitting", "cross-validation", "water depth", "bathymetry", "Sentinel-2", "coral reef", "Florida Keys", "kernellib"]
@@ -195,7 +195,10 @@ def error(dials, key):
     # half of the squares learn, the other half judges, a new half in each step
     order = jnp.argsort(jax.random.uniform(key, (200,))[square])
     learn, ask = order[:150], order[150:]
-    return ((predict(dials, learn, X[ask]) - y[ask]) ** 2).mean()
+    # the square at the cut has soundings on both sides: it learns, but doesn't judge
+    counts = square[ask] != square[learn[-1]]
+    errors = predict(dials, learn, X[ask]) - y[ask]
+    return (counts * errors**2).sum() / counts.sum()
 
 
 adam = optax.adam(optax.cosine_decay_schedule(3e-3, 1000))
@@ -222,8 +225,8 @@ for i in range(1001):
         print(f"{i} steps: error in the hidden squares {miss:.2f} m")
     dials, memory = step(dials, memory, keys[3 + i % 1000])
 # 0 steps: error in the hidden squares 2.93 m
-# 100 steps: error in the hidden squares 0.99 m
-# 1000 steps: error in the hidden squares 0.93 m
+# 100 steps: error in the hidden squares 1.00 m
+# 1000 steps: error in the hidden squares 0.92 m
 # (four learned lengths have 1.02 m in these 1,000 cells)
 ```
 :::
@@ -235,11 +238,11 @@ for i in range(1001):
 |:--|--:|--:|--:|
 | The mean depth | 3.18 m | 3.15 m | 3.17 m |
 | Straight line on the logarithms | 1.76 m | 1.65 m | 1.50 m |
-| Colours, four learned lengths | 1.28 m | 0.93 m | 0.76 m |
-| **Colours, a network** | 1.18 m | 0.91 m | 0.73 m |
+| Colours, four learned lengths | 1.28 m | 0.93 m | 0.75 m |
+| **Colours, a network** | 1.19 m | 0.89 m | 0.73 m |
 | … trained without hidden squares | 1.49 m | 1.05 m | 0.71 m |
 | **Logarithms, four learned lengths** | **0.85 m** | 0.80 m | 0.62 m |
-| Logarithms, a network | 0.92 m | **0.75 m** | **0.61 m** |
+| Logarithms, a network | 0.92 m | **0.76 m** | **0.61 m** |
 
 ::::{figure}
 :label: fig-kern-reef-samples
@@ -256,8 +259,8 @@ for i in range(1001):
 Thin lines are single draws. They differ more from each other than the methods do.
 ::::
 
-- **The network gains little.** It is 2 to 8 % better than four lengths, and wins in 6, 8 and 6 of ten draws. Another random start of the same network moves the error as much: six starts on one draw gave 0.74 to 0.90 m.
-- **A logarithm gains more.** Light fades in water by the same *factor* with every metre, so its logarithm falls in a straight line. People have used this for a long time [@stumpf2003]. With 100 soundings, this one line is worth four times as much as the network.
+- **The network gains little.** It is 3 to 7 % better than four lengths, and wins in 6, 8 and 6 of ten draws. Another random start of the same network moves the error as much: six starts on one draw gave 0.74 to 0.90 m.
+- **A logarithm gains more.** Light fades in water by the same *factor* with every metre, so its logarithm falls in a straight line. People have used this for a long time [@stumpf2003]. With 100 soundings, this one line is worth more than four times as much as the network.
 - **On top of the logarithm**, the network no longer wins clearly: worse with 100 soundings, a bit better with 300 and 1,000.
 - **With 1,000 soundings, cheating stops mattering.** Without hidden squares the network is as good as with them. Probably there is no room left to push so many points apart in two dimensions.
 
@@ -286,7 +289,7 @@ All fits of this page, 155 trainings, took three minutes on four cores (ten minu
 | [A3](#kern-reef-a3), enough samples | 100 soundings or fewer | a large spread between draws | the logarithms, and four lengths |
 | … | a training without hidden samples | a tiny error at the soundings, a large one elsewhere | hide whole squares |
 
-**Another day breaks everything here.** We took the kernels learned on 26 January 2020 with 300 soundings, and gave them the colours of the same places on three other clear days. The network has errors of 4.8, 2.5 and 1.6 m in place of 0.9. The four lengths on logarithms have 4.3, 2.6 and 1.7 m. The first of these is worse than the mean depth. Learning the inputs does not help, because the training never saw that the light can change.
+**Another day breaks everything here.** We took the kernels learned on 26 January 2020 with 300 soundings, and gave them the colours of the same places on three other clear days. The network has errors of 4.6, 2.5 and 1.6 m in place of 0.9. The four lengths on logarithms have 4.3, 2.6 and 1.7 m. The first of these is worse than the mean depth. Learning the inputs does not help, because the training never saw that the light can change.
 
 (kern-reef-which)=
 ## Which one to take
