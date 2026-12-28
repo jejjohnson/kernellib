@@ -721,7 +721,7 @@ it is almost here, extend it where it lives. Regenerate with
 
 <!-- upstream -->
 
-Listed at gaussx 0.11.2, functax 0.0.17.
+Listed at gaussx 0.11.4, functax 0.0.17.
 
 ## Upstream: `gaussx`
 
@@ -815,6 +815,7 @@ Structured operators, solvers, preconditioners and Gaussian algebra. gaussx neve
 | `ToeplitzCholesky` | class | Re-exported from `gaussx_linalg`. |
 | `UDLDecomposition` | class | Re-exported from `gaussx_linalg`. |
 | `UpperBlockTriDiag` | class | Re-exported from `gaussx_linalg`. |
+| `VIFFactors` | class | Re-exported from `gaussx_linalg`. |
 | `WeightedJacobi` | class | Re-exported from `gaussx_linalg`. |
 | `add_jitter` | function | Re-exported from `gaussx_linalg`. |
 | `ar1_precision` | function | Re-exported from `gaussx_linalg`. |
@@ -830,6 +831,7 @@ Structured operators, solvers, preconditioners and Gaussian algebra. gaussx neve
 | `circulant_from_symbol` | function | Re-exported from `gaussx_linalg`. |
 | `compose_solver` | function | Re-exported from `gaussx_linalg`. |
 | `conditional_variance` | function | Re-exported from `gaussx_linalg`. |
+| `correlation_distance` | function | Re-exported from `gaussx_linalg`. |
 | `cov_transform` | function | Re-exported from `gaussx_linalg`. |
 | `create_grid` | function | Re-exported from `gaussx_linalg`. |
 | `diag` | function | Re-exported from `gaussx_linalg`. |
@@ -886,6 +888,7 @@ Structured operators, solvers, preconditioners and Gaussian algebra. gaussx neve
 | `masked_obs_covariance` | function | Re-exported from `gaussx_linalg`. |
 | `matern_spde_params` | function | Re-exported from `gaussx_linalg`. |
 | `matrix_function` | function | Re-exported from `gaussx_linalg`. |
+| `maximin_ordering` | function | Re-exported from `gaussx_linalg`. |
 | `negative_semidefinite_tag` | constant | Re-exported from `lineax`. |
 | `positive_semidefinite_tag` | constant | Re-exported from `lineax`. |
 | `product_operator` | function | Re-exported from `gaussx_linalg`. |
@@ -937,6 +940,15 @@ Structured operators, solvers, preconditioners and Gaussian algebra. gaussx neve
 | `udl_decomposition` | function | Re-exported from `gaussx_linalg`. |
 | `unit_diagonal_tag` | constant | Re-exported from `lineax`. |
 | `upper_triangular_tag` | constant | Re-exported from `lineax`. |
+| `vecchia_factors` | function | Re-exported from `gaussx_linalg`. |
+| `vecchia_neighbors` | function | Re-exported from `gaussx_linalg`. |
+| `vecchia_precision` | function | Re-exported from `gaussx_linalg`. |
+| `vecchia_unwhiten` | function | Re-exported from `gaussx_linalg`. |
+| `vecchia_whiten` | function | Re-exported from `gaussx_linalg`. |
+| `vif_covariance` | function | Re-exported from `gaussx_linalg`. |
+| `vif_factors` | function | Re-exported from `gaussx_linalg`. |
+| `vif_neighbors` | function | Re-exported from `gaussx_linalg`. |
+| `vif_precision` | function | Re-exported from `gaussx_linalg`. |
 | `woodbury_solve` | function | Re-exported from `gaussx_linalg`. |
 
 ## Upstream: `functax`

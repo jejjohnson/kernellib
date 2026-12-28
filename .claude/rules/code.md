@@ -29,7 +29,7 @@ paths:
 | You are about to write… | Use instead |
 |---|---|
 | A Gram matrix by hand (`exp(-‖x−y‖²/2ℓ²)`) | a kernel class (`RBF`, `Matern`, …) or `kernellib.functional` |
-| Pairwise squared distances | the stationary kernel base (`functional/_distances._pairwise_sq_dist`); for mixed precision, `functional.stable_rbf_kernel` / `gaussx.stable_squared_distances` |
+| Pairwise squared distances | the stationary kernel base (`functional/_distances._pairwise_sq_dist`, over `gaussx.stable_squared_distances`); never `‖x‖² + ‖y‖² − 2xᵀy` by hand, which loses close points in float32; for mixed precision, `functional.stable_rbf_kernel` / `gaussx.stable_squared_distances` |
 | `K + σ²I` then `jnp.linalg.solve` / `cholesky` | `to_operator(kernel, X, noise=σ²)` → `gaussx.solve` / `logdet` (PSD-tagged, structure-aware) |
 | A matrix-free kernel matvec | `to_operator(..., implicit=True)`, `ImplicitKernelOperator`, `batched_kernel_matvec` |
 | Random Fourier / orthogonal / FastFood / Nyström features | `RandomFourierFeatures`, `OrthogonalRandomFeatures`, `FastFoodFeatures`, `NystromFeatures`, `LaplaceEigenfunctionFeatures` |

@@ -28,7 +28,8 @@ import jax.numpy as jnp
 import numpy as np
 from jaxtyping import Array, Float, Int
 
-from kernellib._einx import einsum, rearrange, reduce, repeat
+from kernellib._einx import rearrange, repeat
+from kernellib.functional._distances import _pairwise_sq_dist
 from kernellib.functional._geo import _safe_sqrt, lonlat_to_unit
 
 
@@ -277,13 +278,10 @@ def _exact(X: Float[Array, "N D"], k: int, batch: int) -> KNNGraph:
     pad = n_blocks * batch - n
     rows = jnp.arange(n_blocks * batch)
     X_pad = jnp.concatenate([X, jnp.zeros((pad, X.shape[1]), X.dtype)])
-    sq_norms = reduce(X * X, "n d -> n", "sum")
 
     def block(start_rows: Int[Array, " B"]) -> tuple[Array, Array]:
         Xb = X_pad[start_rows]
-        d2 = einx.add("b, n -> b n", reduce(Xb * Xb, "b d -> b", "sum"), sq_norms)
-        d2 = d2 - 2.0 * einsum(Xb, X, "b d, n d -> b n")
-        d2 = jnp.clip(d2, min=0.0)
+        d2 = _pairwise_sq_dist(Xb, X)
         # A point is not its own neighbour.
         self_pair = einx.equal("b, n -> b n", start_rows, jnp.arange(n))
         d2 = jnp.where(self_pair, jnp.inf, d2)
