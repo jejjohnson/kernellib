@@ -125,7 +125,7 @@ L3  ◐ verb         primitive  │   │   └── 8.4  Remove it from any mo
 L2    verb                    │   └── 9  Don't know the kernel? Learn it
 L3  ✓ noun         model      │       ├── 9.1  Don't know the lengths? Learn them: gradients through a fit
 L3  ✓ noun         structure  │       ├── 9.2  Don't know the frequencies? Learn them: spectral mixtures
-L3  ○ noun         structure  │       ├── 9.3  Don't know the inputs? Learn them: a network inside the kernel
+L3  ✓ noun         structure  │       ├── 9.3  Don't know the inputs? Learn them: a network inside the kernel
 L3  ○ noun         structure  │       └── 9.4  Is a network already a kernel? Arc-cosine and the NTK  ⚒
                               ├── III · Compare and explain (8): what does the data say?
 L2    verb                    │   ├── 10 Average
@@ -330,7 +330,7 @@ The last picture shows what the choice does to a prediction, long before any the
 
 **Note on 2.3.** A tilt $\mat{L}$ that is learned describes how the function varies, not how the inputs are spread, so it is not the same as whitening the data.
 An invertible linear map keeps a kernel stationary, and a nonlinear warp generally does not.
-A map learned by a neural network waits for [9.3](#kern-ch9).
+A map learned by a neural network is on [page 9.3](#kern-reef).
 
 **Note on 2.4.** Any basis works: every family in `functax.basis` gives a valid kernel once its weights have a valid covariance $\mat{S}$.
 What changes is which full kernel you get, and what "equal" means.
@@ -369,7 +369,7 @@ The precision and the differential equation are forms of a Gaussian process, so 
 
 The notebook builds a spectral mixture from parts kernellib already has, in one dimension.
 In more dimensions a product of a kernel with `Cosine` is not the same thing, because `Cosine` uses the distance between two inputs and not a direction; a cosine along a direction is two features, $\cos(\gvect{\mu}^\top \vect{x})$ and $\sin(\gvect{\mu}^\top \vect{x})$, in a `FeatureKernel`.
-Fitting the frequencies to data waits for [9.2](#kern-ch9).
+Fitting the frequencies to data is on [page 9.2](#kern-tides).
 
 **Note on 2.6.** This is the layout the flow kernels of [chapter 15](#kern-ch15) already use.
 Whether sharing between outputs helps a prediction is a separate question, and [5.6](#kern-ch5) answers it.
@@ -416,7 +416,7 @@ The second answer also predicts what will be cheap later, because a matrix that 
 
 **Where each answer is used.** The traps of 3.1 come back on the globe in [13.1](#kern-ch13) and between distributions in [10.3](#kern-ch10).
 The effective dimension of 3.2 sets the number of features and landmarks in [chapter 17](#kern-ch17).
-When a rule of thumb is not enough, [12.1](#kern-ch12) reads the length from a variogram and [9.1](#kern-ch9) learns it.
+When a rule of thumb is not enough, [12.1](#kern-ch12) reads the length from a variogram and [9.1](#kern-lengths) learns it.
 
 (kern-ch3b)=
 ### 3b · Distances
@@ -830,7 +830,7 @@ Everything here is learned from held-out error or alignment; learning by the evi
 | --- | --- | --- | --- | --- | --- |
 | 9.1 | Don't know the lengths? Learn them: gradients through a fit | noun | `KRR` (model) | a held-out error as a function of the dials, gradients through the solve, one length per input, many starts at once, rules of thumb as the first guess | exists, [how far the equator reaches](#kern-lengths) |
 | 9.2 | Don't know the frequencies? Learn them: spectral mixtures | noun | `Cosine` (structure) | starting values from a periodogram, weights over several kernels as the warm-up, extrapolating a cycle, many local optima | exists, [the tide without the moon](#kern-tides) |
-| 9.3 | Don't know the inputs? Learn them: a network inside the kernel | noun | `Warped` (structure) | learned features, held-out error against training error, how far distances get distorted | new, on `Warped`, `KRR` |
+| 9.3 | Don't know the inputs? Learn them: a network inside the kernel | noun | `Warped` (structure) | learned features, held-out error against training error, how far distances get distorted | exists, [the depth of a reef](#kern-reef) |
 | 9.4 ⚒ | Is a network already a kernel? Arc-cosine and the NTK | noun | `FeatureKernel` (structure) | random ReLU features and their limit, gradients as features, the kernel's drift during training against width | new, on `FeatureKernel` |
 
 **Note on 9.4.** The tangent kernel follows from [4.1](#kern-ch4): its features are gradients with respect to every weight, and there are far more weights than samples, so the solve happens in sample space.
