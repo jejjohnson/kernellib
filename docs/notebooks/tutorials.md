@@ -768,7 +768,7 @@ It does so for three kinds of model: a regression, where the answer keeps its cl
 | --- | --- | --- | --- | --- | --- |
 | 8.1 | Correlation → HSIC: are two variables related? | verb | `hsic` (primitive) | dependence without correlation, centring, which kernel sees what, distance correlation as a special case | exists, [the edge of the track](#kern-link), and [similarity measures](similarity_measures.ipynb) |
 | 8.2 | Remove it from a regression: one more term in the solve | verb | `KRR` (model) | the curve of accuracy against dependence, choosing $\mu$ on held-out data, averages made equal and spreads left alone | exists, [forget the angle](#kern-forget), and [dependence penalties](dependence_penalties.ipynb) |
-| 8.3 | Remove it from a representation, or seek it: steered kernel PCA | verb | `KernelPCA` (model) | one eigenproblem and the sign of one number, supervised maps, what a classifier can still recover | exists, [dependence penalties](dependence_penalties.ipynb) + port, keras-fairkl `fair_kernel_pca`, `fair_pca` |
+| 8.3 | Remove it from a representation, or seek it: steered kernel PCA | verb | `KernelPCA` (model) | one eigenproblem and the sign of one number, supervised maps, what a classifier can still recover | exists, [steer the components](#kern-steer), and [dependence penalties](dependence_penalties.ipynb) |
 | 8.4 | Remove it from any model: the penalty inside a training loop | verb | `cka` (primitive) | HSIC against CKA as a penalty, the two losses competing, batches and their bias | exists, [dependence penalties](dependence_penalties.ipynb) + port, keras-fairkl `fair_model_wrapper`, `hsic_vs_cka` |
 
 **Note on 8.1.** Kernel CCA ([6.2](#kern-ch6)) also looks for dependence, and answers a different question.
