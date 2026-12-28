@@ -229,7 +229,7 @@ For one dial, or two, a list is still fine, and it shows you the whole surface.
 
 | Means of five draws | Lengths: east-west, north-south | Error that the fit reports | Error on hidden floats |
 |:--|:--|--:|--:|
-| The mean of the profiles | | | 4.92 °C |
+| The mean of the profiles | | | 4.94 °C |
 | One length | 810 km | 1.52 °C | 1.44 °C |
 | **Two lengths** | 3,570 and 570 km | 1.27 °C | **1.16 °C** |
 | … and a length for the day | 2,920 and 520 km | 1.26 °C | 1.17 °C |
