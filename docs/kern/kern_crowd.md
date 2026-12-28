@@ -305,7 +305,7 @@ print("mine", jax.grad(mine)(here, here))  # nan
 print("kernellib", jax.grad(lambda x: matern(x[None], here[None])[0, 0])(here))  # 0
 ```
 
-The second test is worth a look. In float32 kernellib says 1 instead of 0.61. It is not a bug in the kernel, it is Step 2.
+The second test is worth a look. Older versions of kernellib say 1 instead of 0.61 in float32. This was Step 2. Now kernellib subtracts first in up to four dimensions, and float32 gives 0.61 too.
 :::
 
 (kern-crowd-step-4)=

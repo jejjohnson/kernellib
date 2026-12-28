@@ -39,6 +39,7 @@ from kernellib._graph._weights import (
     heat_weights,
 )
 from kernellib._kernels import AbstractKernel
+from kernellib.functional._distances import _pairwise_sq_dist
 
 
 __all__ = [
@@ -947,12 +948,10 @@ def _nearest_outside(
     pad = n_blocks * batch - n
     X_pad = jnp.concatenate([X, jnp.zeros((pad, X.shape[1]), X.dtype)])
     labels_pad = jnp.concatenate([labels, jnp.full(pad, -1, labels.dtype)])
-    sq_norms = einsum(X, X, "n d, n d -> n")
 
     def block(rows: Int[Array, " B"]) -> tuple[Array, Array]:
         Xb = X_pad[rows]
-        d2 = einx.add("b, n -> b n", einsum(Xb, Xb, "b d, b d -> b"), sq_norms)
-        d2 = jnp.clip(d2 - 2.0 * einsum(Xb, X, "b d, n d -> b n"), min=0.0)
+        d2 = _pairwise_sq_dist(Xb, X)
         same = einx.equal("b, n -> b n", labels_pad[rows], labels)
         d2 = jnp.where(same, jnp.inf, d2)
         j = rearrange(einx.argmin("b [n]", d2), "b 1 -> b")

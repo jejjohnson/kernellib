@@ -246,11 +246,14 @@ def test_concrete_array_zero_weight_needs_no_target():
 
 def test_default_pre_image_bandwidth_survives_duplicated_samples():
     # 26 of 30 points are one repeated sample: 325 of the 435 embedding
-    # distances are 0, so the median heuristic alone would give RBF(0) -> NaN.
+    # distances are 0 or round-off, so the median heuristic alone would give a
+    # useless RBF, or NaN at exactly 0. The mean distance is used instead.
     X, _ = _data(n=30)
     X = X.at[5:].set(X[0])
     m = kl.KernelPCA(K, n_components=2, fit_inverse_transform=True).fit(X)
-    assert float(kl.estimate_lengthscale(m.embedding)) == 0.0  # the case at hand
+    assert float(kl.estimate_lengthscale(m.embedding)) < 1e-12  # the case at hand
+    mean = kl.estimate_lengthscale(m.embedding, "mean")
+    assert float(m.inverse_model.kernel.lengthscale) == float(mean)
     assert bool(jnp.all(jnp.isfinite(m.inverse_transform(m.embedding))))
 
 

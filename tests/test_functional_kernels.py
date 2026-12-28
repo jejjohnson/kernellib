@@ -8,7 +8,7 @@ pyrox-gp when it switches to kernellib.
 
 from __future__ import annotations
 
-import einx
+import gaussx_linalg
 import jax
 import jax.numpy as jnp
 import jax.random as jr
@@ -445,10 +445,7 @@ def test_periodic_and_cosine_bit_identical_to_unscaled_distance():
     bit-identical to the unscaled-distance formulation."""
     X1 = jax.random.normal(jax.random.PRNGKey(6), (5, 3))
     X2 = jax.random.normal(jax.random.PRNGKey(7), (4, 3))
-    n1 = einx.dot("n1 d, n1 d -> n1", X1, X1)
-    n2 = einx.dot("n2 d, n2 d -> n2", X2, X2)
-    cross = einx.dot("n1 d, n2 d -> n1 n2", X1, X2)
-    sq = jnp.clip(einx.add("n1, n2 -> n1 n2", n1, n2) - 2.0 * cross, min=0.0)
+    sq = gaussx_linalg.stable_squared_distances(X1, X2)
     r = jnp.sqrt(jnp.clip(sq, min=1e-30))
     var = jnp.array(1.3)
     ls = jnp.array(0.6)

@@ -108,10 +108,10 @@ override-dependencies = [
 # them from GitHub. The `>=` floors in `dependencies` are what a PyPI release
 # will satisfy later. The packages import each other from the same commit, and
 # uv takes one git ref per repository, so every source names the same tag.
-gaussx-sketch = { git = "https://github.com/jejjohnson/gaussx.git", tag = "gaussx-linalg-v0.11.2", subdirectory = "packages/gaussx-sketch" }
-gaussx-linalg = { git = "https://github.com/jejjohnson/gaussx.git", tag = "gaussx-linalg-v0.11.2", subdirectory = "packages/gaussx-linalg" }
+gaussx-sketch = { git = "https://github.com/jejjohnson/gaussx.git", rev = "fa8d61f7db2612cbe1061bb313319db74a30a756", subdirectory = "packages/gaussx-sketch" }
+gaussx-linalg = { git = "https://github.com/jejjohnson/gaussx.git", rev = "fa8d61f7db2612cbe1061bb313319db74a30a756", subdirectory = "packages/gaussx-linalg" }
 # Tests and docs only: Gaussian recipes used as references and in notebooks.
-gaussx-infer = { git = "https://github.com/jejjohnson/gaussx.git", tag = "gaussx-linalg-v0.11.2", subdirectory = "packages/gaussx-infer" }
+gaussx-infer = { git = "https://github.com/jejjohnson/gaussx.git", rev = "fa8d61f7db2612cbe1061bb313319db74a30a756", subdirectory = "packages/gaussx-infer" }
 # geophysix is not on PyPI either; pinned by release tag.
 geophysix = { git = "https://github.com/jejjohnson/geophysix.git", tag = "v0.0.12" }
 # pipekit is a docs-only dependency, pinned by release tag (roadmap decision 7).

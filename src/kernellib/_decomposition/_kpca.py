@@ -264,10 +264,12 @@ class KernelPCA(eqx.Module):
         kernel = self.inverse_kernel
         if kernel is None:
             # Median distance, falling back to the mean and then 1: with
-            # duplicated samples the median can be 0, and RBF(0) gives NaN.
+            # duplicated samples the median is 0 or the round-off between
+            # their embeddings, and RBF(0) gives NaN.
             median = estimate_lengthscale(Z)
             mean = estimate_lengthscale(Z, "mean")
-            lengthscale = jnp.where(median > 0, median, jnp.where(mean > 0, mean, 1.0))
+            usable = median > jnp.sqrt(jnp.finfo(mean.dtype).eps) * mean
+            lengthscale = jnp.where(usable, median, jnp.where(mean > 0, mean, 1.0))
             kernel = RBF(lengthscale=lengthscale)
         mean = reduce(X, "n d -> d", "mean")
         centred = einx.subtract("n d, d -> n d", X, mean)
