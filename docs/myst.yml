@@ -130,6 +130,8 @@ project:
                   title: "7.1 k-means → kernel k-means and spectral clustering"
                 - file: kern/kern_salt.md
                   title: "7.2 A boundary → anomaly detection"
+                - file: kern/kern_change.md
+                  title: "7.3 A difference → anomalous change detection"
             - title: "8 · Dependence: measure it, remove it, seek it"
               children:
                 - file: notebooks/similarity_measures.ipynb

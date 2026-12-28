@@ -414,7 +414,7 @@ One fit takes 0.02 s with 300 samples, about 0.2 s with 1,000 and 0.9 s with 3,0
 | many examples of what goes wrong, and it always goes wrong in the same way | a classifier: [page 5.3](#kern-sky) |
 | a good prediction of the value | the error of this prediction: [page 5.2](#kern-bars) |
 
-**Next.** Here we looked at one sample at a time. In 7.3, a page that is still to come, we have two images of one place, and ask which *change* is unusual.
+**Next.** Here we looked at one sample at a time. On [page 7.3](#kern-change) we have two images of one place, and ask which *change* is unusual.
 
 (kern-salt-reference)=
 ## Words and symbols
