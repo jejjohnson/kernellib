@@ -128,6 +128,8 @@ project:
               children:
                 - file: kern/kern_groups.md
                   title: "7.1 k-means → kernel k-means and spectral clustering"
+                - file: kern/kern_salt.md
+                  title: "7.2 A boundary → anomaly detection"
             - title: "8 · Dependence: measure it, remove it, seek it"
               children:
                 - file: notebooks/similarity_measures.ipynb
