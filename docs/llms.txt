@@ -38,6 +38,6 @@ Claude Code users can install the `kernellib` plugin: `/plugin marketplace add j
 - [Matrix-free GP regression](https://jejjohnson.github.io/kernellib/matrix-free-gp/)
 - [Regression at scale](https://jejjohnson.github.io/kernellib/regression-at-scale/)
 - [Similarity measures](https://jejjohnson.github.io/kernellib/similarity-measures/)
-- [Kernel PCA, graph kernels and eigenmaps](https://jejjohnson.github.io/kernellib/graph-embeddings/)
+- [A few labels, a whole map: LapRLS and graph kernels](https://jejjohnson.github.io/kernellib/few-labels/)
 - [scikit-learn workflows](https://jejjohnson.github.io/kernellib/sklearn-workflows/)
 - [Source code](https://github.com/jejjohnson/kernellib)

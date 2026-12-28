@@ -662,9 +662,9 @@ Laplacian eigenmaps build the matrix from a graph of neighbours, and turn out to
 
 | # | Tutorial | Role | You call | Key concepts | Status |
 | --- | --- | --- | --- | --- | --- |
-| 6.1 | PCA → kernel PCA, and the way back | noun phrase | `KernelPCA` (model) | centring, components, new samples, pre-images and denoising, choosing the number of components | exists, [a warm layer that moves](#kern-bend), [kernel PCA and eigenmaps](graph_embeddings.ipynb), [pre-images](dependence_penalties.ipynb) |
+| 6.1 | PCA → kernel PCA, and the way back | noun phrase | `KernelPCA` (model) | centring, components, new samples, pre-images and denoising, choosing the number of components | exists, [a warm layer that moves](#kern-bend) |
 | 6.2 ⚒ | CCA → kernel CCA: what do two fields share? | noun phrase | — | shared modes of two data sets, why perfect correlation is a warning, the penalty, linear CCA as the special case | exists, [the sea and the rain over the Pacific](#kern-pair) |
-| 6.3 | Manifold learning: kernel PCA with a kernel built from neighbours | noun phrase | `LaplacianEigenmaps` (model) | a neighbour graph, eigenmaps, locality-preserving projections for new samples, the graph as a kernel | exists, [sea level maps without dates](#kern-order), [kernel PCA and eigenmaps](graph_embeddings.ipynb) |
+| 6.3 | Manifold learning: kernel PCA with a kernel built from neighbours | noun phrase | `LaplacianEigenmaps` (model) | a neighbour graph, eigenmaps, locality-preserving projections for new samples, the graph as a kernel | exists, [sea level maps without dates](#kern-order) |
 
 **Note on 6.1.** Kernel entropy components, which pick directions by how much they say about the density and not by their variance, join as a section once [kernellib#274](https://github.com/jejjohnson/kernellib/issues/274) is done.
 
@@ -766,10 +766,10 @@ It does so for three kinds of model: a regression, where the answer keeps its cl
 
 | # | Tutorial | Role | You call | Key concepts | Status |
 | --- | --- | --- | --- | --- | --- |
-| 8.1 | Correlation → HSIC: are two variables related? | verb | `hsic` (primitive) | dependence without correlation, centring, which kernel sees what, distance correlation as a special case | exists, [the edge of the track](#kern-link), and [similarity measures](similarity_measures.ipynb) |
-| 8.2 | Remove it from a regression: one more term in the solve | verb | `KRR` (model) | the curve of accuracy against dependence, choosing $\mu$ on held-out data, averages made equal and spreads left alone | exists, [forget the angle](#kern-forget), and [dependence penalties](dependence_penalties.ipynb) |
-| 8.3 | Remove it from a representation, or seek it: steered kernel PCA | verb | `KernelPCA` (model) | one eigenproblem and the sign of one number, supervised maps, what a classifier can still recover | exists, [steer the components](#kern-steer), and [dependence penalties](dependence_penalties.ipynb) |
-| 8.4 | Remove it from any model: the penalty inside a training loop | verb | `cka` (primitive) | HSIC against CKA as a penalty, the two losses competing, batches and their bias | exists, [a network that must not know](#kern-train), and [dependence penalties](dependence_penalties.ipynb) |
+| 8.1 | Correlation → HSIC: are two variables related? | verb | `hsic` (primitive) | dependence without correlation, centring, which kernel sees what, distance correlation as a special case | exists, [the edge of the track](#kern-link) |
+| 8.2 | Remove it from a regression: one more term in the solve | verb | `KRR` (model) | the curve of accuracy against dependence, choosing $\mu$ on held-out data, averages made equal and spreads left alone | exists, [forget the angle](#kern-forget) |
+| 8.3 | Remove it from a representation, or seek it: steered kernel PCA | verb | `KernelPCA` (model) | one eigenproblem and the sign of one number, supervised maps, what a classifier can still recover | exists, [steer the components](#kern-steer) |
+| 8.4 | Remove it from any model: the penalty inside a training loop | verb | `cka` (primitive) | HSIC against CKA as a penalty, the two losses competing, batches and their bias | exists, [a network that must not know](#kern-train) |
 
 **Note on 8.1.** Kernel CCA ([6.2](#kern-ch6)) also looks for dependence, and answers a different question.
 CCA returns the pair of patterns that two fields share most, and HSIC adds up all that they share into one number.
@@ -1126,7 +1126,7 @@ Then it moves to triangulated surfaces, where the Laplacian comes from finite el
 | --- | --- | --- | --- | --- | --- |
 | 14.1 | Who is my neighbour? Building the graph | noun | `knn_graph` (setup) | nearest neighbours, radius, grid, Delaunay and Gabriel graphs, edge weights, connected pieces | exists, [graphs and spatial models](graphs_and_spatial.ipynb) |
 | 14.2 | One Laplacian, many kernels: heat, Matérn, random walk | noun | `laplacian_eigpairs` (setup) | functions of one spectrum, what normalising the Laplacian does, keeping only the smooth eigenvectors | moves here; exists, [graphs and spatial models](graphs_and_spatial.ipynb) |
-| 14.3 | A few labels, a whole map: spreading labels over a graph | verb | `laplacian_penalty` (setup) | Laplacian-regularised least squares, graph kernels for classification, how few labels are enough | exists, [LapRLS](dependence_penalties.ipynb), [graph kernels](graph_embeddings.ipynb) |
+| 14.3 | A few labels, a whole map: spreading labels over a graph | verb | `laplacian_penalty` (setup) | Laplacian-regularised least squares, graph kernels for classification, how few labels are enough | exists, [a few labels, a whole map](few_labels.ipynb) |
 | 14.4 | Coastlines and surfaces: kernels on a mesh | noun | `MeshMatern` (structure) | finite elements in one page, a peninsula, interpolating from the corners | moves here; exists in part, [kernels on the Earth](geo_kernels.ipynb), on `MeshMatern` |
 | 14.5 | Rivers: upstream, downstream | noun | `TailUp` (structure) | distance along the stream, flow-connected sites, the two constructions and their mixture | moves here, on `RootedTree`, `TailUp`, `TailDown` |
 
@@ -1520,7 +1520,7 @@ It ends with the rates for each group on held-out people, and the curve that sho
 
 | # | Tutorial | Role | You call | Key concepts | Status |
 | --- | --- | --- | --- | --- | --- |
-| 22.1 | Who gets the loan? A fair model on census data | sentence | `KRR` (model) | why deleting the column fails, three definitions, the trade-off on held-out people, rates per group | exists in part, [dependence penalties](dependence_penalties.ipynb) + port, keras-fairkl `fair_adult_census`, `tutorial_fair_krr_part1` + new, on the three definitions |
+| 22.1 | Who gets the loan? A fair model on census data | sentence | `KRR` (model) | why deleting the column fails, three definitions, the trade-off on held-out people, rates per group | exists in part, [fair regression on census data](dependence_penalties.ipynb) + port, keras-fairkl `fair_adult_census`, `tutorial_fair_krr_part1` + new, on the three definitions |
 
 **Note on the definitions.** For a yes-or-no outcome whose rate differs between the groups, a useful prediction can't satisfy independence and equalised odds together.
 Which one to ask for is a decision about the problem, and no formula makes it for you.

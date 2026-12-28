@@ -79,9 +79,11 @@ notebook compares the layers of neural networks with linear, RBF and
 debiased CKA, and uses `CKAAccumulator` on a large evaluation set.
 
 Dependence measures also work as penalties: the
-[Dependence penalties](../dependence-penalties/) notebook fits fair
-kernel ridge regression with `hsic_penalty`, trains a network with a `cka`
-penalty, and covers LapRLS and supervised / fair kernel PCA.
+[fair regression](../dependence-penalties/) notebook fits kernel ridge
+regression with `hsic_penalty` on census data and trains a network with a
+`cka` penalty, and [kernel tutorial 8.3](../kern-steer/) steers kernel PCA.
+With a graph in place of the attributes, the same penalty spreads
+[a few labels](../few-labels/).
 
 ## Distance-based statistics
 

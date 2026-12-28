@@ -122,8 +122,6 @@ project:
                   title: "6.2 CCA → kernel CCA"
                 - file: kern/kern_order.md
                   title: "6.3 A kernel from neighbours"
-                - file: notebooks/graph_embeddings.ipynb
-                  title: "Kernel PCA, graph kernels and eigenmaps"
             - title: "7 · Groups and anomalies"
               children:
                 - file: kern/kern_groups.md
@@ -142,10 +140,6 @@ project:
                   title: "8.3 Kernel PCA → steered kernel PCA"
                 - file: kern/kern_train.md
                   title: "8.4 A price in any training"
-                - file: notebooks/similarity_measures.ipynb
-                  title: "Similarity measures, from correlation to CKA"
-                - file: notebooks/dependence_penalties.ipynb
-                  title: "Dependence penalties"
             - title: "9 · Don't know the kernel? Learn it"
               children:
                 - file: kern/kern_lengths.md
@@ -160,6 +154,8 @@ project:
           children:
             - title: "10 · Average"
               children:
+                - file: notebooks/similarity_measures.ipynb
+                  title: "10.2 Similarity measures: from correlation to MMD"
                 - file: notebooks/representation_similarity.ipynb
                   title: "10.5 Comparing networks with CKA"
             - title: "11 · Differentiate"
@@ -176,6 +172,8 @@ project:
               children:
                 - file: notebooks/graphs_and_spatial.ipynb
                   title: "14.1 Graphs and spatial models"
+                - file: notebooks/few_labels.ipynb
+                  title: "14.3 A few labels, a whole map"
         - title: V · Too much data
           children:
             - title: "16 · Same kernel, never stored"
@@ -196,6 +194,10 @@ project:
               children:
                 - file: notebooks/spatial_spectral_eigenmaps.ipynb
                   title: "20.1 Spatial-spectral eigenmaps"
+            - title: "22 · Society"
+              children:
+                - file: notebooks/dependence_penalties.ipynb
+                  title: "22.1 A fair model on census data"
         - title: Examples outside the series
           children:
             - file: notebooks/sklearn_workflows.ipynb
