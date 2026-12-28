@@ -330,7 +330,7 @@ All tests for this page together, 1,600 of them with six kernels each, took abou
 
 HSIC doesn't say what causes what. And a link between two variables can come from a third one.
 
-**Next.** We predict the water vapour from the channels, and the angle leaks into the map. On [page 8.2](#kern-ch8) we take HSIC, put it into the regression, and forbid it.
+**Next.** We predict the water vapour from the channels, and the angle leaks into the map. On [page 8.2](#kern-forget) we take HSIC, put it into the regression, and forbid it.
 
 (kern-link-reference)=
 ## Words and symbols
