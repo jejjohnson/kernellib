@@ -287,7 +287,7 @@ All numbers of this page together, 170 fits with their tests, took 34 seconds.
 | Assumption | Fails when | What you see | Then |
 |:--|:--|:--|:--|
 | [A1](#kern-steer-a1), something else to show | few inputs, and all know $t$ | the hidden variable comes back | more inputs |
-| [A2](#kern-steer-a2), averages are enough | a strong method comes after you | a line finds nothing, a kernel finds it | a curved kernel and training, [page 8.4](#kern-ch8) |
+| [A2](#kern-steer-a2), averages are enough | a strong method comes after you | a line finds nothing, a kernel finds it | a curved kernel and training, [page 8.4](#kern-train) |
 | … | what you want goes together with $t$ | it is hidden too | as in [the trap](#kern-forget-trap) of page 8.2: more passes |
 
 (kern-steer-which)=
@@ -303,7 +303,7 @@ All numbers of this page together, 170 fits with their tests, took 34 seconds.
 
 **How to choose $\gamma$.** Try −1, −10, −100, and so on, and on held-out looks stop where a tuned kernel ridge doesn't find less any more.
 
-**Next.** On these two pages we were lucky that one solve gives the answer, and the price was that only averages are hidden. On [page 8.4](#kern-ch8) we put HSIC and CKA into the training of a network, where any kernel works.
+**Next.** On these two pages we were lucky that one solve gives the answer, and the price was that only averages are hidden. On [page 8.4](#kern-train) we put HSIC and CKA into the training of a network, where any kernel works.
 
 (kern-steer-reference)=
 ## Words and symbols
