@@ -721,7 +721,7 @@ it is almost here, extend it where it lives. Regenerate with
 
 <!-- upstream -->
 
-Listed at gaussx 0.11.3, functax 0.0.17.
+Listed at gaussx 0.11.4, functax 0.0.17.
 
 ## Upstream: `gaussx`
 
