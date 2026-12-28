@@ -389,7 +389,7 @@ One fit with its prediction for 2,000 pixels takes 0.03 s (kernel prediction), 0
 | [7.2](#kern-salt) | who belongs to nobody? | a boundary, by a little | an error that looks normal can't be seen |
 | 7.3 | which change is unusual? | real or shuffled, or the plain difference | what is in your learning samples is normal |
 
-**Next.** In [chapter 8](#kern-ch8), we use the same trick with shuffled pairs for another question: are two variables related at all?
+**Next.** On [page 8.1](#kern-link), we use the same trick with shuffled pairs for another question: are two variables related at all?
 
 (kern-change-reference)=
 ## Words and symbols
