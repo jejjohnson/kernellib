@@ -190,7 +190,8 @@ def network(weights, x):
 
 def start(units):
     one, two = jax.random.split(jax.random.key(0))
-    W, a = jax.random.normal(one, (units // 2, 5)), jax.random.normal(two, (units // 2,))
+    W = jax.random.normal(one, (units // 2, 5))
+    a = jax.random.normal(two, (units // 2,))
     return jnp.concatenate([W, W]), jnp.concatenate([a, -a])  # zero at the start
 
 
