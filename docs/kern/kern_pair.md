@@ -361,7 +361,7 @@ All fits for this page took about 20 seconds, with the 20 shuffles.
 
 | Assumption | Fails when | What you see | Then |
 |:--|:--|:--|:--|
-| [A1](#kern-pair-a1), few pairs | everything is connected with everything | many pairs with middle correlations | regressions, or HSIC for one number that says how much ([page 8.1](#kern-ch8)) |
+| [A1](#kern-pair-a1), few pairs | everything is connected with everything | many pairs with middle correlations | regressions, or HSIC for one number that says how much ([page 8.1](#kern-link)) |
 | [A2](#kern-pair-a2), the same in all years | both fields have a trend | a pair that is only the trend | take the trend away first, or test after taking it away |
 | [A3](#kern-pair-a3), independent samples | always, for time series | ranges that are far too narrow | test on whole years, draw whole years |
 | The penalty is large enough | more cells than samples | a correlation of 1 | choose it on years that you left out |
@@ -375,7 +375,7 @@ All fits for this page took about 20 seconds, with the 20 shuffles.
 | two large sets of maps | plain CCA with a penalty, computed with the linear kernel |
 | a few numbers on one side, and a relation that may bend | kernel CCA |
 | two data sets, and one is clearly the target | a regression ([chapter 5](#kern-ch5)). CCA treats both sides the same |
-| only the question *whether* they are related | HSIC and a test ([page 8.1](#kern-ch8)) |
+| only the question *whether* they are related | HSIC and a test ([page 8.1](#kern-link)) |
 
 In climate science, one often keeps only the first ten or so EOFs of each side and does CCA without a penalty. This is another way to give less freedom: a hard cut in the place of a soft one.
 

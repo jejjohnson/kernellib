@@ -134,10 +134,12 @@ project:
                   title: "7.3 A difference → anomalous change detection"
             - title: "8 · Dependence: measure it, remove it, seek it"
               children:
+                - file: kern/kern_link.md
+                  title: "8.1 Correlation → HSIC"
                 - file: notebooks/similarity_measures.ipynb
-                  title: "8.1 Similarity measures, from correlation to CKA"
+                  title: "Similarity measures, from correlation to CKA"
                 - file: notebooks/dependence_penalties.ipynb
-                  title: "8.2 Dependence penalties"
+                  title: "Dependence penalties"
         - title: III · Compare and explain
           children:
             - title: "10 · Average"
