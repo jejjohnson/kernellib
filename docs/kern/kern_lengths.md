@@ -296,7 +296,7 @@ All fits of this page took 8 minutes, most of them for the last figure.
 | few samples | few dials |
 | error bars to choose, too | the evidence, on [page 5.2](#kern-bars) and in the [Gaussian-process series](https://jejjohnson.github.io/pyrox/tutorials/) |
 
-**Next.** The lengths say how fast "alike" fades. Some things fade and come back: the tide, the season, the day. On the [next page](#kern-ch9) we learn the frequencies.
+**Next.** The lengths say how fast "alike" fades. Some things fade and come back: the tide, the season, the day. On the [next page](#kern-tides) we learn the frequencies.
 
 (kern-lengths-reference)=
 ## Words and symbols

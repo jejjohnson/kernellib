@@ -442,7 +442,7 @@ Begin with the RBF and then go to the right. Then move through the windows.
 
 **The favourite hour doesn't help here**, although the evidence likes it. We see 8.5 days around each gap, and they already show at which hour the sea is warm.
 
-**The three bumps are the best in the gap, but don't read too much into it.** The difference is 0.01 °C. On the 32 windows to learn from, their evidence is more than 100 nats lower. Bumps can't make a long tail, so they call the rest noise (0.12 °C instead of 0.05). The mixture also didn't find the bumps that we would have drawn. One is at zero, one at one day, and the third is so wide that its centre doesn't matter: the evidence is the same for 0.05 and for 0.14 cycles per day. This one plays the tail. If you give the mixture free frequencies, start them at the peaks of the measured spectrum. How to learn them well comes in [chapter 9](#kern-ch9).
+**The three bumps are the best in the gap, but don't read too much into it.** The difference is 0.01 °C. On the 32 windows to learn from, their evidence is more than 100 nats lower. Bumps can't make a long tail, so they call the rest noise (0.12 °C instead of 0.05). The mixture also didn't find the bumps that we would have drawn. One is at zero, one at one day, and the third is so wide that its centre doesn't matter: the evidence is the same for 0.05 and for 0.14 cycles per day. This one plays the tail. If you give the mixture free frequencies, start them at the peaks of the measured spectrum. How to learn them well is on [page 9.2](#kern-tides).
 
 The 90 % bands of our kernel hold 96 % of the hidden hours, so they are a bit too wide.
 

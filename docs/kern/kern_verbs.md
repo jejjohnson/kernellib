@@ -443,7 +443,7 @@ Computed in your browser. Point at a kind of water to read both slopes.
 
 And it is not a law of nature. The slope says what other bottles look like, not what happens if we heat this one. Water that warms up doesn't lose its nitrate. Algae eat it, near the surface, where it is also warm.
 
-*This verb in the series:* [chapter 11](#kern-ch11), and learning the kernel itself in [chapter 9](#kern-ch9).
+*This verb in the series:* [chapter 11](#kern-ch11), and learning the kernel itself in [chapter 9](#kern-lengths).
 
 :::{dropdown} Code: slopes and sensitivity
 
