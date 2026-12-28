@@ -412,7 +412,7 @@ The last column asks how likely the later cruises are under the predicted bands,
 
 The matrix has the same size, however many parts the kernel has. With $J$ parts we compute $J$ matrices, and this is $J N^2$ operations. The solve stays at $N^3 / 3$. So a sum of five kernels costs almost the same as one.
 
-The settings are the real price. Our five kernels have 3, 4, 6, 5 and 5 of them. Each part brings one to three more, and with 43 readings we should not have many more than this. How to learn them well is in [chapter 9](#kern-ch9).
+The settings are the real price. Our five kernels have 3, 4, 6, 5 and 5 of them. Each part brings one to three more, and with 43 readings we should not have many more than this. How to learn them well is in [chapter 9](#kern-lengths).
 
 (kern-combine-breaks)=
 ## When the assumptions break

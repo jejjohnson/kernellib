@@ -152,6 +152,8 @@ project:
                   title: "9.1 Learn the lengths"
                 - file: kern/kern_tides.md
                   title: "9.2 Learn the frequencies"
+                - file: kern/kern_reef.md
+                  title: "9.3 Learn the inputs"
         - title: III · Compare and explain
           children:
             - title: "10 · Average"

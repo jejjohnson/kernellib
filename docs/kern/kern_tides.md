@@ -299,7 +299,7 @@ All fits of this page took five minutes on four cores.
 | that there are rhythms, but not which | the peaks of the spectrum, then the gradient |
 | nothing about rhythms | look at the spectrum first |
 
-**Next.** On this page and the last one, we learned a few numbers in a kernel that we wrote down. On the [next page](#kern-ch9), a small network decides what the kernel sees.
+**Next.** On this page and the last one, we learned a few numbers in a kernel that we wrote down. On the [next page](#kern-reef), a small network decides what the kernel sees.
 
 (kern-tides-reference)=
 ## Words and symbols
