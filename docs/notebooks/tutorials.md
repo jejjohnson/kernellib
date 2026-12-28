@@ -124,7 +124,7 @@ L3  ◐ verb         model      │   │   ├── 8.3  Remove it from a repr
 L3  ◐ verb         primitive  │   │   └── 8.4  Remove it from any model: the penalty inside a training loop
 L2    verb                    │   └── 9  Don't know the kernel? Learn it
 L3  ✓ noun         model      │       ├── 9.1  Don't know the lengths? Learn them: gradients through a fit
-L3  ○ noun         structure  │       ├── 9.2  Don't know the frequencies? Learn them: spectral mixtures
+L3  ✓ noun         structure  │       ├── 9.2  Don't know the frequencies? Learn them: spectral mixtures
 L3  ○ noun         structure  │       ├── 9.3  Don't know the inputs? Learn them: a network inside the kernel
 L3  ○ noun         structure  │       └── 9.4  Is a network already a kernel? Arc-cosine and the NTK  ⚒
                               ├── III · Compare and explain (8): what does the data say?
@@ -829,7 +829,7 @@ Everything here is learned from held-out error or alignment; learning by the evi
 | # | Tutorial | Role | You call | Key concepts | Status |
 | --- | --- | --- | --- | --- | --- |
 | 9.1 | Don't know the lengths? Learn them: gradients through a fit | noun | `KRR` (model) | a held-out error as a function of the dials, gradients through the solve, one length per input, many starts at once, rules of thumb as the first guess | exists, [how far the equator reaches](#kern-lengths) |
-| 9.2 | Don't know the frequencies? Learn them: spectral mixtures | noun | `Cosine` (structure) | starting values from a periodogram, weights over several kernels as the warm-up, extrapolating a cycle, many local optima | new, on `KRR`, `RBF`, `Cosine` |
+| 9.2 | Don't know the frequencies? Learn them: spectral mixtures | noun | `Cosine` (structure) | starting values from a periodogram, weights over several kernels as the warm-up, extrapolating a cycle, many local optima | exists, [the tide without the moon](#kern-tides) |
 | 9.3 | Don't know the inputs? Learn them: a network inside the kernel | noun | `Warped` (structure) | learned features, held-out error against training error, how far distances get distorted | new, on `Warped`, `KRR` |
 | 9.4 ⚒ | Is a network already a kernel? Arc-cosine and the NTK | noun | `FeatureKernel` (structure) | random ReLU features and their limit, gradients as features, the kernel's drift during training against width | new, on `FeatureKernel` |
 
