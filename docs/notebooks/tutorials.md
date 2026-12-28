@@ -769,7 +769,7 @@ It does so for three kinds of model: a regression, where the answer keeps its cl
 | 8.1 | Correlation → HSIC: are two variables related? | verb | `hsic` (primitive) | dependence without correlation, centring, which kernel sees what, distance correlation as a special case | exists, [the edge of the track](#kern-link), and [similarity measures](similarity_measures.ipynb) |
 | 8.2 | Remove it from a regression: one more term in the solve | verb | `KRR` (model) | the curve of accuracy against dependence, choosing $\mu$ on held-out data, averages made equal and spreads left alone | exists, [forget the angle](#kern-forget), and [dependence penalties](dependence_penalties.ipynb) |
 | 8.3 | Remove it from a representation, or seek it: steered kernel PCA | verb | `KernelPCA` (model) | one eigenproblem and the sign of one number, supervised maps, what a classifier can still recover | exists, [steer the components](#kern-steer), and [dependence penalties](dependence_penalties.ipynb) |
-| 8.4 | Remove it from any model: the penalty inside a training loop | verb | `cka` (primitive) | HSIC against CKA as a penalty, the two losses competing, batches and their bias | exists, [dependence penalties](dependence_penalties.ipynb) + port, keras-fairkl `fair_model_wrapper`, `hsic_vs_cka` |
+| 8.4 | Remove it from any model: the penalty inside a training loop | verb | `cka` (primitive) | HSIC against CKA as a penalty, the two losses competing, batches and their bias | exists, [a network that must not know](#kern-train), and [dependence penalties](dependence_penalties.ipynb) |
 
 **Note on 8.1.** Kernel CCA ([6.2](#kern-ch6)) also looks for dependence, and answers a different question.
 CCA returns the pair of patterns that two fields share most, and HSIC adds up all that they share into one number.
@@ -777,7 +777,7 @@ Whether that number is larger than chance would give is a test, and [10.4](#kern
 
 **Note on 8.2.** The closed form exists because the kernel on the predictions is linear, and a linear kernel sees only averages.
 However large $\mu$ is, the predictions end with the same average at every value of $s$ and can keep different spreads, so the averages are equal and the two are not independent.
-Full independence needs a curved kernel on the predictions, which has no closed form; that is why [8.4](#kern-ch8) trains by gradient descent, the family that [chapter 18](#kern-ch18) explains.
+Full independence needs a curved kernel on the predictions, which has no closed form; that is why [8.4](#kern-train) trains by gradient descent, the family that [chapter 18](#kern-ch18) explains.
 
 Fairness is this chapter applied to people: the variable to forget is a protected one, such as gender, and [chapter 22](#kern-ch22) works it through on real data.
 

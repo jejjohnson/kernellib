@@ -2,7 +2,7 @@
 title: "8.2 · Regression → fair regression: forget the angle"
 subtitle: "Kernel tutorials · dependence"
 short_title: "8.2 Forget it in a regression"
-description: "We predict the water vapour over the Pacific from four microwave channels. The mean error is +1.3 mm at the edge of the satellite's track and −2.1 mm in the middle: the angle leaks into the map. We add HSIC to kernel ridge regression as a penalty, and it stays one linear system. The stripes shrink from 1.2 to 0.4 mm, and a typical error grows from 3.0 to 3.1 mm. Giving the angle to the regression as an input is better, if you have it. And with data from a single pass, forgetting the angle means forgetting the weather."
+description: "We predict the water vapour over the Pacific from four microwave channels. The mean error is +1.9 mm near the edges of the satellite's track and −1.9 mm in the middle: the angle leaks into the map. We add HSIC to kernel ridge regression as a penalty, and it stays one linear system. The stripes shrink from 1.3 to 0.7 mm, and a typical error grows from 3.0 to 3.1 mm. Giving the angle to the regression as an input is better, if you have it. And with data from a single pass, forgetting the angle means forgetting the weather."
 label: "kern-forget"
 date: "2026-12-28"
 keywords: ["kernel", "HSIC", "kernel ridge regression", "fairness", "penalty", "dependence", "water vapour", "microwave sounder", "ATMS", "remote sensing", "kernellib"]
@@ -14,7 +14,7 @@ abbreviations:
 
 +++ {"part": "abstract"}
 
-A satellite measures microwaves, and we predict the water vapour from them with kernel ridge regression. But the measurements also depend on the viewing angle, and so the error does too: +1.3 mm at the edge of the track and −2.1 mm in the middle. We want predictions that don't depend on the angle. So we take HSIC from the last page as a penalty, with a kernel for the angle and a plain product for the predictions. Then the solution is still one linear system, with one more term. The mean error at each angle shrinks to a third, and the typical error grows by 5 %. But if we know the angle when we predict, it is better to use it as an input: that has smaller stripes and a smaller error. And if weather and angle go together by chance in the training data, the penalty throws away the weather.
+A satellite measures microwaves, and we predict the water vapour from them with kernel ridge regression. But the measurements also depend on the viewing angle, and so the error does too: +1.9 mm near the edges of the track and −1.9 mm in the middle. We want predictions that don't depend on the angle. So we take HSIC from the last page as a penalty, with a kernel for the angle and a plain product for the predictions. Then the solution is still one linear system, with one more term. The stripes shrink to a half, and the typical error grows by 5 %. But if we know the angle when we predict, it is better to use it as an input: that has smaller stripes and a smaller error. And if weather and angle go together by chance in the training data, the penalty throws away the weather.
 
 +++
 
@@ -44,14 +44,14 @@ We continue with the satellite of [page 8.1](#kern-link-problem). It looks at 96
 
 {
   "figure": "stripes",
-  "alt": "Mean error against the angle. Without a penalty it is a valley, 1.3 mm at the left edge, minus 2.1 in the middle and 1.1 at the right edge. With a price of 100 it is nearly flat, and with the angle as an input too"
+  "alt": "Mean error against the angle. Without a penalty it is a valley, 1.9 mm near the left edge, minus 1.9 in the middle and 1.7 near the right edge. With a price of 100 it stays within 0.7 mm, and with the angle as an input within 0.5"
 }
 :::
 
 The mean error in ten pieces of the track, on later days. We repeat all of it for ten draws of the looks.
 ::::
 
-Without a penalty, our estimate is 1.3 mm too wet at the left edge and 2.1 mm too dry in the middle. That is small next to the typical error of one look, 3.0 mm. But it is always in the same place. Average a month of such maps, and the weather goes away and the stripes stay. We call the spread of this curve **the stripes**: 1.19 mm here.
+Without a penalty, our estimate is up to 1.9 mm too wet near the edges and 1.9 mm too dry in the middle. That is small next to the typical error of one look, 3.0 mm. But it is always in the same place. Average a month of such maps, and the weather goes away and the stripes stay. We call the spread of this curve **the stripes**: 1.31 mm here.
 
 ::::{figure}
 :label: fig-kern-forget-maps
@@ -206,9 +206,9 @@ judge("price 30", mean + forgets)
 
 In [](#kern-forget-eq-penalty), $\mat{M}$ meets the predictions only as $\sum_n f_n \, \tilde{k}_s(s_n, s_m)$. This is a sum of the predictions near one angle, so the penalty is about the mean of $f$ at each angle, and nothing else.
 
-You see it in the numbers. The predictions spread more at the left edge of the track (11.2 mm) than in the middle (9.7 mm). A part of this is in the weather too. With a price of 100, the *means* follow the weather model at each angle, and the spreads hardly change: 10.9 and 9.7 mm.
+You see it in the numbers. The predictions spread more near the left edge of the track (11.3 mm) than in the middle (9.6 mm). A part of this is in the weather too. With a price of 100, the *means* follow the weather model to within 0.7 mm at each angle, and the spreads hardly change: 11.0 and 9.6 mm.
 
-To forget the spread too, the predictions need a curved kernel. Then the loss isn't quadratic any more, and we have to train step by step. We do it on [page 8.4](#kern-ch8).
+To forget the spread too, the predictions need a curved kernel. Then the loss isn't quadratic any more, and we have to train step by step. We do it on [page 8.4](#kern-train).
 
 (kern-forget-step-4)=
 ### Step 4: What does it cost?
@@ -221,30 +221,30 @@ To forget the spread too, the predictions need a curved kernel. Then the loss is
 
 {
   "figure": "price",
-  "alt": "Typical error against stripes for prices from 0 to 1000. The curve is flat from 1.2 to 0.9 mm of stripes, rises slowly to a price of 30, and then goes straight up. The angle as an input and the angle taken out first lie below the curve"
+  "alt": "Typical error against stripes for prices from 0 to 1000. The curve is flat from 1.3 to 1.0 mm of stripes, rises slowly to a price of 30, and then goes straight up. The angle as an input and the angle taken out first lie below the curve"
 }
 :::
 
 Each orange point is a price, the mean of ten draws. Bottom left is best.
 ::::
 
-- **Up to a price of 3 it is free.** The stripes go from 1.19 to 0.89 mm, and the error stays at 2.98 mm.
-- **From 3 to 30 we pay a little.** At 30 the stripes are 0.36 mm, and the error is 3.21 mm.
-- **Above 100 it only gets worse.** The stripes on new days don't shrink any more, and the error grows. A part of the last 0.3 mm is also just scatter: it changes from draw to draw.
+- **Up to a price of 3 it is free.** The stripes go from 1.31 to 1.03 mm, and the error stays at 2.98 mm.
+- **From 3 to 30 we pay a little.** At 30 the stripes are 0.62 mm, and the error is 3.21 mm.
+- **Above 100 it only gets worse.** The stripes on new days don't shrink any more, and the error grows. A part of the last 0.5 mm is just scatter from draw to draw. And a part is the weather: in these six passes, the true water vapour is itself a little higher on the left side of the track than on the right.
 
-**How to choose the price.** The error alone always says "hardly any". So we first decide what we would pay, and then take the largest price that stays below it on held-out looks. We accepted 10 % more error on 1,000 held-out looks from the first six passes. This gave prices from 10 to 100. On the later days, the error is then 3.12 mm (5 % more), and the stripes are 0.43 mm.
+**How to choose the price.** The error alone always says "hardly any". So we first decide what we would pay, and then take the largest price that stays below it on held-out looks. We accepted 10 % more error on 1,000 held-out looks from the first six passes. This gave prices from 10 to 100. On the later days, the error is then 3.12 mm (5 % more), and the stripes are 0.66 mm.
 
 (kern-forget-checks)=
 ## Does it work?
 
-The stripes are a third of what they were. But is it the best way? We compare two others, which are also in the figure. Both *use* the angle:
+The stripes are half of what they were. But is it the best way? We compare two others, which are also in the figure. Both *use* the angle:
 
 | On later days, mean of ten draws | Error | Stripes | Needs the angle to predict? |
 |:--|--:|--:|:--|
-| No penalty | 2.98 mm | 1.19 mm | no |
-| Penalty, price chosen as above | 3.12 mm | 0.43 mm | no |
-| Angle taken out of each channel first | 2.32 mm | 0.50 mm | yes |
-| **Angle as a fifth input** | **2.15 mm** | **0.25 mm** | yes |
+| No penalty | 2.98 mm | 1.31 mm | no |
+| Penalty, price chosen as above | 3.12 mm | 0.66 mm | no |
+| Angle taken out of each channel first | 2.32 mm | 0.67 mm | yes |
+| **Angle as a fifth input** | **2.15 mm** | **0.24 mm** | yes |
 
 **Telling the regression the angle is much better than forbidding it.** It can then read a warm channel 3 as "at the edge" or "a lot of water". The penalty can't: it can only look for a mix of the channels that doesn't show the angle. And a satellite always knows its angle.
 
@@ -292,7 +292,7 @@ All fits of this page, about 220 of them, and their tests took less than a minut
 
 | Assumption | Fails when | What you see | Then |
 |:--|:--|:--|:--|
-| [A1](#kern-forget-a1), only the average | the spread matters too | equal means, and the angle is still in the spread | a curved kernel and training, [page 8.4](#kern-ch8) |
+| [A1](#kern-forget-a1), only the average | the spread matters too | equal means, and the angle is still in the spread | a curved kernel and training, [page 8.4](#kern-train) |
 | [A2](#kern-forget-a2), $y$ doesn't know $s$ | few passes, few years, one region | the error grows fast with the price | more passes, or choose samples so that $y$ is the same at each $s$ |
 | … | the kernel on $s$ is too long | the plain slope goes, the valley stays | a shorter one |
 

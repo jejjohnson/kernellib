@@ -336,11 +336,11 @@ print("unexplained", found(lambda X: 1 - ((to_old(X) @ R) * to_old(X)).sum(1))) 
 
 | Bad samples among those that we learn from | none | 2 % | 5 % | 10 % |
 |:--|--:|--:|--:|--:|
-| One-class, found | 40 % | 40 % | 38 % | 35 % |
-| Density, found | 34 % | 34 % | 32 % | 32 % |
-| Ellipse, found | 18 % | 18 % | 15 % | 14 % |
+| One-class, found | 40 % | 40 % | 40 % | 36 % |
+| Density, found | 34 % | 34 % | 34 % | 32 % |
+| Ellipse, found | 18 % | 18 % | 18 % | 13 % |
 
-It gets worse, but slowly. The fence is allowed to leave some samples outside, and the bad ones are good candidates for this. But we would expect trouble if many bad samples lie together: then they look like a cloud of good ones.
+Up to 5 % you hardly see it, and at 10 % it gets worse. The fence is allowed to leave some samples outside, and the bad ones are good candidates for this. But we would expect trouble if many bad samples lie together: then they look like a cloud of good ones.
 
 (kern-salt-test)=
 ## Does it work?
