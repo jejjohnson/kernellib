@@ -126,7 +126,7 @@ L2    verb                    │   └── 9  Don't know the kernel? Learn it
 L3  ✓ noun         model      │       ├── 9.1  Don't know the lengths? Learn them: gradients through a fit
 L3  ✓ noun         structure  │       ├── 9.2  Don't know the frequencies? Learn them: spectral mixtures
 L3  ✓ noun         structure  │       ├── 9.3  Don't know the inputs? Learn them: a network inside the kernel
-L3  ○ noun         structure  │       └── 9.4  Is a network already a kernel? Arc-cosine and the NTK  ⚒
+L3  ✓ noun         structure  │       └── 9.4  Is a network already a kernel? Arc-cosine and the NTK  ⚒
                               ├── III · Compare and explain (8): what does the data say?
 L2    verb                    │   ├── 10 Average
 L3  ○ verb         model      │   │   ├── 10.1 Where is the data? Density and bandwidth
@@ -831,7 +831,7 @@ Everything here is learned from held-out error or alignment; learning by the evi
 | 9.1 | Don't know the lengths? Learn them: gradients through a fit | noun | `KRR` (model) | a held-out error as a function of the dials, gradients through the solve, one length per input, many starts at once, rules of thumb as the first guess | exists, [how far the equator reaches](#kern-lengths) |
 | 9.2 | Don't know the frequencies? Learn them: spectral mixtures | noun | `Cosine` (structure) | starting values from a periodogram, weights over several kernels as the warm-up, extrapolating a cycle, many local optima | exists, [the tide without the moon](#kern-tides) |
 | 9.3 | Don't know the inputs? Learn them: a network inside the kernel | noun | `Warped` (structure) | learned features, held-out error against training error, how far distances get distorted | exists, [the depth of a reef](#kern-reef) |
-| 9.4 ⚒ | Is a network already a kernel? Arc-cosine and the NTK | noun | `FeatureKernel` (structure) | random ReLU features and their limit, gradients as features, the kernel's drift during training against width | new, on `FeatureKernel` |
+| 9.4 ⚒ | Is a network already a kernel? Arc-cosine and the NTK | noun | `FeatureKernel` (structure) | random ReLU features and their limit, gradients as features, the kernel's drift during training against width | exists, [the kernel inside a network](#kern-wide); the closed forms are written out on the page and still to be built |
 
 **Note on 9.4.** The tangent kernel follows from [4.1](#kern-ch4): its features are gradients with respect to every weight, and there are far more weights than samples, so the solve happens in sample space.
 `FeatureKernel` already builds it for a network of finite width; only the closed forms for infinite width are missing.
