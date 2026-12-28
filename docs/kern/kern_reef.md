@@ -301,7 +301,7 @@ All fits of this page, 155 trainings, took three minutes on four cores (ten minu
 | many inputs of the same kind (pixels, channels), 1,000 samples or more | a network in front, trained on held-out groups |
 | very many samples | a plain network, or a network with a kernel on its last layer |
 
-**Next.** Here a network feeds a kernel. On the [next page](#kern-ch9) we ask if a network without any kernel is already one.
+**Next.** Here a network feeds a kernel. On the [next page](#kern-wide) we ask if a network without any kernel is already one.
 
 (kern-reef-reference)=
 ## Words and symbols
