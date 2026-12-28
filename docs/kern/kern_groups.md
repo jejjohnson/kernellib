@@ -413,7 +413,7 @@ For many samples, k-means is by far the cheapest. The full kernel matrix is out 
 | groups that overlap | a mixture, which gives a probability instead of a group |
 | labels, even a few | use them: [page 5.3](#kern-sky) |
 
-**Next.** Here we asked which samples belong together. In 7.2, a page that is still to come, we ask which sample belongs to nobody.
+**Next.** Here we asked which samples belong together. On [page 7.2](#kern-salt) we ask which sample belongs to nobody.
 
 (kern-groups-reference)=
 ## Words and symbols
