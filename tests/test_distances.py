@@ -12,6 +12,7 @@ import numpy as np
 import pytest
 
 import kernellib as kl
+from kernellib._einx import rearrange
 from kernellib.functional._distances import _pairwise_sq_dist
 
 
@@ -30,7 +31,7 @@ def test_gram_ignores_a_common_offset_in_float32(kernel, dim):
     distance is round-off, and Matérn 1/2 takes the root of it, 1.7e-3.
     """
     atol = 1e-3 if dim <= 4 else 3e-3
-    months = np.arange(24)[:, None] / 12 * np.ones(dim)
+    months = np.outer(np.arange(24) / 12, np.ones(dim))
     near = jnp.asarray(months, jnp.float32)
     far = jnp.asarray(months + 2000.0, jnp.float32)
     K = kernel(far, far)
@@ -40,7 +41,7 @@ def test_gram_ignores_a_common_offset_in_float32(kernel, dim):
 
 
 def test_ard_gram_ignores_a_common_offset_in_float32():
-    months = np.arange(24)[:, None] / 12 * np.ones(2)
+    months = np.outer(np.arange(24) / 12, np.ones(2))
     kernel = kl.RBF(lengthscale=jnp.array([0.5, 2.0], jnp.float32))
     near = jnp.asarray(months, jnp.float32)
     far = jnp.asarray(months + 2000.0, jnp.float32)
@@ -67,7 +68,7 @@ def test_swapping_the_inputs_transposes(dim):
     # differently, by a few float32 eps of the squared norms (about 10).
     np.testing.assert_allclose(
         _pairwise_sq_dist(X1, X2),
-        _pairwise_sq_dist(X2, X1).T,
+        rearrange(_pairwise_sq_dist(X2, X1), "m n -> n m"),
         rtol=0,
         atol=0 if dim < 6 else 1e-5,
     )
@@ -76,13 +77,18 @@ def test_swapping_the_inputs_transposes(dim):
 @pytest.mark.parametrize("dim", [2, 6])
 def test_hessian_at_coincident_points(dim):
     x = jnp.full(dim, 2000.0)
-    hessian = jax.hessian(lambda a: _pairwise_sq_dist(a[None], x[None])[0, 0])(x)
+    row = rearrange(x, "d -> 1 d")
+
+    def squared_distance(a):
+        return _pairwise_sq_dist(rearrange(a, "d -> 1 d"), row)[0, 0]
+
+    hessian = jax.hessian(squared_distance)(x)
     np.testing.assert_allclose(hessian, 2.0 * np.eye(dim), atol=1e-12)
 
 
 def test_nearest_neighbors_far_from_the_origin_in_float32():
     """Points 1 m apart at a UTM northing of 5,000 km."""
-    metres = jnp.asarray(5e6 + np.arange(6.0)[:, None] ** 2 * [0, 1], jnp.float32)
+    metres = jnp.asarray(5e6 + np.outer(np.arange(6.0) ** 2, [0, 1]), jnp.float32)
     graph = kl.nearest_neighbors(metres, 1)
     assert graph.indices[:, 0].tolist() == [1, 0, 1, 2, 3, 4]
     np.testing.assert_allclose(graph.distances[:, 0], [1, 1, 3, 5, 7, 9])
