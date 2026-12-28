@@ -2,7 +2,7 @@
 title: "9.2 · Don't know the frequencies? Learn them"
 subtitle: "Kernel tutorials · learn the kernel"
 short_title: "9.2 Learn the frequencies"
-description: "60 days of sea level at San Francisco, and we want the next eight weeks. A bell-shaped kernel forgets the tide after a few hours. A kernel made of nine waves remembers it, if the frequencies are right. We read a first guess from the spectrum, and let a gradient correct it: the main tide of the moon comes out as 12.42 hours, and the error is 16 cm, against 19 cm for the first guess and 55 for the mean. From random starts, the gradient never finds the tide."
+description: "60 days of sea level at San Francisco, and we want the next eight weeks. A bell-shaped kernel forgets the tide after a few hours. A kernel made of nine waves remembers it, if the frequencies are right. We read a first guess from the spectrum, and let a gradient correct it: the main tide of the moon comes out as 12.42 hours, and the error is 15 cm, against 20 cm for the first guess and 55 for the mean. From random starts, the gradient never finds the tide."
 label: "kern-tides"
 date: "2026-12-28"
 keywords: ["kernel", "spectral mixture", "frequency", "periodogram", "local optimum", "extrapolation", "forecast", "tide", "tide gauge", "San Francisco", "cross-validation", "kernellib"]
@@ -141,7 +141,7 @@ We move only the frequency of the largest wave, and leave everything else as lea
 
 The error is a flat field with one hole. The hole is about 0.03 cycles a day wide, two turns in 60 days. Outside it, there is nothing to follow, and right next to it there is even a hill: a nearly right rhythm runs against the tide after some weeks, and that is worse than no rhythm.
 
-So we tried eight random starts with five waves each. **None of them found the tide**: their errors are 48 to 52 cm, as bad as the mean. From five peaks of the spectrum it is 19 cm. The longer the record, the narrower the hole. More data make this problem harder, not easier.
+So we tried eight random starts with five waves each. **None of them found the tide**: their errors are 49 to 54 cm, as bad as the mean. From five peaks of the spectrum it is 19 cm. The longer the record, the narrower the hole. More data make this problem harder, not easier.
 
 (kern-tides-step-4)=
 ### Step 4: Hide what you want to forecast
@@ -150,15 +150,15 @@ We use the held-out error of [page 9.1](#kern-lengths-step-1), and hide stretche
 
 | Hidden at a time | Error that the fit reports | Error of the next eight weeks |
 |:--|--:|--:|
-| 10 days | 12.2 cm | 22.8 cm |
-| **20 days** | 11.6 cm | **16.0 cm** |
-| The starting values, not learned | 14.4 cm | 19.4 cm |
+| 10 days | 12.2 cm | 22.5 cm |
+| **20 days** | 11.6 cm | **15.4 cm** |
+| The starting values, not learned | 14.4 cm | 19.6 cm |
 
 **With 10 days, learning makes the forecast worse than the first guess.** A gap of 10 days has readings on both sides, so a slightly wrong frequency hardly shows. After eight weeks it does. With 20 days, the errors of the frequencies count more. We only have 60 days, so we can't hide 60.
 
 :::{dropdown} Code: learn five waves with `RBF`, `Cosine` and `KRR`
 
-This is the first stretch, one of the two where the first guess is already as good as the learned waves.
+This is the first stretch, the only one where the first guess is already as good as the learned waves.
 
 ```python
 import base64
@@ -236,11 +236,11 @@ for name, dials in (("start", start), ("learned", best.x)):
 
 | Means of six stretches | First two weeks | All eight weeks |
 |:--|--:|--:|
-| The mean | 53.8 cm | 54.5 cm |
-| One RBF, with a learned length | 54.4 cm | 54.6 cm |
-| Nine peaks of the spectrum, nothing learned | 14.5 cm | 19.4 cm |
-| … only the weights learned | 14.4 cm | 19.6 cm |
-| **… everything learned** | **12.5 cm** | **16.0 cm** |
+| The mean | 53.8 cm | 54.8 cm |
+| One RBF, with a learned length | 54.4 cm | 55.0 cm |
+| Nine peaks of the spectrum, nothing learned | 14.5 cm | 19.6 cm |
+| … only the weights learned | 14.4 cm | 19.2 cm |
+| **… everything learned** | **12.5 cm** | **15.4 cm** |
 | Ten tides with known frequencies | 9.1 cm | 9.9 cm |
 
 ::::{figure}
@@ -258,13 +258,13 @@ for name, dials in (("start", start), ("learned", best.x)):
 The error grows with time when a frequency is slightly wrong.
 ::::
 
-- **The waves are nearly everything.** From 55 to 19 cm, by looking at the spectrum. The gradient brings the next 3 cm, and not always: it wins in four of the six stretches.
+- **The waves are nearly everything.** From 55 to 20 cm, by looking at the spectrum. The gradient brings the next 4 cm, and nearly always: it wins in five of the six stretches.
 - **Learning only the weights brings nothing.** The heights of the peaks were good enough. It is the frequencies that must be sharp.
 - **The main tide is found nearly exactly.** The period of M2 is 12.421 hours. The peaks of the spectrum miss it by 0.007 hours each time. After learning, four of six stretches are within 0.001 hours, or four seconds, and the worst one is off by a minute.
 - **Not every frequency gets better.** The learned K1 is mostly 0.04 to 0.06 hours too long, and further off than at the start. P1 pulls at it.
 - **Knowledge beats learning.** With the frequencies of astronomy, a simple least-squares fit has 9.9 cm. Wind and air pressure move the sea, too, and no tide knows them. If you know the rhythm, don't learn it.
 
-How many waves? For the first stretch, one wave gives 37 cm, two 32, three 24, five 19, seven 17, and nine or twelve the same 17. Too many do no harm here, as they start with small weights.
+How many waves? For the first stretch, one wave gives 37 cm, two 32, three 24, five 19, seven 17, nine 18 and twelve 17. Too many do no harm here, as they start with small weights.
 
 (kern-tides-cost)=
 ## What it costs
