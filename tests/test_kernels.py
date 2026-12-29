@@ -111,6 +111,14 @@ ZOO = [
         id="linear",
     ),
     pytest.param(
+        kl.SphericalLinear(variance=0.8, bias=0.3, center=0.1),
+        lambda A, B: F.spherical_linear_kernel(
+            A, B, jnp.array(0.8), jnp.array(0.3), jnp.array(0.3), jnp.array(0.1)
+        ),
+        True,
+        id="spherical-linear",
+    ),
+    pytest.param(
         kl.Polynomial(variance=0.8, bias=0.3, degree=3),
         lambda A, B: F.polynomial_kernel(A, B, jnp.array(0.8), jnp.array(0.3), 3),
         True,
@@ -217,6 +225,25 @@ def test_defaults_match_pyrox_gp():
 def test_matern_rejects_unsupported_nu():
     with pytest.raises(ValueError, match="nu"):
         kl.Matern(nu=1.0)
+
+
+def test_spherical_linear_is_a_linear_kernel_on_points_of_the_sphere():
+    X = jr.uniform(jr.key(0), (30, 4))
+    lengthscale = jnp.array([0.2, 0.5, 1.0, 3.0])
+
+    def to_sphere(x):
+        z = (x - 0.5) / lengthscale / 2.0
+        return jnp.append(2 * z, z @ z - 1) / (1 + z @ z)
+
+    points = jax.vmap(to_sphere)(X)
+    assert jnp.allclose(jnp.linalg.norm(points, axis=1), 1.0)
+    kernel = kl.SphericalLinear(lengthscale, variance=2.0, bias=0.25)
+    want = kl.Warped(kl.Linear(variance=1.5, bias=0.5), to_sphere)
+    assert jnp.allclose(kernel(X, X), want(X, X))
+    # rank D + 2, and the operator knows
+    assert jnp.linalg.matrix_rank(kernel(X, X), rtol=1e-5) == 6
+    assert kernel._gram_structure(X).factors.shape == (30, 6)
+    assert jnp.allclose(kl.to_operator(kernel, X).as_matrix(), want(X, X))
 
 
 def test_polynomial_rejects_degree_zero():

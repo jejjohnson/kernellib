@@ -15,6 +15,7 @@ __all__ = [
     "distance_kernel",
     "linear_kernel",
     "polynomial_kernel",
+    "spherical_linear_kernel",
     "tanh_kernel",
 ]
 
@@ -48,6 +49,58 @@ def linear_kernel(
         5.5
     """
     return variance * einx.dot("n1 d, n2 d -> n1 n2", X1, X2) + bias
+
+
+def _to_sphere(
+    X: Float[Array, "N D"],
+    lengthscale: Float[Array, ""] | Float[Array, " D"],
+    center: Float[Array, ""] | Float[Array, " D"],
+) -> Float[Array, "N D+1"]:
+    """Inverse stereographic projection of the scaled inputs, rows of norm one."""
+    Z = (X - center) / (lengthscale * X.shape[1] ** 0.5)
+    r2 = einx.sum("n [d] -> n 1", Z * Z)
+    return jnp.concatenate([2 * Z, r2 - 1], axis=1) / (1 + r2)
+
+
+def spherical_linear_kernel(
+    X1: Float[Array, "N1 D"],
+    X2: Float[Array, "N2 D"],
+    variance: Float[Array, ""],
+    lengthscale: Float[Array, ""] | Float[Array, " D"],
+    bias: Float[Array, ""],
+    center: Float[Array, ""] | Float[Array, " D"],
+) -> Float[Array, "N1 N2"]:
+    r"""Linear kernel on the sphere; see `kernellib.SphericalLinear`.
+
+    $$
+    k(x, x') = \sigma^2 \bigl(b + (1 - b)\, P(z)^\top P(z')\bigr), \qquad
+    P(z) = \frac{[2 z;\ \Vert z \Vert^2 - 1]}{1 + \Vert z \Vert^2}, \qquad
+    z_d = \frac{x_d - c_d}{\ell_d \sqrt{D}}
+    $$
+
+    Args:
+        X1: ``(N1, D)`` inputs.
+        X2: ``(N2, D)`` inputs.
+        variance: Scalar variance.
+        lengthscale: Scalar or ``(D,)`` lengthscale.
+        bias: Share of the variance in the constant, between 0 and 1.
+        center: Scalar or ``(D,)`` middle of the box of inputs.
+
+    Returns:
+        ``(N1, N2)`` Gram matrix.
+
+    Examples:
+        >>> import jax.numpy as jnp
+        >>> from kernellib.functional import spherical_linear_kernel
+        >>> X = jnp.array([[0.0, 0.5], [1.0, 0.5]])
+        >>> args = (jnp.array(2.0), jnp.array(0.5), jnp.array(0.5), jnp.array(0.5))
+        >>> spherical_linear_kernel(X, X, *args).round(3).tolist()
+        [[2.0, 0.222], [0.222, 2.0]]
+    """
+    P1 = _to_sphere(X1, lengthscale, center)
+    P2 = _to_sphere(X2, lengthscale, center)
+    dots = einx.dot("n1 p, n2 p -> n1 n2", P1, P2)
+    return variance * (bias + (1 - bias) * dots)
 
 
 def polynomial_kernel(

@@ -139,6 +139,9 @@ CASES: dict[str, KernelCase] = {
     "Wendland": KernelCase(lambda d: kl.Wendland(1.5), max_dim=3),
     # non-stationary
     "Linear": KernelCase(lambda d: kl.Linear(0.8, 0.3)),
+    "SphericalLinear": KernelCase(
+        lambda d: kl.SphericalLinear(0.6, 1.4, bias=0.3, center=0.2)
+    ),
     "Polynomial": KernelCase(lambda d: kl.Polynomial(0.8, 0.3, degree=3)),
     "Tanh": KernelCase(lambda d: kl.Tanh(0.8, 0.5, -0.3), is_psd=False),
     "Distance": KernelCase(lambda d: kl.Distance(0.8, exponent=1.3)),

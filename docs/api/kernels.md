@@ -69,6 +69,8 @@ The box measure has unit mass, so its kernel means are averages, not volumes. Th
 
 ::: kernellib.Linear
 
+::: kernellib.SphericalLinear
+
 ::: kernellib.Polynomial
 
 ::: kernellib.Tanh

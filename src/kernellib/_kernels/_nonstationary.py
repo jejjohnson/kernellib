@@ -20,6 +20,7 @@ __all__ = [
     "Index",
     "Linear",
     "Polynomial",
+    "SphericalLinear",
     "Tanh",
 ]
 
@@ -67,6 +68,76 @@ class Linear(AbstractPointwiseKernel):
             ]
         )
         return GramParts(factors=factors, weights=weights)
+
+
+class SphericalLinear(AbstractPointwiseKernel):
+    r"""Linear kernel on the sphere, for emulators with very many inputs.
+
+    $$
+    k(x, x') = \sigma^2 \bigl(b + (1 - b)\, P(z)^\top P(z')\bigr), \qquad
+    P(z) = \frac{[2 z;\ \Vert z \Vert^2 - 1]}{1 + \Vert z \Vert^2}, \qquad
+    z_d = \frac{x_d - c_d}{\ell_d \sqrt{D}}
+    $$
+
+    (Doumont et al., 2025). $P$ lays the inputs on the unit sphere of
+    $\mathbb{R}^{D + 1}$, and a function of this prior is linear in $P$. So the
+    variance is the same everywhere, unlike with `Linear`, and the corners of a
+    box are not the most uncertain places. The Gram matrix has rank $D + 2$, and
+    `to_operator` keeps it.
+
+    Use it to tune the 50 to 200 parameters of an ocean or land-surface model
+    from a few hundred runs. Don't use it for maps: over longitude, latitude and
+    time it has only 5 weights, about a tilted plane.
+
+    The defaults are for inputs scaled to the box $[0, 1]^D$.
+
+    Attributes:
+        lengthscale: $\ell > 0$, scalar or ``(D,)``. One for each input tells
+            which inputs matter.
+        variance: $\sigma^2 \ge 0$.
+        bias: $b \in [0, 1]$, the share of the constant. Outside of this
+            interval the kernel is not positive semidefinite.
+        center: $c$, scalar or ``(D,)``, the middle of the box.
+
+    Examples:
+        >>> import jax.numpy as jnp
+        >>> import kernellib as kl
+        >>> k = kl.SphericalLinear(lengthscale=0.5)
+        >>> low, high = jnp.zeros(60), jnp.ones(60)
+        >>> [round(float(k.pairwise(low, x)), 3) for x in (low, high)]
+        [1.0, 0.0]
+    """
+
+    lengthscale: Float[Array, ""] | Float[Array, " D"] = eqx.field(
+        default=0.3, converter=jnp.asarray
+    )
+    variance: Float[Array, ""] = eqx.field(default=1.0, converter=jnp.asarray)
+    bias: Float[Array, ""] = eqx.field(default=0.5, converter=jnp.asarray)
+    center: Float[Array, ""] | Float[Array, " D"] = eqx.field(
+        default=0.5, converter=jnp.asarray
+    )
+
+    def pairwise(
+        self, x: Float[Array, " D"], y: Float[Array, " D"]
+    ) -> Float[Array, ""]:
+        return self(x[None], y[None])[0, 0]
+
+    def __call__(
+        self, X1: Float[Array, "N1 D"], X2: Float[Array, "N2 D"]
+    ) -> Float[Array, "N1 N2"]:
+        return _f.spherical_linear_kernel(
+            X1, X2, self.variance, self.lengthscale, self.bias, self.center
+        )
+
+    def diag(self, X: Float[Array, "N D"]) -> Float[Array, " N"]:
+        dtype = jnp.result_type(self.variance, self.lengthscale, X)
+        return jnp.full(X.shape[0], self.variance, dtype=dtype)
+
+    def _gram_structure(self, X: Float[Array, "N D"]) -> GramParts:
+        # sigma^2 ((1 - b) P Pᵀ + b 11ᵀ): rank D + 2
+        points = _f._to_sphere(X, self.lengthscale, self.center)
+        sphere = Linear(self.variance * (1 - self.bias), self.variance * self.bias)
+        return sphere._gram_structure(points)
 
 
 class Polynomial(AbstractPointwiseKernel):
