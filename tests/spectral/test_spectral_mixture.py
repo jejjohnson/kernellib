@@ -152,3 +152,25 @@ def test_start_errors():
         kl.spectral_mixture_start(jnp.ones((4, 1)), jnp.ones(4), 1)
     with pytest.raises(ValueError, match=r"variances \(Q,\)"):
         kl.SpectralMixture(jnp.ones(2), jnp.ones((3, 1)), jnp.ones((3, 1)))
+
+
+def test_start_does_not_take_the_flank_of_a_wide_peak_for_a_rhythm():
+    # eddies, inertial circles that forget after 50 hours, and a tide
+    hours = 2.0 * jnp.arange(240.0)[:, None]
+    memory = jnp.array([60.0, 50.0, 1000.0])
+    truth = kl.SpectralMixture(
+        jnp.array([25.0, 36.0, 25.0]),
+        jnp.array([[1e-4], [1 / 16.97], [1 / 12.42]]),
+        1 / (2 * jnp.pi * memory[:, None]),
+    )
+    K = np.asarray(truth(hours, hours), dtype=np.float64) + 4.0 * np.eye(240)
+    root = np.linalg.cholesky(K)
+    found = 0
+    for seed in range(20):
+        y = jnp.asarray(root @ np.random.default_rng(seed).normal(size=240))
+        periods = 1 / kl.spectral_mixture_start(hours, y, 3).frequencies[:, 0]
+        slow, tide = periods > 100.0, jnp.abs(periods - 12.42) < 0.4
+        found += bool(slow.any() & tide.any() & (~slow & ~tide).any())
+    # recorded: all three rhythms in 15 of 20 records, and in 12 if two peaks may be
+    # two cycles per record apart instead of three
+    assert found >= 14, found

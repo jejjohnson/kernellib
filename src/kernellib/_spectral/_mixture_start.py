@@ -20,6 +20,12 @@ __all__ = ["spectral_mixture_start"]
 # frequencies tried per 1 / (extent of the data), and the most frequencies tried
 _OVERSAMPLING = 4
 _MAX_FREQUENCIES = 200_000
+# Bumps start this many 1 / (extent of the data) apart. A rhythm that forgets has a
+# peak wider than one cell, and closer than this the search takes its flank for a
+# rhythm of its own. On 40 simulated currents (eddies, inertial circles with a memory
+# of 50 hours, a tide; 20 days) a fit from the start ended 5 or more nats below the
+# best one found in 13 records with 2 cells, in 4 with 3 cells and in 2 with 4.
+_SEPARATION = 3.0
 
 
 def _highest_frequency(X: np.ndarray) -> np.ndarray:
@@ -83,7 +89,8 @@ def spectral_mixture_start(
     It fits a sine and a cosine at every frequency of a grid by least squares: the
     Lomb-Scargle periodogram, which takes gaps and uneven sampling, for any number
     of inputs. The highest peak becomes a bump, its wave is subtracted from the
-    data, and the search repeats at least two resolution cells away. In two
+    data, and the search repeats at least three cycles per extent of the data away,
+    so that the flank of a wide peak is not taken for another rhythm. In two
     dimensions a peak has a wavelength and a direction.
 
     The bumps are narrow, one cycle over the extent of the data, and share the
@@ -158,7 +165,7 @@ def spectral_mixture_start(
         powers.append(power[best])
         # -kappa is the same wave
         for peak in (grid[best], -grid[best]):
-            free &= np.max(np.abs(grid - peak) * extent, axis=1) >= 2.0
+            free &= np.max(np.abs(grid - peak) * extent, axis=1) >= _SEPARATION
 
     share = jnp.maximum(jnp.stack(powers), 1e-6 * variance)
     return SpectralMixture(
