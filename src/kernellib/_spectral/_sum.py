@@ -44,7 +44,13 @@ def _parts(kernel: AbstractKernel) -> list[_Part]:
     if isinstance(kernel, Scaled):
         return [p._replace(scale=kernel.scale * p.scale) for p in _parts(kernel.kernel)]
     if isinstance(kernel, ActiveDims):
-        return [_Part(jnp.asarray(1.0), kernel.kernel, kernel.dims)]
+        inner = _parts(kernel.kernel)
+        if len(inner) > 1:
+            return [_Part(jnp.asarray(1.0), kernel.kernel, kernel.dims)]
+        dims = kernel.dims
+        if inner[0].dims is not None:
+            dims = tuple(dims[d] for d in inner[0].dims)
+        return [inner[0]._replace(dims=dims)]
     return [_Part(jnp.asarray(1.0), kernel, None)]
 
 
@@ -167,8 +173,8 @@ class SumFeatures(AbstractFeatureMap):
     def features(self, X: Float[Array, "N D"]) -> Float[Array, "N R"]:
         r"""The parts' features $\sqrt{c_j}\,\phi_j(x_{A_j})$ side by side."""
         assert self.scales is not None and self.dims is not None
-        blocks = [
-            jnp.sqrt(scale).astype(X.dtype) * m(_select(X, dims))
-            for m, scale, dims in zip(self.maps, self.scales, self.dims, strict=True)
-        ]
+        blocks = []
+        for m, scale, dims in zip(self.maps, self.scales, self.dims, strict=True):
+            block = m(_select(X, dims))
+            blocks.append(jnp.sqrt(scale).astype(block.dtype) * block)
         return jnp.concatenate(blocks, axis=-1)

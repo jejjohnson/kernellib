@@ -149,9 +149,9 @@ brings `ActiveDims` to a map that would refuse it.
 ```python
 season = kl.ActiveDims(kl.Periodic(period=1.0), dims=(0,))
 eddies = kl.ActiveDims(kl.Matern(nu=1.5), dims=(1, 2))
-phi = kl.SumFeatures(
-    kl.PeriodicFeatures(12), kl.RandomFourierFeatures(256, key)
-).fit(season + 0.5 * eddies, X)  # X = [time | x, y]
+phi = kl.SumFeatures(kl.PeriodicFeatures(12), kl.RandomFourierFeatures(256, key)).fit(
+    season + 0.5 * eddies, X
+)  # X = [time | x, y]
 Phi = phi(X)  # (N, 25 + 512)
 ```
 

@@ -31,8 +31,10 @@ def _gram(phi):
         2.5 * SEASON + EDDIES,
         0.3 * (SEASON + 2.0 * EDDIES),
         kl.Sum(kl.Sum(SEASON), 1.7 * EDDIES),
+        kl.ActiveDims(2.0 * SEASON.kernel, dims=(0,)) + EDDIES,
+        kl.ActiveDims(SEASON, dims=(2, 0)) + EDDIES,
     ],
-    ids=["sum", "scaled part", "scaled sum", "nested"],
+    ids=["sum", "scaled part", "scaled sum", "nested", "scale inside", "dims twice"],
 )
 def test_gram_is_the_kernel(kernel):
     phi = kl.SumFeatures(PERIODIC, LAPLACE).fit(kernel, X)
@@ -93,6 +95,21 @@ def test_fitted_map_jits_and_keeps_float32():
     kernel32 = jax.tree.map(lambda leaf: leaf.astype(jnp.float32), SEASON + EDDIES)
     phi32 = kl.SumFeatures(PERIODIC, LAPLACE).fit(0.5 * kernel32, X32)
     assert phi32(X32).dtype == jnp.float32
+
+
+def test_integer_inputs_keep_the_scale():
+    days = jnp.arange(8)[:, None]
+    landmarks = kl.NystromFeatures(8, jax.random.key(4))
+    phi = kl.SumFeatures(landmarks).fit(0.5 * kl.RBF(lengthscale=3.0), days)
+    np.testing.assert_allclose(jnp.diagonal(_gram(phi(days))), 0.5, atol=1e-5)
+
+
+def test_dependence_measures_draw_twice():
+    # hsic splits the key of its map, also when a SumFeatures holds it
+    rff = kl.RandomFourierFeatures(4, jax.random.key(3))
+    bare = kl.hsic(kl.RBF(), kl.RBF(), X, X, approx=rff)
+    summed = kl.hsic(kl.RBF(), kl.RBF(), X, X, approx=kl.SumFeatures(rff))
+    np.testing.assert_allclose(summed, bare, rtol=1e-12)
 
 
 def test_errors_name_the_problem():
