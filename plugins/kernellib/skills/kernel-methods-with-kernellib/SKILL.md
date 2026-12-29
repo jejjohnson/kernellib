@@ -38,7 +38,7 @@ loop, random features or an HSIC estimator, look it up:
 
 | You need… | Use |
 |---|---|
-| A kernel object | `kl.RBF`, `Matern`, `RationalQuadratic`, `Periodic`, `Cosine`, `Linear`, `Polynomial`, `Tanh` (not PSD), `Distance`, `White`, `Constant`; compose with `+`, `*`, a scalar, `.select(dims)`, `.stretch(scale)`, `.periodic(period)`, `Warped`, `Periodised`, `Modulated` |
+| A kernel object | `kl.RBF`, `Matern`, `RationalQuadratic`, `Periodic`, `Cosine`, `Linear`, `Polynomial`, `Tanh` (not PSD), `Distance`, `White`, `Constant`; compose with `+`, `*`, a scalar, `.select(dims)`, `.stretch(scale)`, `.periodic(period)`, `Warped`, `Periodised`, `Modulated`, `ChangePoints` (another kernel on each side of a place) |
 | A kernel as a pure function on arrays | `kernellib.functional` (`rbf_kernel(X1, X2, variance, lengthscale)`, …; variance before lengthscale) |
 | Derivative observations | `kl.Derivative`, `DerivativeIndexed`, `derivative_inputs` |
 | Derivatives of a fitted predictor or vector field | `kl.gradient`, `jacobian`, `hessian`, `laplacian`, `divergence`, `curl` (batched, exact; pass `model.predict`) |

@@ -22,7 +22,7 @@ from kernellib._kernels._derivative import (
     DerivativeIndexed,
     derivative_inputs,
 )
-from kernellib._kernels._feature import FeatureKernel, Modulated
+from kernellib._kernels._feature import ChangePoints, FeatureKernel, Modulated
 from kernellib._kernels._nonstationary import Distance, Linear, Polynomial, Tanh
 from kernellib._kernels._residual import Residual, nystrom_kernel
 from kernellib._kernels._stationary import (
@@ -42,6 +42,7 @@ __all__ = [
     "AbstractPointwiseKernel",
     "AbstractStationaryKernel",
     "ActiveDims",
+    "ChangePoints",
     "Constant",
     "Cosine",
     "Derivative",
