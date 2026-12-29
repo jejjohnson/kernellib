@@ -30,7 +30,14 @@ from kernellib._kernels._derivative import (
     derivative_inputs,
 )
 from kernellib._kernels._feature import ChangePoints, FeatureKernel, Modulated
-from kernellib._kernels._nonstationary import Distance, Index, Linear, Polynomial, Tanh
+from kernellib._kernels._nonstationary import (
+    Distance,
+    Index,
+    Linear,
+    Polynomial,
+    SphericalLinear,
+    Tanh,
+)
 from kernellib._kernels._residual import Residual, nystrom_kernel
 from kernellib._kernels._spectral_mixture import SpectralMixture
 from kernellib._kernels._stationary import (
@@ -74,6 +81,7 @@ __all__ = [
     "Scaled",
     "Shift",
     "SpectralMixture",
+    "SphericalLinear",
     "Stretch",
     "Sum",
     "Tanh",

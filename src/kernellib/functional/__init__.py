@@ -40,6 +40,7 @@ from kernellib.functional._nonstationary import (
     distance_kernel,
     linear_kernel,
     polynomial_kernel,
+    spherical_linear_kernel,
     tanh_kernel,
 )
 from kernellib.functional._stationary import (
@@ -94,6 +95,7 @@ __all__ = [
     "rbf_kernel",
     "soar_taper",
     "spherical_kernel",
+    "spherical_linear_kernel",
     "stable_kernel",
     "stable_rbf_kernel",
     "tanh_kernel",
