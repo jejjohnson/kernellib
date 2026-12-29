@@ -1,4 +1,4 @@
-"""Non-stationary kernels: linear, polynomial, tanh and distance-induced.
+"""Non-stationary kernels: linear, polynomial, tanh, distance-induced, labels.
 
 Linear and polynomial defaults match pyrox-gp; pyrox-gp has no tanh kernel.
 """
@@ -6,8 +6,9 @@ Linear and polynomial defaults match pyrox-gp; pyrox-gp has no tanh kernel.
 from __future__ import annotations
 
 import equinox as eqx
+import jax
 import jax.numpy as jnp
-from jaxtyping import Array, Float
+from jaxtyping import Array, Float, Int
 
 from kernellib._einx import einsum, reduce
 from kernellib._kernels._base import AbstractPointwiseKernel, GramParts
@@ -16,6 +17,7 @@ from kernellib.functional import _nonstationary as _f
 
 __all__ = [
     "Distance",
+    "Index",
     "Linear",
     "Polynomial",
     "Tanh",
@@ -241,3 +243,110 @@ class Distance(AbstractPointwiseKernel):
         return self.variance * _f._norm_pow(
             reduce(X * X, "n d -> n", "sum"), self.exponent
         )
+
+
+class Index(AbstractPointwiseKernel):
+    r"""Covariance between labels, ``k(i, j) = B[i, j]`` on a column of integers.
+
+    $$
+    B = W W^\top + \operatorname{diag}(\kappa), \qquad \kappa_p \ge 0
+    $$
+
+    Times a kernel on the other columns, it is one Gaussian process over ``P``
+    fields, $k((i, x), (j, x')) = B_{ij}\, k_\text{data}(x, x')$, in which every row
+    is one reading of one field at its own place: sea level along an altimeter
+    track, velocity where the drifters are, temperature where a glider is
+    (Bonilla, Chai & Williams, 2007). When all the fields share their inputs and
+    the rows are sorted by field, the Gram matrix is $B \otimes K_{XX}$. A sum of
+    such products with different data kernels is the linear model of
+    coregionalisation (Alvarez, Rosasco & Lawrence, 2012).
+
+    The labels ``0, ..., P - 1`` are a floating-point column like any other. A
+    label that is not a whole number or out of range raises, also under ``jit``:
+    JAX clamps an index, which would silently read another field. The kernel has
+    no derivative along the labels, and `Derivative` refuses that column.
+
+    Attributes:
+        weights: $W$, shape ``(P, R)``: how strongly each field takes part in
+            each of the ``R`` shared patterns.
+        diagonal: $\kappa$, shape ``(P,)``: the variance of a field that it shares
+            with no other. It is the same at every place of the field, unlike
+            the noise of a `White` kernel.
+
+    Raises:
+        ValueError: If the shapes disagree, or the input has more than one column;
+            pick the labels with `ActiveDims`.
+
+    Examples:
+        >>> import jax.numpy as jnp
+        >>> import kernellib as kl
+        >>> label = kl.Index(jnp.array([[1.0], [0.5]]), jnp.array([0.0, 0.2]))
+        >>> label.covariance().tolist()
+        [[1.0, 0.5], [0.5, 0.45]]
+        >>> kernel = label.select((0,)) * kl.RBF().select((1,))
+        >>> rows = jnp.array([[0.0, 3.0], [1.0, 3.0], [1.0, 9.0]])  # (field, place)
+        >>> float(kernel(rows, rows)[0, 1])
+        0.5
+    """
+
+    weights: Float[Array, "P R"] = eqx.field(converter=jnp.asarray)
+    diagonal: Float[Array, " P"] = eqx.field(converter=jnp.asarray)
+
+    def __check_init__(self) -> None:
+        shape = jnp.shape(self.weights)
+        if len(shape) != 2 or jnp.shape(self.diagonal) != shape[:1]:
+            raise ValueError(
+                "Index needs weights (P, R) and diagonal (P,); got "
+                f"{shape} and {jnp.shape(self.diagonal)}."
+            )
+
+    def covariance(self) -> Float[Array, "P P"]:
+        """The matrix ``B`` between the fields."""
+        shared = einsum(self.weights, self.weights, "p r, q r -> p q")
+        return shared + jnp.diag(self.diagonal)
+
+    def _labels(self, X: Float[Array, "*N 1"]) -> Int[Array, "*N"]:
+        if X.shape[-1] != 1:
+            raise ValueError(
+                f"Index takes the column of labels alone, got {X.shape[-1]} columns. "
+                "Pick it with ActiveDims(Index(...), (column,))."
+            )
+        labels = jnp.round(X[..., 0])
+        count = self.weights.shape[0]
+        wrong = (labels != X[..., 0]) | (labels < 0) | (labels >= count)
+        return eqx.error_if(
+            labels.astype(jnp.int32),
+            wrong,
+            f"Index: the labels must be whole numbers from 0 to {count - 1}.",
+        )
+
+    def pairwise(
+        self, x: Float[Array, " 1"], y: Float[Array, " 1"]
+    ) -> Float[Array, ""]:
+        i, j = self._labels(x), self._labels(y)
+        shared = einsum(self.weights[i], self.weights[j], "r, r ->")
+        return shared + jnp.where(i == j, self.diagonal[i], 0.0)
+
+    def __call__(
+        self, X1: Float[Array, "N1 1"], X2: Float[Array, "N2 1"]
+    ) -> Float[Array, "N1 N2"]:
+        return self.covariance()[self._labels(X1)][:, self._labels(X2)]
+
+    def diag(self, X: Float[Array, "N 1"]) -> Float[Array, " N"]:
+        return jnp.diagonal(self.covariance())[self._labels(X)]
+
+    def _gram_structure(self, X: Float[Array, "N 1"]) -> GramParts:
+        # [W | I][labels] diag(1, κ) [W | I][labels]ᵀ: rank R + P
+        labels = self._labels(X)
+        count, rank = self.weights.shape
+        own = jax.nn.one_hot(labels, count, dtype=self.weights.dtype)
+        return GramParts(
+            factors=jnp.concatenate([self.weights[labels], own], axis=1),
+            weights=jnp.concatenate(
+                [jnp.ones(rank, dtype=self.diagonal.dtype), self.diagonal]
+            ),
+        )
+
+    @property
+    def _rough_dims(self) -> tuple[int, ...]:
+        return (0,)

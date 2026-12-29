@@ -48,6 +48,8 @@ page.
 
 ::: kernellib.Cosine
 
+::: kernellib.SpectralMixture
+
 ::: kernellib.White
 
 ::: kernellib.Constant
@@ -120,6 +122,15 @@ pinned against `jax.grad` / `jax.hessian` of `pairwise` in
     of record before citing the errata publicly. The tests assert the corrected
     forms and that the printed ones fail.
 
+## Labels
+
+`Index` is the covariance between fields, looked up by the integer label in one
+column: field `p` of reading `n`. Multiplied by a kernel of the other columns it
+gives the covariance of several fields that are read at different places, the
+intrinsic coregionalisation model (Bonilla, Chai & Williams, 2008).
+
+::: kernellib.Index
+
 ## Distance-induced
 
 `Distance` turns HSIC and MMD into the distance-based statistics of Székely
@@ -161,6 +172,30 @@ stationarity for composites too.
 
 ::: kernellib.Periodised
 
+## Additive kernels
+
+`Additive` sums every product of up to $R$ of the $D$ one-input kernels, in
+$O(DR)$ products by the Newton-Girard recursion in place of
+$\sum_{r \le R} \binom{D}{r}$ (Duvenaud, Nickisch & Rasmussen, 2011). With one
+`Orthogonal` kernel per input the terms can't trade a constant between them (Lu,
+Boukouvalas & Hensman, 2022), so `kernel.component((0, 2))` is what inputs 0 and 2
+do together, and `sobol_shares` says how much of the variance that is.
+
+| Density | Kernels | Averages |
+|---|---|---|
+| `GaussianDensity(mean, scale)` | `RBF` | closed form |
+| `EmpiricalDensity(points, weights)` | any one-input pointwise kernel | sums over the points |
+
+::: kernellib.Additive
+
+::: kernellib.Orthogonal
+
+::: kernellib.GaussianDensity
+
+::: kernellib.EmpiricalDensity
+
+::: kernellib.sobol_shares
+
 ## Feature kernels and modulation
 
 `FeatureKernel(phi)` is the inner product of features, rank `R` and kept
@@ -196,6 +231,11 @@ Xa = kl.derivative_inputs(X)  # values, then every partial
 K = kl.to_operator(kl.DerivativeIndexed(kl.RBF()), Xa, noise=1e-4)
 alpha = gaussx_linalg.solve(K, jnp.concatenate([y, dy.T.ravel()]))
 ```
+
+When every point has the same rows (all partials, with or without the value),
+`kernel.gram_blocks(X1, X2)` gives the same matrix from one pass per pair of
+points: the $(D+1)^2$ entries of a block share their work, where the Gram of the
+rows computes each entry from the start.
 
 ::: kernellib.Derivative
 

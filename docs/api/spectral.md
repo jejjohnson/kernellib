@@ -30,6 +30,7 @@ base class applies the hyperparameters.
 | `Matern` | $(2\nu + \lVert\ell\omega\rVert^2)^{-(\nu + D/2)}$ | multivariate Student-t, $2\nu$ degrees of freedom |
 | `RationalQuadratic` | Gamma mixture of Gaussians, closed form in a Bessel $K_{\alpha - D/2}$ (infinite at $\omega = 0$ when $\alpha \le D/2$) | Gamma scale mixture of Gaussians |
 
+| `SpectralMixture` | $\sum_q$ of two Gaussians, at $\pm 2\pi\kappa_q$ with standard deviations $2\pi b_q$ | the bump by its variance, then a Gaussian around it |
 | `Scaled` (`c * k`) | $c\, S_k(\omega)$ | those of `k` |
 | `Sum` (`k_1 + ... + k_J`) | $\sum_j S_j(\omega)$ | mixture: a part drawn with probability $\propto k_j(0)$, then its frequency |
 
@@ -54,6 +55,22 @@ k = kl.Matern(nu=1.5, lengthscale=jnp.array([0.5, 2.0]))
 S = k.spectral_density(omega)  # omega: (M, 2)
 W = k.sample_frequencies(jax.random.key(0), 1024, 2)  # (1024, 2)
 ```
+
+### Spectral mixtures
+
+`SpectralMixture` draws the spectrum itself: $Q$ Gaussian bumps with free centres,
+in cycles per unit of the input (Wilson & Adams, 2013). In more than one dimension
+a centre is a wavenumber vector, so a swell travelling north-east is one bump.
+Only `RandomFourierFeatures` keeps that direction; the orthogonal and FastFood
+draws and, for $D > 1$, the Laplace eigenfunctions raise. The evidence has many
+local optima in the frequencies, so start from the largest peaks of the data:
+
+```python
+kernel = kl.spectral_mixture_start(hours, level, num_components=2)
+1 / kernel.frequencies  # periods, such as 12.42 h and 23.93 h
+```
+
+::: kernellib.spectral_mixture_start
 
 ## Feature maps
 

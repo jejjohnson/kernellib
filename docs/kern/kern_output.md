@@ -231,7 +231,7 @@ rms = lambda v: float(jnp.sqrt((v**2).mean()))
 def between(A):
     """The kernel of the outputs, B = A Aᵀ, on the second column of the input."""
     A = jnp.asarray(A, float)
-    return kl.FeatureKernel(lambda p: A[p[0].astype(int)]).select((1,))
+    return kl.Index(A, jnp.zeros(len(A))).select((1,))
 
 
 def weather(years):
@@ -444,8 +444,8 @@ And $\mat{B}$ has $P (P + 1) / 2$ numbers to learn. For ten outputs these are 55
 
 | You have | Use | In kernellib |
 |:--|:--|:--|
-| similar outputs, some values missing | $\mat{B} \otimes k$, with a shared and an own part | `FeatureKernel` on the output, `*`, kernel in time |
-| outputs measured together, with a lot of fast change | the same, and a shared noise | `White` on the time × `FeatureKernel` on the output |
+| similar outputs, some values missing | $\mat{B} \otimes k$, with a shared and an own part | `Index` on the output, `*`, kernel in time |
+| outputs measured together, with a lot of fast change | the same, and a shared noise | `White` on the time × `Index` on the output |
 | a cheap output everywhere, an expensive one sometimes | coarse and fine: a line, and a fit of what is left | two steps, no new kernel |
 | slow and fast parts that are shared differently | a sum of products | `+` |
 | all outputs at all places, little noise | each output alone | nothing |

@@ -345,6 +345,9 @@ class AbstractStationaryKernel(AbstractPointwiseKernel):
     # Whether the unit density is a function of |ω| alone. Orthogonal and
     # FastFood features draw only frequency lengths and need it.
     _radial_unit_spectrum: ClassVar[bool] = True
+    # Whether S(±ω₁, …, ±ω_D) is one value. Products of sines, one per dimension,
+    # can represent nothing else.
+    _axis_even_spectrum: ClassVar[bool] = True
 
     def unit_spectral_density(
         self, omega_sq: Float[Array, ...], d: int
@@ -459,6 +462,19 @@ class AbstractStationaryKernel(AbstractPointwiseKernel):
         """
         ell = self._lengthscale_vector(d)
         return self.sample_unit_frequencies(key, (n, d), dtype) / ell
+
+    def _feature_draws(
+        self,
+        key: PRNGKeyArray,
+        shape: tuple[int, ...],
+        dtype: DTypeLike | None = None,
+    ) -> Float[Array, ...]:
+        """What a random feature map stores at ``fit``: free of hyperparameters."""
+        return self.sample_unit_frequencies(key, shape, dtype)
+
+    def _feature_frequencies(self, draws: Float[Array, "F D"]) -> Float[Array, "F D"]:
+        """The frequencies of the kernel as it is now, from the stored draws."""
+        return draws / self._lengthscale_vector(draws.shape[-1])
 
     @property
     def spectral_variance(self) -> Float[Array, ""]:

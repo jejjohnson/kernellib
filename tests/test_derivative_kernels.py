@@ -157,3 +157,61 @@ def test_hyperparameter_gradients_are_finite():
 
     g = jax.jit(jax.grad(nll))(jnp.array(0.8))
     assert jnp.isfinite(g) and g != 0.0
+
+
+@pytest.mark.parametrize("values", [True, False])
+@pytest.mark.parametrize(
+    "kernel",
+    [
+        kl.RBF(0.7),
+        kl.Matern(0.7, nu=1.5),
+        kl.Matern(0.7, nu=2.5),
+        kl.RBF(0.7) + kl.Linear(0.3),
+        kl.RBF(0.7) * kl.Linear(0.3, 1.0),
+    ],
+    ids=["rbf", "matern32", "matern52", "sum", "product"],
+)
+def test_gram_blocks_equals_the_gram_of_all_rows(kernel, values):
+    X1 = jax.random.normal(jax.random.key(0), (4, 2))
+    X2 = jnp.concatenate([X1[:1], jax.random.normal(jax.random.key(1), (2, 2))])
+    indexed = kl.DerivativeIndexed(kernel)
+    rows1, rows2 = (kl.derivative_inputs(X, values=values) for X in (X1, X2))
+    got = indexed.gram_blocks(X1, X2, values=values)
+    assert jnp.isfinite(got).all()  # X1 and X2 share a point
+    assert jnp.allclose(got, indexed(rows1, rows2), atol=1e-12)
+
+
+def test_gram_blocks_gradient_matches_finite_differences():
+    X = jax.random.normal(jax.random.key(0), (4, 2))
+    weights = jax.random.normal(jax.random.key(1), (12, 12))
+
+    def loss(ell):
+        kernel = kl.DerivativeIndexed(kl.Matern(ell, nu=2.5))
+        return jnp.sum(weights * kernel.gram_blocks(X, X))
+
+    step = 1e-5
+    slope = (loss(0.8 + step) - loss(0.8 - step)) / (2 * step)
+    assert jnp.allclose(jax.grad(loss)(0.8), slope, rtol=1e-6)
+
+
+def test_gram_blocks_builds_each_block_once():
+    kernel = kl.DerivativeIndexed(kl.RBF(0.7))
+
+    def flops(f, *args):
+        cost = jax.jit(lambda *a: f(*a)).lower(*args).compile().cost_analysis()
+        return cost["flops"]
+
+    small, large = jnp.ones((10, 3)), jnp.ones((20, 3))
+    blocks = flops(kernel.gram_blocks, small, small)
+    assert flops(kernel.gram_blocks, large, large) < 4.5 * blocks
+    rows = kl.derivative_inputs(small)
+    # (D + 1)² = 16 entries per block, so up to 16 times the work
+    assert flops(kernel, rows, rows) > 8 * blocks
+
+
+def test_gram_blocks_refuses_a_rough_column():
+    kernel = kl.DerivativeIndexed(
+        kl.RBF().select((0,)) * kl.Index(jnp.ones((2, 1)), jnp.zeros(2)).select((1,))
+    )
+    with pytest.raises(ValueError, match="no derivative along column 1"):
+        kernel.gram_blocks(jnp.zeros((2, 2)), jnp.zeros((2, 2)))

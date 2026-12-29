@@ -110,13 +110,20 @@ class LaplaceEigenfunctionFeatures(AbstractFeatureMap):
             ValueError: On a size mismatch between ``X`` and ``n_per_dim``,
                 ``L`` or an ARD lengthscale, or a non-positive half-width.
         """
-        if _spectral_components(kernel) is None:
+        components = _spectral_components(kernel)
+        if components is None:
             raise NotImplementedError(
                 "LaplaceEigenfunctionFeatures needs a stationary kernel with a "
                 "spectral density, or a Scaled or Sum of them; got "
                 f"{type(kernel).__name__}."
             )
         d = X.shape[-1]
+        if d > 1 and not all(k._axis_even_spectrum for _, k in components):
+            raise NotImplementedError(
+                "LaplaceEigenfunctionFeatures multiplies one sine per dimension and "
+                f"can't hold the direction of the waves of {type(kernel).__name__} in "
+                f"{d} dimensions. Use RandomFourierFeatures."
+            )
         # Fail here rather than at the first call for kernels without a
         # density (user subclasses without the hook).
         _density(kernel, jnp.zeros((1, d), dtype=X.dtype))

@@ -2,6 +2,13 @@
 
 from __future__ import annotations
 
+from kernellib._kernels._additive import (
+    Additive,
+    EmpiricalDensity,
+    GaussianDensity,
+    Orthogonal,
+    sobol_shares,
+)
 from kernellib._kernels._base import (
     AbstractKernel,
     AbstractPointwiseKernel,
@@ -23,8 +30,9 @@ from kernellib._kernels._derivative import (
     derivative_inputs,
 )
 from kernellib._kernels._feature import FeatureKernel, Modulated
-from kernellib._kernels._nonstationary import Distance, Linear, Polynomial, Tanh
+from kernellib._kernels._nonstationary import Distance, Index, Linear, Polynomial, Tanh
 from kernellib._kernels._residual import Residual, nystrom_kernel
+from kernellib._kernels._spectral_mixture import SpectralMixture
 from kernellib._kernels._stationary import (
     RBF,
     Constant,
@@ -42,15 +50,20 @@ __all__ = [
     "AbstractPointwiseKernel",
     "AbstractStationaryKernel",
     "ActiveDims",
+    "Additive",
     "Constant",
     "Cosine",
     "Derivative",
     "DerivativeIndexed",
     "Distance",
+    "EmpiricalDensity",
     "FeatureKernel",
+    "GaussianDensity",
+    "Index",
     "Linear",
     "Matern",
     "Modulated",
+    "Orthogonal",
     "Periodic",
     "Periodised",
     "Polynomial",
@@ -59,6 +72,7 @@ __all__ = [
     "Residual",
     "Scaled",
     "Shift",
+    "SpectralMixture",
     "Stretch",
     "Sum",
     "Tanh",
@@ -66,4 +80,5 @@ __all__ = [
     "White",
     "derivative_inputs",
     "nystrom_kernel",
+    "sobol_shares",
 ]

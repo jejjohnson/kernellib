@@ -168,7 +168,8 @@ class DerivativeIndexed(AbstractPointwiseKernel):
     composes with `to_operator`, the solvers and noise like any kernel.
 
     Each entry evaluates the ``(D + 1) x (D + 1)`` block of value, gradient
-    and cross-Hessian and picks one element, ``O(D^2)`` per pair.
+    and cross-Hessian and picks one element, ``O(D^2)`` per pair. With all the
+    partials at all the points, `gram_blocks` computes each block once.
 
     Attributes:
         kernel: The kernel of $f$; pointwise, mean-square differentiable.
@@ -204,6 +205,53 @@ class DerivativeIndexed(AbstractPointwiseKernel):
                 f"have no derivative along column {dim}.",
             )
         return block[i, j]
+
+    def gram_blocks(
+        self,
+        X1: Float[Array, "N1 D"],
+        X2: Float[Array, "N2 D"],
+        *,
+        values: bool = True,
+    ) -> Float[Array, "N1*D1 N2*D1"]:
+        """The Gram matrix with every partial (and the value) at every point.
+
+        It equals ``self(derivative_inputs(X1), derivative_inputs(X2))`` and
+        builds the block of each pair of points once, where ``__call__`` builds it
+        once per entry of the block: ``(D + 1) ** 2`` times less kernel work, 9
+        times in two dimensions.
+
+        Args:
+            X1: Locations, shape ``(N1, D)``, without the column of kinds.
+            X2: Locations, shape ``(N2, D)``.
+            values: Whether the values are observed next to the partials, as in
+                `derivative_inputs`.
+
+        Returns:
+            Rows and columns blocked by kind, in the order of
+            `derivative_inputs`: all values (if ``values``), then all partials
+            along the first input, and so on. ``D1`` is ``D + 1``, or ``D``
+            without values.
+
+        Raises:
+            ValueError: If the sample paths have no derivative along some input.
+
+        Examples:
+            >>> import jax.numpy as jnp
+            >>> import kernellib as kl
+            >>> X = jnp.array([[0.0, 0.0], [0.5, 1.0]])
+            >>> kernel = kl.DerivativeIndexed(kl.RBF())
+            >>> rows = kl.derivative_inputs(X)
+            >>> bool(jnp.allclose(kernel.gram_blocks(X, X), kernel(rows, rows)))
+            True
+        """
+        _check_differentiable(self.kernel, "DerivativeIndexed.gram_blocks")
+        first = 0 if values else 1
+
+        def block(x, y):
+            return _value_gradient_block(self.kernel.pairwise, x, y)[first:, first:]
+
+        blocks = jax.vmap(lambda x: jax.vmap(lambda y: block(x, y))(X2))(X1)
+        return rearrange(blocks, "n m i j -> (i n) (j m)")
 
     @property
     def is_psd(self) -> bool:

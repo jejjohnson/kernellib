@@ -193,7 +193,7 @@ $$ (kern-spectrum-eq-bump)
 
 This is a daily cycle that changes. Tomorrow looks like today, but a few weeks later the wind is different, and so is the height of the wave. It is the "season × slow" of [page 2.2](#kern-combine), but now we see why it works: **multiplying a cosine with a slow kernel makes its spike a bit wider.**
 
-If we add several bumps, with free centres, widths and sizes, we get the *spectral mixture* [@wilson2013]. With enough bumps it comes close to every spectrum. In one dimension, you don't need a new class for it:
+If we add several bumps, with free centres, widths and sizes, we get the *spectral mixture* [@wilson2013]. With enough bumps it comes close to every spectrum. In kernellib it is `SpectralMixture`, and in one dimension it is the same as the sum of our bumps:
 
 :::{dropdown} Code: spikes and bumps
 
@@ -224,16 +224,10 @@ print(largest(total, bump(t, t[:1])[:, 0]) < 1e-9)  # True
 
 
 # a spectral mixture: add them up
-def mixture(sizes, centres, widths):
-    k = None
-    for size, c, w in zip(sizes, centres, widths):
-        part = kl.RBF(lengthscale=1 / (2 * jnp.pi * w)) * kl.Cosine(period=1 / c)
-        k = size**2 * part if k is None else k + size**2 * part
-    return k
-
-
-k = mixture([1.0, 0.5], [1.0, 2.0], [0.1, 0.05])
-print(k(t, t)[0, 0])  # 1.25
+second = kl.RBF(lengthscale=1 / (2 * jnp.pi * 0.05)) * kl.Cosine(period=1 / 2)
+both = bump + 0.5**2 * second
+k = kl.SpectralMixture([1.0, 0.25], [[1.0], [2.0]], [[0.1], [0.05]])
+print(k(t, t)[0, 0], largest(k(t, t), both(t, t)) < 1e-12)  # 1.25 True
 ```
 :::
 

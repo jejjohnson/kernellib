@@ -45,8 +45,20 @@ def _waves_reference(A, B):
     return jnp.exp(-0.2 * jnp.abs(lag[..., 2])) * (jnp.cos(phase) @ _VARIANCES)
 
 
+_WAVES_3D = jnp.array([[0.4, 0.0, 0.1], [0.3, -0.7, 0.2]])
+
+
+def _mixture_reference(A, B):
+    """Each bump by hand: an RBF of the lag times the cosine of its phase."""
+    ell = 1.0 / (2.0 * jnp.pi * 0.2)
+    lag = einx.subtract("a d, b d -> a b d", A, B)
+    phase = 2.0 * jnp.pi * einx.dot("a b d, q d -> a b q", lag, _WAVES_3D)
+    decay = F.rbf_kernel(A, B, jnp.array(1.0), jnp.array(ell))
+    return decay * (jnp.cos(phase) @ jnp.array([1.0, 0.4]))
+
+
 # (kernel, functional reference, is PSD). Periodic and Cosine act on the
-# Euclidean distance and are only PSD for 1-D inputs (see test_psd_in_one_dimension);
+# Euclidean distance and are only PSD for 1-D inputs (see test_kernel_validity.py);
 # Tanh is indefinite in general (see test_bridge.py, test_kernel_derivative_tables.py).
 ZOO = [
     pytest.param(
@@ -136,6 +148,12 @@ ZOO = [
         True,
         id="linear_model",
     ),
+    pytest.param(
+        kl.SpectralMixture(jnp.array([1.0, 0.4]), _WAVES_3D, 0.2 * jnp.ones((2, 3))),
+        _mixture_reference,
+        True,
+        id="spectral_mixture",
+    ),
 ]
 
 
@@ -181,16 +199,6 @@ class TestZoo:
         batch = jnp.stack([X1, X1 + 1.0])
         Ks = jax.vmap(lambda A: kernel(A, A))(batch)
         assert Ks.shape == (2, 7, 7)
-
-
-@pytest.mark.parametrize(
-    "kernel",
-    [kl.Periodic(lengthscale=0.6, variance=1.3, period=1.7), kl.Cosine(period=1.7)],
-    ids=["periodic", "cosine"],
-)
-def test_psd_in_one_dimension(kernel):
-    X = jnp.linspace(-3.0, 3.0, 25)[:, None]
-    assert float(jnp.linalg.eigvalsh(kernel.gram(X)).min()) > -1e-9
 
 
 # --- defaults and validation ----------------------------------------------
