@@ -181,6 +181,7 @@ def test_gram_blocks_equals_the_gram_of_all_rows(kernel, values):
     assert jnp.allclose(got, indexed(rows1, rows2), atol=1e-12)
 
 
+@pytest.mark.slow
 def test_gram_blocks_gradient_matches_finite_differences():
     X = jax.random.normal(jax.random.key(0), (4, 2))
     weights = jax.random.normal(jax.random.key(1), (12, 12))

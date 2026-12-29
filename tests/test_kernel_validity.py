@@ -17,6 +17,13 @@ import kernellib as kl
 
 SPREADS = (0.3, 1.0, 3.0)
 NUM_POINTS = 80
+# over 5 s on a CI runner, mostly compilation; they run at the merge
+SLOW_GRAMS = {"JunStein", "DerivativeIndexed"}
+SLOW_GRADIENTS = {"JunStein", "DerivativeIndexed", "PaciorekSchervish"}
+
+
+def slow_if(slow):
+    return pytest.mark.slow if slow else ()
 
 
 def test_every_public_kernel_has_a_case():
@@ -37,7 +44,7 @@ def test_every_public_kernel_has_a_case():
 @pytest.mark.parametrize(
     ("name", "num_dims"),
     [
-        (name, d)
+        pytest.param(name, d, marks=slow_if(name in SLOW_GRAMS and d > 1))
         for name, case in CASES.items()
         for d in case.dims
         if case.is_psd and (case.max_dim is None or d <= case.max_dim)
@@ -68,14 +75,10 @@ def test_the_stated_limit_is_real(name):
     assert smallest < -1e3 * tolerance
 
 
-# over 5 s, mostly compilation; both have gradient tests of their own as well
-_SLOW_GRADIENTS = {"JunStein", "DerivativeIndexed"}
-
-
 @pytest.mark.parametrize(
     "name",
     [
-        pytest.param(name, marks=pytest.mark.slow if name in _SLOW_GRADIENTS else ())
+        pytest.param(name, marks=slow_if(name in SLOW_GRADIENTS))
         for name, case in CASES.items()
         if case.gradients != "none"
     ],
