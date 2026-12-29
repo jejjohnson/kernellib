@@ -365,10 +365,11 @@ it is almost here, extend it where it lives. Regenerate with
 | `DerivativeIndexed` | class | Joint covariance of a GP's values and partial derivatives. |
 | `derivative_inputs` | function | Rows ``[x, i]`` for `DerivativeIndexed`: values, then partials. |
 
-#### Kernels built from functions of the inputs: feature kernels and modulation. (`kernellib._kernels._feature`)
+#### Kernels built from functions of the inputs: feature kernels, modulation and change points. (`kernellib._kernels._feature`)
 
 | Name | Kind | What it does |
 |---|---|---|
+| `ChangePoints` | class | Change smoothly from one kernel to the next at given places. |
 | `FeatureKernel` | class | Inner product of features, $k(x, x') = \langle \phi(x), \phi(x') \rangle$. |
 | `Modulated` | class | A kernel with an input-dependent amplitude, $k(x, x') = a(x)\, k_0(x, x')\, a(x')$. |
 

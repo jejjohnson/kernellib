@@ -262,7 +262,7 @@ Kernel-level names take kernels and data; the array-level names in `kernellib.fu
 
 | Family | Kernels in | Arrays in |
 |---|---|---|
-| [Kernels](https://jejjohnson.github.io/kernellib/reference/kernels/) | `RBF`, `Matern`, `RationalQuadratic`, `Periodic`, `Cosine`, `Linear`, `Polynomial`, `Constant`, `White`; composition with `+`, `*`, `Scaled`, `Warped`, `Stretch`, `Shift`, `Modulated`, `Periodised`, `ActiveDims`, `Residual`; `Derivative`, `DerivativeIndexed`, `FeatureKernel` | [`functional`](https://jejjohnson.github.io/kernellib/reference/functional/): `rbf_kernel`, `matern_kernel`, … |
+| [Kernels](https://jejjohnson.github.io/kernellib/reference/kernels/) | `RBF`, `Matern`, `RationalQuadratic`, `Periodic`, `Cosine`, `Linear`, `Polynomial`, `Constant`, `White`; composition with `+`, `*`, `Scaled`, `Warped`, `Stretch`, `Shift`, `Modulated`, `ChangePoints`, `Periodised`, `ActiveDims`, `Residual`; `Derivative`, `DerivativeIndexed`, `FeatureKernel` | [`functional`](https://jejjohnson.github.io/kernellib/reference/functional/): `rbf_kernel`, `matern_kernel`, … |
 | [Operators](https://jejjohnson.github.io/kernellib/reference/operators/) | `to_operator`, `to_cross_operator` | `KernelOperator`, `ImplicitKernelOperator`, `ImplicitCrossKernelOperator`, `batched_kernel_matvec` |
 | [Feature maps](https://jejjohnson.github.io/kernellib/reference/spectral/) | `RandomFourierFeatures`, `OrthogonalRandomFeatures`, `NystromFeatures`, `FastFoodFeatures`, `LaplaceEigenfunctionFeatures`, `select_landmarks` | `rff_operator`, `nystrom_operator`, `fastfood_operator` |
 | [Heuristics](https://jejjohnson.github.io/kernellib/reference/heuristics/) | `estimate_lengthscale`, `lengthscale_grid` | `gamma_to_lengthscale`, `lengthscale_to_gamma` |
