@@ -1062,7 +1062,7 @@ wheels = [
 
 [[package]]
 name = "kernellib"
-version = "0.0.28"
+version = "0.0.29"
 source = { editable = "." }
 dependencies = [
     { name = "einx" },

@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.0.29](https://github.com/jejjohnson/kernellib/compare/v0.0.28...v0.0.29) (2026-12-29)
+
+
+### Features
+
+* **kernels:** add ChangePoints, one kernel on each side of a place ([#412](https://github.com/jejjohnson/kernellib/issues/412)) ([5cef330](https://github.com/jejjohnson/kernellib/commit/5cef3305d09672cb57d9ea1640538031e67f251e))
+* **kernels:** add label, additive and spectral mixture kernels ([#407](https://github.com/jejjohnson/kernellib/issues/407)) ([2a13516](https://github.com/jejjohnson/kernellib/commit/2a13516aad9a9cc18eb400a3e41c70450d637217))
+* **spectral:** add a feature map for sums of kernels ([#411](https://github.com/jejjohnson/kernellib/issues/411)) ([086cfdd](https://github.com/jejjohnson/kernellib/commit/086cfddf303517574385c2190487e2ad7df4eccd))
+
 ## [0.0.28](https://github.com/jejjohnson/kernellib/compare/v0.0.27...v0.0.28) (2026-12-28)
 
 
