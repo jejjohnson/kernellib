@@ -9,7 +9,7 @@ import numpy as np
 import pytest
 
 import kernellib as kl
-from kernellib._einx import einsum
+from kernellib._einx import einsum, rearrange
 
 
 # columns: time, x, y
@@ -98,7 +98,7 @@ def test_fitted_map_jits_and_keeps_float32():
 
 
 def test_integer_inputs_keep_the_scale():
-    days = jnp.arange(8)[:, None]
+    days = rearrange(jnp.arange(8), "n -> n 1")
     landmarks = kl.NystromFeatures(8, jax.random.key(4))
     phi = kl.SumFeatures(landmarks).fit(0.5 * kl.RBF(lengthscale=3.0), days)
     np.testing.assert_allclose(jnp.diagonal(_gram(phi(days))), 0.5, atol=1e-5)
