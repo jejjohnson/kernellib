@@ -171,3 +171,17 @@ def test_errors_name_the_problem():
         kl.sobol_shares(
             kl.Additive((kl.RBF(),), jnp.ones(2)), jnp.zeros((2, 1)), jnp.zeros(2)
         )
+
+
+def test_a_part_of_variance_zero_is_zero():
+    X = jnp.linspace(-1.0, 1.0, 5)[:, None]
+    kernel = kl.Orthogonal(kl.RBF(1.0, variance=0.0), kl.GaussianDensity())
+    assert jnp.array_equal(kernel(X, X), jnp.zeros((5, 5)))
+    assert jnp.array_equal(kernel.diag(X), jnp.zeros(5))
+    assert kernel.pairwise(X[0], X[1]) == 0.0
+
+    def total(variance):
+        part = kl.Orthogonal(kl.RBF(1.0, variance=variance), kl.GaussianDensity())
+        return part(X, X).sum()
+
+    assert jnp.isfinite(jax.grad(total)(0.0))

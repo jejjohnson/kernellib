@@ -118,7 +118,9 @@ class GaussianDensity(_AbstractDensity):
             * jnp.sqrt(v / (v + var))
             * jnp.exp(-0.5 * (x - self.mean) ** 2 / (v + var))
         )
-        return one, kernel.variance * jnp.sqrt(v / (v + 2.0 * var))
+        both = kernel.variance * jnp.sqrt(v / (v + 2.0 * var))
+        # a kernel of variance zero has nothing to subtract
+        return one, jnp.where(kernel.variance > 0, both, jnp.inf)
 
     def _second_moment(
         self, kernel: AbstractPointwiseKernel, X: Float[Array, "N 1"]
