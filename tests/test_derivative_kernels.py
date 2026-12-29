@@ -216,3 +216,34 @@ def test_gram_blocks_refuses_a_rough_column():
     )
     with pytest.raises(ValueError, match="no derivative along column 1"):
         kernel.gram_blocks(jnp.zeros((2, 2)), jnp.zeros((2, 2)))
+
+
+@pytest.mark.parametrize("nu", [1.5, 2.5])
+def test_a_second_derivative_needs_a_second_order_smooth_kernel(nu):
+    # autodiff returns a variance of 0 for f'' of a Matern-3/2, which has none
+    once = kl.Derivative(kl.Matern(nu=nu), dx=0, dy=0)
+    # one derivative per argument, in two steps, is still a first derivative
+    split = kl.Derivative(kl.Derivative(kl.Matern(nu=nu), dx=0), dy=0)
+    x = jnp.array([0.4])
+    assert jnp.allclose(split.pairwise(x, x), once.pairwise(x, x))
+    for inner in (once, once + kl.RBF(), kl.Derivative(kl.Matern(nu=nu), dx=0)):
+        if nu < 2.0:
+            with pytest.raises(ValueError, match="2 times mean-square"):
+                kl.Derivative(inner, dx=0)
+        else:
+            kl.Derivative(inner, dx=0)
+    if nu > 2.0:  # 3 nu^2 / ((nu - 1) (nu - 2)) = 25
+        twice = kl.Derivative(once, dx=0, dy=0)
+        assert jnp.allclose(twice.pairwise(x, x), 25.0, rtol=1e-4)
+
+
+def test_nested_derivatives_give_the_covariance_of_a_laplacian():
+    k, X = kl.RBF(), jax.random.normal(jax.random.key(0), (6, 2))
+
+    def second(i, j):
+        return kl.Derivative(kl.Derivative(k, dx=i, dy=j), dx=i, dy=j)
+
+    got = (second(0, 0) + second(0, 1) + second(1, 0) + second(1, 1))(X, X)
+    s = jnp.sum((X[:, None] - X[None]) ** 2, axis=-1)
+    assert jnp.allclose(got, (s**2 - 8 * s + 8) * jnp.exp(-s / 2), atol=1e-4)
+    assert jnp.linalg.eigvalsh(got).min() > 0
