@@ -27,7 +27,10 @@ __all__ = ["Derivative", "DerivativeIndexed", "derivative_inputs"]
 
 
 def _check_differentiable(
-    kernel: AbstractKernel, name: str, dims: Collection[int | None] | None = None
+    kernel: AbstractKernel,
+    name: str,
+    dims: Collection[int | None] | None = None,
+    orders: tuple[int, int] = (1, 1),
 ) -> None:
     """Reject kernels whose GP is not mean-square differentiable along ``dims``.
 
@@ -38,7 +41,7 @@ def _check_differentiable(
             f"{name} differentiates pairwise(x, y); {type(kernel).__name__} is "
             "Gram-only."
         )
-    _reject_rough(kernel, name)
+    _reject_rough(kernel, name, orders)
     rough = [d for d in kernel._rough_dims if dims is None or d in dims]
     if rough:
         raise ValueError(
@@ -47,36 +50,50 @@ def _check_differentiable(
         )
 
 
-def _reject_rough(kernel: AbstractKernel, name: str) -> None:
-    """Raise if any leaf of ``kernel`` is rough at ``x = y``.
+def _reject_rough(
+    kernel: AbstractKernel, name: str, orders: tuple[int, int] = (1, 1)
+) -> None:
+    """Raise if a leaf of ``kernel`` is too rough at ``x = y``.
 
-    ``Matern(nu < 1)``, ``White`` and ``Distance(exponent < 2)`` have no
-    derivative on the diagonal, so neither their GP sample paths nor a kernel
-    expansion ``sum_i alpha_i k(x, x_i)`` (at ``x = x_i``) are differentiable.
+    ``orders`` counts the derivatives taken of the first and of the second
+    argument; the GP needs the larger of them, ``order``.
+
+    ``White``, ``Distance(exponent < 2)`` and ``Matern(nu <= order)`` have too few on
+    the diagonal, so neither their GP sample paths nor a kernel expansion
+    ``sum_i alpha_i k(x, x_i)`` (at ``x = x_i``) are differentiable that often.
+    Autodiff gives no sign of it: a second derivative of ``Matern(nu=1.5)`` comes
+    out as a variance of zero.
     """
     from kernellib._kernels._nonstationary import Distance
     from kernellib._kernels._stationary import Matern, White
 
-    rough = [
-        leaf
-        for leaf in jax.tree.leaves(
-            kernel, is_leaf=lambda node: isinstance(node, Matern | White | Distance)
+    order = max(orders)
+    stops = Matern | White | Distance | Derivative | DerivativeIndexed
+    for leaf in jax.tree.leaves(kernel, is_leaf=lambda node: isinstance(node, stops)):
+        if isinstance(leaf, Derivative | DerivativeIndexed):
+            # what it holds loses the derivatives that it takes, too
+            both = isinstance(leaf, DerivativeIndexed)
+            dx = both or leaf.dx is not None
+            dy = both or leaf.dy is not None
+            _reject_rough(leaf.kernel, name, (orders[0] + dx, orders[1] + dy))
+        rough = (
+            isinstance(leaf, White)
+            or (isinstance(leaf, Matern) and leaf.nu <= order)
+            or (isinstance(leaf, Distance) and leaf.exponent < 2.0)
         )
-        if isinstance(leaf, White)
-        or (isinstance(leaf, Matern) and leaf.nu < 1.0)
-        or (isinstance(leaf, Distance) and leaf.exponent < 2.0)
-    ]
-    if rough:
-        leaf = rough[0]
+        if not rough:
+            continue
         detail = ""
         if isinstance(leaf, Matern):
             detail = f"(nu={leaf.nu})"
         elif isinstance(leaf, Distance):
             detail = f"(exponent={leaf.exponent})"
+        which = "no derivative" if order == 1 else f"no derivative of order {order}"
+        times = "" if order == 1 else f"{order} times "
         raise ValueError(
-            f"{name} needs a mean-square differentiable GP, but the kernel "
-            f"contains {type(leaf).__name__}{detail}, whose sample paths have "
-            "no derivative. Use Matern(nu >= 1.5), RBF or RationalQuadratic."
+            f"{name} needs a GP that is {times}mean-square differentiable, but the "
+            f"kernel contains {type(leaf).__name__}{detail}, whose sample paths have "
+            f"{which}. Use Matern(nu >= {order + 0.5}), RBF or RationalQuadratic."
         )
 
 
@@ -96,6 +113,12 @@ class Derivative(AbstractPointwiseKernel):
     (`RBF`, `RationalQuadratic`, `Matern` with ``nu >= 1.5``, `Periodic`,
     ...); `Matern(nu=0.5)` and `White` raise.
 
+    **Second derivatives.** Nest it: ``Derivative(Derivative(k, dx=i), dx=i)`` is
+    $\operatorname{cov}(\partial_i^2 f(x), f(x'))$, and the kernel must then be
+    twice mean-square differentiable (`Matern` with ``nu >= 2.5``). A sum of such
+    kernels is a Laplacian, which is how readings of vorticity enter a model of sea
+    level: $\zeta = (g / f_c) \nabla^2 \eta$.
+
     Attributes:
         kernel: The kernel to differentiate.
         dx: Input dimension of the first argument, or ``None``.
@@ -108,6 +131,15 @@ class Derivative(AbstractPointwiseKernel):
         >>> x = jnp.zeros(1)
         >>> float(k.pairwise(x, x))  # variance of f': sigma^2 / l^2
         4.0
+
+        Sea level against the Laplacian of sea level, in two dimensions:
+
+        >>> eta = kl.RBF(lengthscale=1.0)
+        >>> d2 = [kl.Derivative(kl.Derivative(eta, dy=i), dy=i) for i in (0, 1)]
+        >>> cross = d2[0] + d2[1]
+        >>> place = jnp.zeros((1, 2))
+        >>> float(cross(place, place)[0, 0])  # -D sigma^2 / l^2
+        -2.0
     """
 
     kernel: AbstractKernel
@@ -117,7 +149,9 @@ class Derivative(AbstractPointwiseKernel):
     def __check_init__(self) -> None:
         if self.dx is None and self.dy is None:
             raise ValueError("Derivative needs dx, dy or both.")
-        _check_differentiable(self.kernel, "Derivative", (self.dx, self.dy))
+        dims = (self.dx, self.dy)
+        orders = (int(self.dx is not None), int(self.dy is not None))
+        _check_differentiable(self.kernel, "Derivative", dims, orders)
 
     def pairwise(
         self, x: Float[Array, " D"], y: Float[Array, " D"]
@@ -168,7 +202,8 @@ class DerivativeIndexed(AbstractPointwiseKernel):
     composes with `to_operator`, the solvers and noise like any kernel.
 
     Each entry evaluates the ``(D + 1) x (D + 1)`` block of value, gradient
-    and cross-Hessian and picks one element, ``O(D^2)`` per pair.
+    and cross-Hessian and picks one element, ``O(D^2)`` per pair. With all the
+    partials at all the points, `gram_blocks` computes each block once.
 
     Attributes:
         kernel: The kernel of $f$; pointwise, mean-square differentiable.
@@ -204,6 +239,53 @@ class DerivativeIndexed(AbstractPointwiseKernel):
                 f"have no derivative along column {dim}.",
             )
         return block[i, j]
+
+    def gram_blocks(
+        self,
+        X1: Float[Array, "N1 D"],
+        X2: Float[Array, "N2 D"],
+        *,
+        values: bool = True,
+    ) -> Float[Array, "N1*D1 N2*D1"]:
+        """The Gram matrix with every partial (and the value) at every point.
+
+        It equals ``self(derivative_inputs(X1), derivative_inputs(X2))`` and
+        builds the block of each pair of points once, where ``__call__`` builds it
+        once per entry of the block: ``(D + 1) ** 2`` times less kernel work, 9
+        times in two dimensions.
+
+        Args:
+            X1: Locations, shape ``(N1, D)``, without the column of kinds.
+            X2: Locations, shape ``(N2, D)``.
+            values: Whether the values are observed next to the partials, as in
+                `derivative_inputs`.
+
+        Returns:
+            Rows and columns blocked by kind, in the order of
+            `derivative_inputs`: all values (if ``values``), then all partials
+            along the first input, and so on. ``D1`` is ``D + 1``, or ``D``
+            without values.
+
+        Raises:
+            ValueError: If the sample paths have no derivative along some input.
+
+        Examples:
+            >>> import jax.numpy as jnp
+            >>> import kernellib as kl
+            >>> X = jnp.array([[0.0, 0.0], [0.5, 1.0]])
+            >>> kernel = kl.DerivativeIndexed(kl.RBF())
+            >>> rows = kl.derivative_inputs(X)
+            >>> bool(jnp.allclose(kernel.gram_blocks(X, X), kernel(rows, rows)))
+            True
+        """
+        _check_differentiable(self.kernel, "DerivativeIndexed.gram_blocks")
+        first = 0 if values else 1
+
+        def block(x, y):
+            return _value_gradient_block(self.kernel.pairwise, x, y)[first:, first:]
+
+        blocks = jax.vmap(lambda x: jax.vmap(lambda y: block(x, y))(X2))(X1)
+        return rearrange(blocks, "n m i j -> (i n) (j m)")
 
     @property
     def is_psd(self) -> bool:

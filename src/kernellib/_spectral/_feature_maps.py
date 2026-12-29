@@ -116,18 +116,18 @@ def _cos_sin_features(
 ) -> Float[Array, "N two_F"]:
     """``sqrt(c_j σ_j²/F_j) [cos(XW_jᵀ), sin(XW_jᵀ)]`` per part, concatenated.
 
-    ``W_j`` is part ``j``'s rows of ``omega`` over its lengthscale.
+    ``W_j`` is part ``j``'s rows of ``omega`` over its lengthscale; the bumps of a
+    `SpectralMixture` add their centre first.
     """
     if X.shape[-1] != omega.shape[-1]:
         raise ValueError(
             f"The map was fitted on {omega.shape[-1]}-dimensional inputs, got "
             f"{X.shape[-1]}."
         )
-    d = omega.shape[-1]
     blocks = []
     start = 0
     for (c, k), size in zip(_fitted_components(kernel), sizes, strict=True):
-        W = omega[start : start + size] / k._lengthscale_vector(d)
+        W = k._feature_frequencies(omega[start : start + size])
         start += size
         Phi = jax.vmap(
             lambda x, W=W, size=size: rff_forward(
@@ -195,7 +195,7 @@ class RandomFourierFeatures(AbstractFeatureMap):
         blocks = []
         for (_, k), size, key in zip(components, sizes, keys, strict=True):
             k._lengthscale_vector(d)
-            blocks.append(k.sample_unit_frequencies(key, (size, d), X.dtype))
+            blocks.append(k._feature_draws(key, (size, d), X.dtype))
         omega = jnp.concatenate(blocks, axis=0)
         return dataclasses.replace(self, kernel=kernel, omega=omega, sizes=sizes)
 

@@ -17,6 +17,7 @@ from kernellib._spectral._kronecker import KroneckerFeatures
 from kernellib._spectral._landmarks import select_landmarks
 from kernellib._spectral._laplace import LaplaceEigenfunctionFeatures
 from kernellib._spectral._mesh import MeshLaplaceFeatures
+from kernellib._spectral._mixture_start import spectral_mixture_start
 from kernellib._spectral._periodic import PeriodicFeatures
 from kernellib._spectral._rff import draw_rff_cosine_basis, evaluate_rff_cosine_paths
 from kernellib._spectral._slepian import SlepianFeatures
@@ -50,4 +51,5 @@ __all__ = [
     "evaluate_rff_cosine_paths",
     "funk_hecke_coefficients",
     "select_landmarks",
+    "spectral_mixture_start",
 ]

@@ -58,10 +58,13 @@ def _spectral_components(kernel: AbstractKernel) -> SpectralComponents | None:
 
     Each ``k_j`` is an `AbstractStationaryKernel` and ``c_j`` the product of
     the `Scaled` factors above it. ``None`` when any part is not a stationary
-    kernel, a `Scaled` one or a `Sum` of them.
+    kernel, a `Scaled` one or a `Sum` of them. A kernel that is such a sum in
+    one object (`SpectralMixture`) reports its parts through ``_components``.
     """
     if isinstance(kernel, AbstractStationaryKernel):
         return ((jnp.asarray(1.0), kernel),)
+    if isinstance(kernel, _SpectralComposite) and kernel._components() is not None:
+        return kernel._components()
     if isinstance(kernel, Scaled):
         inner = _spectral_components(kernel.kernel)
         if inner is None:
@@ -98,6 +101,10 @@ def _components_density(
 
 class _SpectralComposite(AbstractKernel):
     """Spectral methods of a `Scaled` or `Sum` of stationary kernels."""
+
+    def _components(self) -> SpectralComponents | None:
+        """The parts of a kernel that is a sum in itself; ``None`` for the rest."""
+        return None
 
     def spectral_density(
         self, omega: Float[Array, "*batch D"]
