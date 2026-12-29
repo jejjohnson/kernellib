@@ -333,7 +333,9 @@ class Index(AbstractPointwiseKernel):
         return self.covariance()[self._labels(X1)][:, self._labels(X2)]
 
     def diag(self, X: Float[Array, "N 1"]) -> Float[Array, " N"]:
-        return jnp.diagonal(self.covariance())[self._labels(X)]
+        labels = self._labels(X)
+        weights = self.weights[labels]
+        return einsum(weights, weights, "n r, n r -> n") + self.diagonal[labels]
 
     def _gram_structure(self, X: Float[Array, "N 1"]) -> GramParts:
         # [W | I][labels] diag(1, κ) [W | I][labels]ᵀ: rank R + P
