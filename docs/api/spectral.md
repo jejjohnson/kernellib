@@ -95,6 +95,7 @@ Woodbury.
 | `PeriodicFeatures` | `Periodic`, 1-D (seasonal / diurnal cycles) | $2K + 1$ | $O(K)$, exact up to the truncation tail; see [Geostatistics](geo.md#seasonal-and-diurnal-cycles) |
 | [`GraphEigenFeatures`](graph.md#graph-kernel-classes-and-features) | graphs: `GraphMatern`, `GraphHeat` on node indices | $M$ | $O(M)$ after one eigensolve, deterministic; exact at $M = V$ |
 | [`KroneckerFeatures`](#separable-space-time-features) | space × time: any two maps, on a `Product` of two `ActiveDims` | $R_s R_t$ | $O(R_s R_t)$ per input; on a grid a `gaussx_linalg.Kronecker`, $O(N_s R_s + N_t R_t)$ memory |
+| [`SumFeatures`](#sums-of-kernels) | a `Sum`, scales and `ActiveDims` included: one map per part | $\sum_j R_j$ | the sum of the parts' |
 
 The random maps store their draw at unit lengthscale and unit variance and read
 the kernel's hyperparameters when called, so a fitted map differentiates with
@@ -154,6 +155,24 @@ Phi_op = kf.features_grid(Xs, Xt)  # gaussx_linalg.Kronecker, Ns*Nt x Rs*Rt, laz
 ```
 
 ::: kernellib.KroneckerFeatures
+
+## Sums of kernels
+
+A sum $\sum_j c_j\,k_j$ has the features $\sqrt{c_j}\,\phi_j$ of its parts, side
+by side. `SumFeatures` takes one map per part, and each part may read its own
+columns through `ActiveDims`: a season in time, eddies in space. With one map it
+brings `ActiveDims` to a map that would refuse it.
+
+```python
+season = kl.ActiveDims(kl.Periodic(period=1.0), dims=(0,))
+eddies = kl.ActiveDims(kl.Matern(nu=1.5), dims=(1, 2))
+phi = kl.SumFeatures(kl.PeriodicFeatures(12), kl.RandomFourierFeatures(256, key)).fit(
+    season + 0.5 * eddies, X
+)  # X = [time | x, y]
+Phi = phi(X)  # (N, 25 + 512)
+```
+
+::: kernellib.SumFeatures
 
 ## Landmark selection
 

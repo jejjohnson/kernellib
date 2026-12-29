@@ -2,13 +2,21 @@
 
 from __future__ import annotations
 
-import dataclasses
-
 import jax
 from jaxtyping import Array, Float
 
 from kernellib._kernels import AbstractKernel
 from kernellib._spectral import AbstractFeatureMap
+
+
+def _own_draw(approx: AbstractFeatureMap, which: int) -> AbstractFeatureMap:
+    """``approx`` with half ``which`` of every ``key`` in it, nested maps included."""
+
+    def split(path, leaf):
+        is_key = getattr(path[-1], "name", None) == "key"
+        return jax.random.split(leaf)[which] if is_key else leaf
+
+    return jax.tree_util.tree_map_with_path(split, approx)
 
 
 def _fit_pair(
@@ -20,13 +28,10 @@ def _fit_pair(
 ) -> tuple[Float[Array, "N Rx"], Float[Array, "N Ry"]]:
     """Features of ``X`` and ``Y`` from two independent fits of ``approx``.
 
-    A map with a ``key`` gets two keys split from it, so the two
-    approximations are independent draws.
+    Each ``key`` in the map, or in the maps it is built from, is split in two,
+    so the two approximations are independent draws.
     """
-    approx_x, approx_y = approx, approx
-    key = getattr(approx, "key", None)
-    if key is not None:
-        key_x, key_y = jax.random.split(key)
-        approx_x = dataclasses.replace(approx, key=key_x)
-        approx_y = dataclasses.replace(approx, key=key_y)
-    return approx_x.fit(kernel_x, X)(X), approx_y.fit(kernel_y, Y)(Y)
+    return (
+        _own_draw(approx, 0).fit(kernel_x, X)(X),
+        _own_draw(approx, 1).fit(kernel_y, Y)(Y),
+    )
