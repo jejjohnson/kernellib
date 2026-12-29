@@ -201,11 +201,15 @@ do together, and `sobol_shares` says how much of the variance that is.
 `FeatureKernel(phi)` is the inner product of features, rank `R` and kept
 low-rank by `to_operator`; with a fitted feature map it is that map's kernel
 approximation as a kernel. `Modulated(k, a)` scales a kernel by an
-input-dependent amplitude.
+input-dependent amplitude. `ChangePoints(kernels, locations, width, dim)` goes
+smoothly from one kernel to the next along one input column, such as from the
+mixed layer to the deep ocean along depth; it is a sum of `Modulated` kernels.
 
 ::: kernellib.FeatureKernel
 
 ::: kernellib.Modulated
+
+::: kernellib.ChangePoints
 
 ## Approximations as kernels
 

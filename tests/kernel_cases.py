@@ -188,6 +188,9 @@ CASES: dict[str, KernelCase] = {
     "Modulated": KernelCase(
         lambda d: kl.Modulated(kl.RBF(0.7), lambda x: 1.0 + 0.9 * jnp.sin(x[0]))
     ),
+    "ChangePoints": KernelCase(
+        lambda d: kl.ChangePoints((kl.RBF(0.3), kl.Matern(0.9)), [0.2], width=0.1)
+    ),
     "Residual": KernelCase(
         lambda d: kl.Residual(
             kl.RBF(0.7), kl.nystrom_kernel(kl.RBF(0.7), random_box(jr.key(9), 5, d, 3))

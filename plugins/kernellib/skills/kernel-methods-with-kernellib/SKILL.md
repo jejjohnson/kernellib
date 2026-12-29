@@ -38,7 +38,7 @@ loop, random features or an HSIC estimator, look it up:
 
 | You need… | Use |
 |---|---|
-| A kernel object | `kl.RBF`, `Matern`, `RationalQuadratic`, `Periodic`, `Cosine`, `SpectralMixture` (start it with `spectral_mixture_start`), `Linear`, `Polynomial`, `Tanh` (not PSD), `Distance`, `White`, `Constant`; compose with `+`, `*`, a scalar, `.select(dims)`, `.stretch(scale)`, `.periodic(period)`, `Warped`, `Periodised`, `Modulated` |
+| A kernel object | `kl.RBF`, `Matern`, `RationalQuadratic`, `Periodic`, `Cosine`, `SpectralMixture` (start it with `spectral_mixture_start`), `Linear`, `Polynomial`, `Tanh` (not PSD), `Distance`, `White`, `Constant`; compose with `+`, `*`, a scalar, `.select(dims)`, `.stretch(scale)`, `.periodic(period)`, `Warped`, `Periodised`, `Modulated`, `ChangePoints` (another kernel on each side of a place) |
 | A kernel as a pure function on arrays | `kernellib.functional` (`rbf_kernel(X1, X2, variance, lengthscale)`, …; variance before lengthscale) |
 | Several fields read at different places | `kl.Index(weights, diagonal).select((0,)) * k.select((1, 2))`, with the field's integer label in column 0 |
 | Which inputs matter, alone or together | `kl.Additive` of one `kl.Orthogonal(k, density)` per input; `component(subset)`, `sobol_shares` |

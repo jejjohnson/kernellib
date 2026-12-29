@@ -1,4 +1,4 @@
-"""FeatureKernel and Modulated (#57)."""
+"""FeatureKernel and Modulated (#57), ChangePoints (#409)."""
 
 from __future__ import annotations
 
@@ -159,3 +159,93 @@ def test_nystrom_kernel_hyperparameters_are_differentiable():
 
     g = jax.grad(loss)(jnp.array(0.8))
     assert jnp.isfinite(g) and g != 0.0
+
+
+# ---------------------------------------------------------------------------
+# ChangePoints (#409)
+# ---------------------------------------------------------------------------
+
+
+def _regime_weights(x, places, width):
+    """The weights of the formula, regime by regime, ``(J + 1, N)``."""
+    steps = [jax.nn.sigmoid((x - place) / width) for place in places]
+    starts = [jnp.ones_like(x), *steps]
+    ends = [*steps, jnp.zeros_like(x)]
+    return [start * (1.0 - end) for start, end in zip(starts, ends, strict=True)]
+
+
+@pytest.mark.parametrize("places", [(0.2,), (-1.0, 0.1, 0.9)], ids=["one", "three"])
+def test_change_points_match_the_formula(places):
+    parts = [kl.RBF(0.5), kl.Matern(1.5), kl.Linear(), kl.RBF(2.0, 0.3)]
+    parts = parts[: len(places) + 1]
+    k = kl.ChangePoints(parts, locations=places, width=0.3, dim=1)
+    weights = _regime_weights(X[:, 1], places, 0.3)
+    dense = sum(
+        jnp.outer(g, g) * part(X, X) for g, part in zip(weights, parts, strict=True)
+    )
+    K = k(X, X)
+    assert jnp.allclose(K, dense, atol=1e-12)
+    assert jnp.allclose(k.diag(X), jnp.diag(K), atol=1e-12)
+    assert jnp.allclose(k.pairwise(X[2], X[7]), K[2, 7], atol=1e-12)
+    assert jnp.linalg.eigvalsh(K).min() > -1e-10
+    assert k.is_pointwise and k.is_psd and not k.is_stationary
+
+
+def test_change_points_are_one_kernel_far_from_the_place():
+    upper, deep = kl.Matern(8.0), kl.Matern(80.0)
+    k = kl.ChangePoints((upper, deep), locations=[60.0], width=1.0)
+    above = jnp.linspace(0.0, 20.0, 6)[:, None]
+    below = jnp.linspace(100.0, 200.0, 6)[:, None]
+    # sigmoid(-40) = 4e-18
+    assert jnp.allclose(k(above, above), upper(above, above), atol=1e-12)
+    assert jnp.allclose(k(below, below), deep(below, below), atol=1e-12)
+    assert jnp.abs(k(above, below)).max() < 1e-12
+
+
+def test_change_points_do_not_depend_on_the_order_of_the_places():
+    parts = (kl.RBF(0.5), kl.Matern(1.5), kl.RBF(2.0))
+    a = kl.ChangePoints(parts, locations=[-0.5, 0.7], width=0.2)
+    b = kl.ChangePoints(parts, locations=[0.7, -0.5], width=0.2)
+    assert jnp.allclose(a(X, X), b(X, X))
+
+
+def test_change_points_agree_with_the_matrix_free_operator():
+    k = kl.ChangePoints((kl.RBF(0.5), kl.Matern(1.5)), locations=[0.1], width=0.2)
+    v = jax.random.normal(jax.random.key(5), (25,))
+    dense = kl.to_operator(k, X, noise=0.1).mv(v)
+    implicit = kl.to_operator(k, X, noise=0.1, implicit=True).mv(v)
+    assert jnp.allclose(implicit, dense, atol=1e-10)
+
+
+def test_change_points_keep_structure():
+    k = kl.ChangePoints((kl.Linear(), kl.White(0.2)), locations=[0.1], width=0.2)
+    op = kl.to_operator(k, X)
+    assert isinstance(op, gaussx_linalg.LowRankUpdate)
+    assert jnp.allclose(op.as_matrix(), k(X, X), atol=1e-10)
+
+
+def test_change_points_have_finite_gradients_with_a_point_on_the_place():
+    points = jnp.array([[0.1], [0.3], [2.0], [300.0]])
+
+    def loss(places, width):
+        parts = (kl.RBF(0.5), kl.Matern(1.5))
+        return jnp.sum(kl.ChangePoints(parts, places, width)(points, points))
+
+    grads = jax.grad(loss, argnums=(0, 1))(jnp.array([0.1]), jnp.array(0.2))
+    assert all(jnp.all(jnp.isfinite(g)) and jnp.any(g != 0.0) for g in grads)
+
+
+def test_change_points_reject_wrong_arguments():
+    parts = (kl.RBF(), kl.Matern())
+    with pytest.raises(ValueError, match="needs locations of shape"):
+        kl.ChangePoints(parts, locations=[0.0, 1.0], width=0.1)
+    with pytest.raises(TypeError, match="takes kernels"):
+        kl.ChangePoints((kl.RBF(), 3.0), locations=[0.0], width=0.1)
+    with pytest.raises(ValueError, match="out of range"):
+        kl.ChangePoints(parts, locations=[0.0], width=0.1, dim=3)(X, X)
+
+
+def test_change_points_train_places_given_as_whole_numbers():
+    k = kl.ChangePoints((kl.RBF(), kl.Matern()), locations=[1], width=0.5)
+    grads = eqx.filter_grad(lambda k: jnp.sum(k(X, X)))(k)
+    assert jnp.all(jnp.isfinite(grads.locations)) and jnp.all(grads.locations != 0.0)

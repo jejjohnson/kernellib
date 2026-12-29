@@ -29,7 +29,7 @@ from kernellib._kernels._derivative import (
     DerivativeIndexed,
     derivative_inputs,
 )
-from kernellib._kernels._feature import FeatureKernel, Modulated
+from kernellib._kernels._feature import ChangePoints, FeatureKernel, Modulated
 from kernellib._kernels._nonstationary import Distance, Index, Linear, Polynomial, Tanh
 from kernellib._kernels._residual import Residual, nystrom_kernel
 from kernellib._kernels._spectral_mixture import SpectralMixture
@@ -51,6 +51,7 @@ __all__ = [
     "AbstractStationaryKernel",
     "ActiveDims",
     "Additive",
+    "ChangePoints",
     "Constant",
     "Cosine",
     "Derivative",
