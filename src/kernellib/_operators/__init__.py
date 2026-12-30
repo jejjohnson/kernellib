@@ -30,6 +30,11 @@ from kernellib._operators._fastfood import (
     fastfood_params,
     hadamard_transform,
 )
+from kernellib._operators._gram import (
+    GramOperator,
+    gram_plus_diagonal,
+    weighted_cross,
+)
 from kernellib._operators._implicit import ImplicitKernelOperator
 from kernellib._operators._implicit_cross import (
     ImplicitCrossKernelOperator,
@@ -54,6 +59,7 @@ from kernellib._operators._utils import vmap_over_batch_dims
 # ---------------------------------------------------------------------------
 
 _KERNEL_OPERATORS = (
+    GramOperator,
     KernelOperator,
     ImplicitKernelOperator,
     ImplicitCrossKernelOperator,
@@ -238,6 +244,7 @@ def _(
 
 __all__ = [
     "FastFoodParams",
+    "GramOperator",
     "ImplicitCrossKernelOperator",
     "ImplicitKernelOperator",
     "KernelOperator",
@@ -247,6 +254,7 @@ __all__ = [
     "fastfood_frequencies",
     "fastfood_operator",
     "fastfood_params",
+    "gram_plus_diagonal",
     "hadamard_transform",
     "implicit_cross_kernel",
     "nystrom_operator",
@@ -254,4 +262,5 @@ __all__ = [
     "to_cross_operator",
     "to_functax_kernel",
     "to_operator",
+    "weighted_cross",
 ]

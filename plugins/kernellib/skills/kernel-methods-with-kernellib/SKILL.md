@@ -46,6 +46,7 @@ loop, random features or an HSIC estimator, look it up:
 | Derivatives of a fitted predictor or vector field | `kl.gradient`, `jacobian`, `hessian`, `laplacian`, `divergence`, `curl` (batched, exact; pass `model.predict`) |
 | A starting lengthscale | `kl.estimate_lengthscale(X, method=...)` (median, Silverman, Scott, …), `lengthscale_grid` |
 | `K + σ²I` for a solver | `kl.to_operator(kernel, X, noise=σ²)` (PSD-tagged when `kernel.is_psd`; `Tanh`, `Residual` and composites containing them warn and get the symmetric tag only; `implicit=True` for matrix-free), `to_cross_operator`; then `gaussx_linalg.solve`, `gaussx_linalg.logdet` |
+| Matrix-free `K + diag(d)`, with missing rows or a learned noise | `kl.gram_plus_diagonal(kernel, X, d, mask=...)` |
 | Matrix-free matvecs in batches | `kl.ImplicitKernelOperator`, `batched_kernel_matvec`, `implicit_cross_kernel` |
 | A low-rank kernel approximation | `kl.RandomFourierFeatures`, `OrthogonalRandomFeatures`, `FastFoodFeatures`, `NystromFeatures` (+ `select_landmarks`), `LaplaceEigenfunctionFeatures`; as operators, `nystrom_operator`, `rff_operator`, `fastfood_operator` |
 | Spectral densities / frequency samples | `kernel.spectral_density`, `kernel.sample_frequencies` |
