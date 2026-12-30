@@ -101,12 +101,17 @@ def _rbf_gaussian_term(
     factor: float,
 ) -> tuple[lx.AbstractLinearOperator, Float[Array, ""]]:
     """The operator D + c Σ and log det(I + c D⁻¹ Σ), with D = diag(ℓ²)."""
+    # times a one of the dtype of Σ: a broadcast alone forgets that a default
+    # lengthscale is weakly typed, and float32 data would give float64 averages
     # D + c Σ
-    if isinstance(cov, lx.DiagonalLinearOperator):
-        squared = _squared_lengthscales(lengthscale, cov.in_size())
-        operator = lx.DiagonalLinearOperator(squared + factor * cov.diagonal)
+    if isinstance(cov, lx.AbstractLinearOperator) and lx.is_diagonal(cov):
+        variances = lx.diagonal(cov)
+        lengthscale = lengthscale * jnp.ones((), variances.dtype)
+        squared = _squared_lengthscales(lengthscale, variances.shape[0])
+        operator = lx.DiagonalLinearOperator(squared + factor * variances)
     else:
         dense = cov.as_matrix() if isinstance(cov, lx.AbstractLinearOperator) else cov
+        lengthscale = lengthscale * jnp.ones((), dense.dtype)
         squared = _squared_lengthscales(lengthscale, dense.shape[0])
         operator = lx.MatrixLinearOperator(
             jnp.diag(squared) + factor * dense, lx.positive_semidefinite_tag
@@ -356,7 +361,7 @@ class RBF(AbstractStationaryKernel):
         diffs = einx.subtract("m d, d -> m d", nodes, state.mean)
         # L Lᵀ = D + 2 Σ and w_m = L⁻¹ (z_m − μ): the mean term is |w_m + w_m'|² / 4
         whitened = jax.vmap(lambda diff: gaussx_linalg.solve(factor, diff))(diffs)
-        spread = _pairwise_sq_dist(whitened, -whitened, jnp.ones(()))
+        spread = _pairwise_sq_dist(whitened, -whitened)
         apart = _pairwise_sq_dist(nodes, nodes, self.lengthscale)
         return self.variance**2 * jnp.exp(-0.5 * log_ratio - 0.25 * (apart + spread))
 

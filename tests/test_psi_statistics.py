@@ -75,3 +75,11 @@ def test_a_certain_input_gives_the_kernel_with_finite_gradients(kernel):
         np.testing.assert_allclose(got, expected, rtol=1e-12)
     slopes = jax.jacobian(averages, argnums=(0, 1))(MEAN, zero)
     assert all(jnp.isfinite(leaf).all() for leaf in jax.tree.leaves(slopes))
+
+
+@pytest.mark.parametrize("cov", COVS, ids=["diagonal", "full"])
+@pytest.mark.parametrize("kernel", [kl.RBF(), kl.Linear(), kl.Constant()])
+def test_single_precision_stays_single(kernel, cov):
+    single = jax.tree.map(lambda leaf: leaf.astype(jnp.float32), State(MEAN, cov))
+    for value in _all(kernel, single, NODES.astype(jnp.float32)):
+        assert value.dtype == jnp.float32
