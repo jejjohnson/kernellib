@@ -108,6 +108,7 @@ def test_masked_system_equals_the_observed_rows(scalar):
     assert jnp.all(jnp.isfinite(kl.GramOperator(kernel, X, mask=MASK).mv(y)))
     solver = gaussx_linalg.CGSolver(rtol=1e-10, atol=1e-10)
     x = solver.solve(system, jnp.where(MASK, y, 0.0))
+    # CG stops at a residual of 1e-10 * |y|; the smallest eigenvalue is at least 0.1
     assert jnp.allclose(x[seen], jnp.linalg.solve(K, y[seen]), atol=1e-7)
     assert jnp.allclose(x[~MASK], 0.0)
     dense = jnp.linalg.slogdet(system.as_matrix())[1]
@@ -187,6 +188,49 @@ def test_float32_inputs_stay_float32():
         kl.gram_plus_diagonal(kernel, X, 0.1).mv(v),
     ):
         assert value.dtype == jnp.float32
+
+
+def test_integer_inputs_do_not_round_the_kernel():
+    """Node indices of a graph, and days since a date."""
+    graph = kl.GraphMatern(kl.grid_graph((5,)), nu=1.5, lengthscale=2.0)
+    nodes = jnp.array([[0], [1], [4]])
+    v = jnp.array([0.5, 0.25, 1.0])
+    K = graph(nodes, nodes)
+    assert jnp.allclose(kl.GramOperator(graph, nodes).mv(v), K @ v)
+    assert jnp.allclose(kl.weighted_cross(graph, v[None], nodes, nodes), v @ K)
+    system = kl.gram_plus_diagonal(graph, nodes, 0.1 * v)
+    assert jnp.allclose(system.mv(v), K @ v + 0.1 * v * v)
+    assert jnp.allclose(lx.diagonal(system), jnp.diag(K) + 0.1 * v)
+
+
+def test_nan_coordinates_of_missing_rows_do_not_spread():
+    X = _X()
+    bad = jnp.where(MASK[:, None], X, jnp.nan)
+    v = jr.normal(jr.key(1), (N,))
+
+    def value(lengthscale, X):
+        return v @ kl.GramOperator(_kernel(lengthscale), X, mask=MASK).mv(v)
+
+    expected = jax.value_and_grad(value)(0.4, X)
+    assert tree_allclose(jax.value_and_grad(value)(0.4, bad), expected)
+
+
+def test_empty_inputs():
+    empty = kl.GramOperator(_kernel(), jnp.zeros((0, 2)))
+    assert empty.mv(jnp.zeros(0)).shape == (0,)
+    assert empty.as_matrix().shape == (0, 0)
+    assert kl.weighted_cross(
+        _kernel(), jnp.zeros((3, 0)), jnp.zeros((0, 2)), _X()
+    ).shape == (3, N)
+
+
+def test_diagonal_of_a_gram_only_kernel_is_linear_in_n():
+    class OneRow(_GramOnly):
+        def __call__(self, X1, X2):
+            assert X1.shape[0] == X2.shape[0] == 1
+            return super().__call__(X1, X2)
+
+    assert jnp.allclose(lx.diagonal(kl.GramOperator(OneRow(), _X())), 1.3)
 
 
 def test_weighted_cross_matches_dense():

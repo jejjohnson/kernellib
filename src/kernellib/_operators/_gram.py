@@ -8,7 +8,7 @@ import gaussx_linalg
 import jax
 import jax.numpy as jnp
 import lineax as lx
-from jaxtyping import Array, Bool, Float, Int
+from jaxtyping import Array, Bool, Float, Int, Num
 
 from kernellib._einx import einsum, rearrange
 from kernellib._kernels._base import AbstractKernel
@@ -37,14 +37,15 @@ class GramOperator(lx.AbstractLinearOperator):
       clouds has another set of pixels each day; with a mask the code compiles
       once.
 
-    Products have the dtype of ``X``, whatever the dtype of a hyperparameter. For
-    a batch of point sets, ``jax.vmap`` over the operator.
+    Products have the dtype of ``X``, whatever the dtype of a hyperparameter, or
+    the default float dtype if ``X`` holds integers, such as the nodes of a graph.
+    For a batch of point sets, ``jax.vmap`` over the operator.
 
     Args:
         kernel: Any kernel.
         X: Inputs, shape ``(N, D)``.
         mask: ``True`` for the rows that exist, or ``None`` for all of them. The rows
-            and columns of the others are zero.
+            and columns of the others are zero, also where ``X`` is NaN.
         block_size: Rows of ``K`` evaluated per step.
 
     Raises:
@@ -72,7 +73,7 @@ class GramOperator(lx.AbstractLinearOperator):
     """
 
     kernel: AbstractKernel
-    X: Float[Array, "N D"]
+    X: Num[Array, "N D"]
     mask: Bool[Array, " N"] | None
     block_size: int = eqx.field(static=True)
     tags: frozenset[object] = eqx.field(static=True)
@@ -80,7 +81,7 @@ class GramOperator(lx.AbstractLinearOperator):
     def __init__(
         self,
         kernel: AbstractKernel,
-        X: Float[Array, "N D"],
+        X: Num[Array, "N D"],
         *,
         mask: Bool[Array, " N"] | None = None,
         block_size: int = 256,
@@ -92,7 +93,12 @@ class GramOperator(lx.AbstractLinearOperator):
         if block_size < 1:
             raise ValueError(f"block_size must be at least 1, got {block_size}.")
         self.kernel = kernel
-        self.X = X
+        if mask is None:
+            self.X = X
+        else:
+            # The product still evaluates a missing row, and 0 * NaN is NaN
+            usable = einx.logical_or("n, n d -> n d", mask, jnp.isfinite(X))
+            self.X = jnp.where(usable, X, 0)
         self.mask = mask
         self.block_size = block_size
         self.tags = _tags(kernel)
@@ -103,6 +109,8 @@ class GramOperator(lx.AbstractLinearOperator):
 
     def mv(self, vector: Float[Array, " N"]) -> Float[Array, " N"]:
         """Compute ``M K M v``, ``block_size`` rows at a time."""
+        if vector.shape[0] == 0:
+            return jnp.zeros(0, _float_dtype(self.X))
         # A NaN in a missing row must not reach the product
         vector = self._keep(vector)
         # K v = K(X, X)^T v, K being symmetric
@@ -114,16 +122,14 @@ class GramOperator(lx.AbstractLinearOperator):
 
     def as_matrix(self) -> Float[Array, "N N"]:
         """Materialize ``M K M`` (for debugging and small problems)."""
-        K = self.kernel(self.X, self.X).astype(self.X.dtype)
-        if self.mask is None:
-            return K
-        return jnp.where(_outer_and(self.mask, self.mask), K, 0.0)
+        rows = jnp.arange(self.X.shape[0])
+        return gaussx_linalg.submatrix(self, rows, rows)
 
     def transpose(self) -> GramOperator:
         return self
 
     def in_structure(self) -> jax.ShapeDtypeStruct:
-        return jax.ShapeDtypeStruct(self.X.shape[:1], self.X.dtype)
+        return jax.ShapeDtypeStruct(self.X.shape[:1], _float_dtype(self.X))
 
     def out_structure(self) -> jax.ShapeDtypeStruct:
         return self.in_structure()
@@ -131,7 +137,7 @@ class GramOperator(lx.AbstractLinearOperator):
 
 def gram_plus_diagonal(
     kernel: AbstractKernel,
-    X: Float[Array, "N D"],
+    X: Num[Array, "N D"],
     diagonal: float | Float[Array, ""] | Float[Array, " N"],
     *,
     mask: Bool[Array, " N"] | None = None,
@@ -169,7 +175,7 @@ def gram_plus_diagonal(
         [0.1, 0.2, 0.3]
     """
     gram = GramOperator(kernel, X, mask=mask, block_size=block_size)
-    shift = jnp.asarray(diagonal, dtype=X.dtype)
+    shift = jnp.asarray(diagonal, dtype=_float_dtype(X))
     if mask is not None:
         shift = jnp.where(mask, shift, 1.0)
     if shift.ndim == 0:
@@ -182,8 +188,8 @@ def gram_plus_diagonal(
 def weighted_cross(
     kernel: AbstractKernel,
     weights: Float[Array, "J N"],
-    X1: Float[Array, "N D"],
-    X2: Float[Array, "M D"],
+    X1: Num[Array, "N D"],
+    X2: Num[Array, "M D"],
     *,
     block_size: int = 256,
 ) -> Float[Array, "J M"]:
@@ -201,7 +207,8 @@ def weighted_cross(
         block_size: Columns of ``K`` evaluated per step.
 
     Returns:
-        ``W K(X1, X2)``, shape ``(J, M)``, in the dtype of ``X2``.
+        ``W K(X1, X2)``, shape ``(J, M)``, in the dtype of ``X2`` (the
+        default float dtype if it holds integers).
 
     Examples:
         The covariance of the mean over three points with the field at two others:
@@ -215,18 +222,27 @@ def weighted_cross(
         >>> bool(jnp.allclose(sums, W @ K))
         True
     """
-    dtype = X2.dtype
+    dtype = _float_dtype(X2)
+    if 0 in weights.shape or X2.shape[0] == 0:
+        # einx, inside the kernels, rejects zero-length axes
+        return jnp.zeros((weights.shape[0], X2.shape[0]), dtype)
     weights = weights.astype(dtype)
 
     # A float64 hyperparameter must not change the dtype inside a lineax solve.
     @jax.checkpoint
-    def column(x: Float[Array, " D"]) -> Float[Array, " J"]:
+    def column(x: Num[Array, " D"]) -> Float[Array, " J"]:
         # k(x, X1) = k(X1, x): one row is about twice as fast to differentiate
         cross = kernel(rearrange(x, "d -> 1 d"), X1)[0].astype(dtype)
         return einsum(weights, cross, "j n, n -> j")
 
     columns = jax.lax.map(column, X2, batch_size=min(block_size, X2.shape[0]))
     return rearrange(columns, "m j -> j m")
+
+
+def _float_dtype(X: Num[Array, "N D"]) -> jnp.dtype:
+    """The dtype of kernel values at ``X``: integers must not round them."""
+    inexact = jnp.issubdtype(X.dtype, jnp.inexact)
+    return X.dtype if inexact else jnp.result_type(float)
 
 
 def _outer_and(rows: Bool[Array, " R"], cols: Bool[Array, " C"]) -> Bool[Array, "R C"]:
@@ -236,7 +252,8 @@ def _outer_and(rows: Bool[Array, " R"], cols: Bool[Array, " C"]) -> Bool[Array, 
 
 @lx.diagonal.register(GramOperator)
 def _(operator: GramOperator) -> Float[Array, " N"]:
-    return operator._keep(operator.kernel.diag(operator.X).astype(operator.X.dtype))
+    dtype = _float_dtype(operator.X)
+    return operator._keep(operator.kernel.diag(operator.X).astype(dtype))
 
 
 @lx.tridiagonal.register(GramOperator)
@@ -257,11 +274,11 @@ def _(
 def _(
     operator: GramOperator, row_idx: Int[Array, " R"], col_idx: Int[Array, " C"]
 ) -> Float[Array, "R C"]:
-    X = operator.X
+    X, dtype = operator.X, _float_dtype(operator.X)
     if row_idx.shape[0] == 0 or col_idx.shape[0] == 0:
         # einx, inside the kernels, rejects zero-length axes
-        return jnp.zeros((row_idx.shape[0], col_idx.shape[0]), X.dtype)
-    block = operator.kernel(X[row_idx], X[col_idx]).astype(X.dtype)
+        return jnp.zeros((row_idx.shape[0], col_idx.shape[0]), dtype)
+    block = operator.kernel(X[row_idx], X[col_idx]).astype(dtype)
     if operator.mask is None:
         return block
     return jnp.where(

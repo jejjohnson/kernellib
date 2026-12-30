@@ -175,3 +175,5 @@ def test_gradient_is_finite_where_the_density_underflows():
     fitted = kl.LaplaceEigenfunctionFeatures(40).fit(kl.RBF(lengthscale=lengthscale), X)
     assert jnp.any(jnp.all(fitted(X) == 0.0, axis=0))
     assert jnp.isfinite(jax.grad(value)(lengthscale))
+    # a diverged hyperparameter still shows
+    assert jnp.isnan(value(jnp.nan))

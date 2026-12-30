@@ -162,8 +162,8 @@ class LaplaceEigenfunctionFeatures(AbstractFeatureMap):
         # integer inputs must not round the frequencies
         S = _density(self.kernel, self.frequencies.astype(basis.dtype))
         # S underflows to 0 at high frequencies, where √S has no finite gradient
-        positive = S > 0.0
-        amplitude = jnp.where(positive, jnp.sqrt(jnp.where(positive, S, 1.0)), 0.0)
+        zero = S == 0.0
+        amplitude = jnp.where(zero, 0.0, jnp.sqrt(jnp.where(zero, 1.0, S)))
         return basis * amplitude
 
 

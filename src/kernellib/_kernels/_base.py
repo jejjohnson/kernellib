@@ -119,8 +119,8 @@ class AbstractKernel(eqx.Module):
         return self(X, X)
 
     def diag(self, X: Float[Array, "N D"]) -> Float[Array, " N"]:
-        """Diagonal of ``K(X, X)``. Default: extract from the full Gram."""
-        return jnp.diag(self(X, X))
+        """Diagonal of ``K(X, X)``. Default: one ``1 x 1`` Gram per row."""
+        return self.elwise(X, X)
 
     def _gram_structure(self, X: Float[Array, "N D"]) -> GramParts | None:
         """Diagonal / low-rank structure of ``K(X, X)``, or ``None`` if dense.
