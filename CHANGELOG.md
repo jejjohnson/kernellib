@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.0.31](https://github.com/jejjohnson/kernellib/compare/v0.0.30...v0.0.31) (2026-12-30)
+
+
+### Features
+
+* **operators:** add GramOperator, a kernel matrix with missing rows and the noise apart ([#420](https://github.com/jejjohnson/kernellib/issues/420)) ([3d12e93](https://github.com/jejjohnson/kernellib/commit/3d12e93044d1be8bae06d37fc72edd06bfb07bc6))
+
 ## [0.0.30](https://github.com/jejjohnson/kernellib/compare/v0.0.29...v0.0.30) (2026-12-30)
 
 
