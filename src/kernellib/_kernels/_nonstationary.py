@@ -80,8 +80,9 @@ class Linear(AbstractPointwiseKernel):
         See `kernellib.RBF.psi2`.
         """
         first = self.psi1(state, nodes)
-        moved = jax.vmap(state.cov.mv)(nodes)
-        return jnp.outer(first, first) + self.variance**2 * (moved @ nodes.T)
+        # Z Σ Zᵀ
+        moved = einsum(jax.vmap(state.cov.mv)(nodes), nodes, "m d, n d -> m n")
+        return jnp.outer(first, first) + self.variance**2 * moved
 
     def _gram_structure(self, X: Float[Array, "N D"]) -> GramParts:
         # sigma^2 X Xᵀ + b 11ᵀ: rank D + 1 (a zero bias is a zero-weight column).

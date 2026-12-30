@@ -2,6 +2,7 @@
 
 from typing import NamedTuple
 
+import einx
 import jax
 import jax.numpy as jnp
 import lineax as lx
@@ -9,6 +10,7 @@ import numpy as np
 import pytest
 
 import kernellib as kl
+from kernellib._einx import einsum, rearrange
 
 
 KERNELS = [
@@ -43,11 +45,17 @@ def _all(kernel, state, nodes=NODES):
 @pytest.mark.parametrize("kernel", KERNELS, ids=["rbf", "ard", "linear", "constant"])
 def test_averages_equal_gauss_hermite(kernel, cov):
     points, weights = np.polynomial.hermite_e.hermegauss(40)
-    unit = np.stack(np.meshgrid(points, points, indexing="ij"), -1).reshape(-1, 2)
-    weights = np.outer(weights, weights).ravel() / (2 * np.pi)
-    draws = MEAN + unit @ np.linalg.cholesky(cov.as_matrix()).T
-    cross = np.asarray(kernel(draws, NODES))
-    want = weights @ kernel.diag(draws), weights @ cross, (cross.T * weights) @ cross
+    unit = jnp.stack([jnp.repeat(points, 40), jnp.tile(points, 40)], axis=1)
+    weights = jnp.repeat(weights, 40) * jnp.tile(weights, 40) / (2 * jnp.pi)
+    draws = MEAN + einsum(unit, jnp.linalg.cholesky(cov.as_matrix()), "n e, d e -> n d")
+    cross = kernel(draws, NODES)
+    want = (
+        weights @ kernel.diag(draws),
+        weights @ cross,
+        einsum(
+            einx.multiply("n, n a -> n a", weights, cross), cross, "n a, n b -> a b"
+        ),
+    )
     state = State(MEAN, cov)
     for got, expected in zip(_all(kernel, state), want, strict=True):
         # 1e-10: 40 nodes per dimension resolve these smooth integrands to round-off
@@ -61,8 +69,9 @@ def test_a_certain_input_gives_the_kernel_with_finite_gradients(kernel):
         return _all(kernel, state)
 
     zero = jnp.zeros(2)
-    column = kernel(NODES, MEAN[None])[:, 0]
-    want = kernel.diag(MEAN[None])[0], column, jnp.outer(column, column)
+    place = rearrange(MEAN, "d -> 1 d")
+    column = kernel(NODES, place)[:, 0]
+    want = kernel.diag(place)[0], column, jnp.outer(column, column)
     for got, expected in zip(averages(MEAN, zero), want, strict=True):
         np.testing.assert_allclose(got, expected, rtol=1e-12)
     slopes = jax.jacobian(averages, argnums=(0, 1))(MEAN, zero)
