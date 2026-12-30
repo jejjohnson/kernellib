@@ -17,11 +17,12 @@ from __future__ import annotations
 
 from abc import abstractmethod
 from collections.abc import Callable, Sequence
-from typing import ClassVar, NamedTuple
+from typing import ClassVar, NamedTuple, Protocol
 
 import equinox as eqx
 import jax
 import jax.numpy as jnp
+import lineax as lx
 from jax.typing import DTypeLike
 from jaxtyping import Array, Float, PRNGKeyArray
 
@@ -79,6 +80,23 @@ class GramParts(NamedTuple):
         factors = jnp.concatenate([f for f, _ in low_rank], axis=1)
         weights = jnp.concatenate([w for _, w in low_rank])
         return GramParts(diagonal, factors, weights)
+
+
+class GaussianInput(Protocol):
+    """An uncertain input, x ~ N(mean, cov), such as `gaussx_infer.GaussianState`.
+
+    Structural, so kernellib does not import the package that defines the state.
+    """
+
+    @property
+    def mean(self) -> Float[Array, " D"]:
+        """The mean."""
+        ...
+
+    @property
+    def cov(self) -> lx.AbstractLinearOperator:
+        """The covariance; a diagonal one may be a `lineax.DiagonalLinearOperator`."""
+        ...
 
 
 class AbstractKernel(eqx.Module):

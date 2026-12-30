@@ -26,9 +26,11 @@ from kernellib._einx import einsum, rearrange, reduce
 from kernellib._kernels._base import (
     AbstractPointwiseKernel,
     AbstractStationaryKernel,
+    GaussianInput,
     GramParts,
 )
 from kernellib.functional import _stationary as _f
+from kernellib.functional._distances import _pairwise_sq_dist
 from kernellib.functional._special import log_bessel_kv
 
 
@@ -95,14 +97,25 @@ def _check_box(lower: Float[Array, " D"], upper: Float[Array, " D"]) -> None:
 
 def _rbf_gaussian_term(
     lengthscale: Float[Array, ""] | Float[Array, " D"],
-    cov: Float[Array, "D D"],
+    cov: Float[Array, "D D"] | lx.AbstractLinearOperator,
     factor: float,
-) -> tuple[lx.MatrixLinearOperator, Float[Array, ""]]:
+) -> tuple[lx.AbstractLinearOperator, Float[Array, ""]]:
     """The operator D + c Σ and log det(I + c D⁻¹ Σ), with D = diag(ℓ²)."""
-    squared = _squared_lengthscales(lengthscale, cov.shape[0])
+    # times a one of the dtype of Σ: a broadcast alone forgets that a default
+    # lengthscale is weakly typed, and float32 data would give float64 averages
     # D + c Σ
-    shifted = jnp.diag(squared) + factor * cov
-    operator = lx.MatrixLinearOperator(shifted, lx.positive_semidefinite_tag)
+    if isinstance(cov, lx.AbstractLinearOperator) and lx.is_diagonal(cov):
+        variances = lx.diagonal(cov)
+        lengthscale = lengthscale * jnp.ones((), variances.dtype)
+        squared = _squared_lengthscales(lengthscale, variances.shape[0])
+        operator = lx.DiagonalLinearOperator(squared + factor * variances)
+    else:
+        dense = cov.as_matrix() if isinstance(cov, lx.AbstractLinearOperator) else cov
+        lengthscale = lengthscale * jnp.ones((), dense.dtype)
+        squared = _squared_lengthscales(lengthscale, dense.shape[0])
+        operator = lx.MatrixLinearOperator(
+            jnp.diag(squared) + factor * dense, lx.positive_semidefinite_tag
+        )
     # log det(I + c D⁻¹ Σ) = log det(D + c Σ) − ∑_d log ℓ_d²
     log_ratio = gaussx_linalg.logdet(operator) - jnp.sum(jnp.log(squared))
     return operator, log_ratio
@@ -260,6 +273,14 @@ class RBF(AbstractStationaryKernel):
             >>> bool(jnp.allclose(z, 1 / jnp.sqrt(2.0)))
             True
         """
+        return self._gaussian_mean(mean, cov, nodes)
+
+    def _gaussian_mean(
+        self,
+        mean: Float[Array, " D"],
+        cov: Float[Array, "D D"] | lx.AbstractLinearOperator,
+        nodes: Float[Array, "N D"],
+    ) -> Float[Array, " N"]:
         operator, log_ratio = _rbf_gaussian_term(self.lengthscale, cov, 1.0)
         diffs = einx.subtract("n d, d -> n d", nodes, mean)
         # (D + Σ)⁻¹ (x_n − μ)
@@ -267,6 +288,82 @@ class RBF(AbstractStationaryKernel):
         # (x_n − μ)ᵀ (D + Σ)⁻¹ (x_n − μ)
         quadratic = einsum(diffs, solved, "n d, n d -> n")
         return self.variance * jnp.exp(-0.5 * (log_ratio + quadratic))
+
+    def psi0(self, state: GaussianInput) -> Float[Array, ""]:
+        r"""$\mathbb{E}[k(x, x)] = \sigma^2$ for an uncertain input $x$.
+
+        `psi0`, `psi1` and `psi2` are what a GP needs at a Gaussian input, and the
+        protocol of ``integrix.expect.compute_psi_statistics``.
+
+        Args:
+            state: The Gaussian, with a ``mean`` and a ``cov``, such as
+                ``gaussx_infer.GaussianState``.
+        """
+        return self.variance * jnp.ones((), state.mean.dtype)
+
+    def psi1(
+        self, state: GaussianInput, nodes: Float[Array, "M D"]
+    ) -> Float[Array, " M"]:
+        r"""$\mathbb{E}[k(x, z_m)]$ for $x \sim \mathcal{N}(\mu, \Sigma)$.
+
+        These are the numbers of `gaussian_kernel_mean`. The covariance is an operator
+        here, and a diagonal one costs $O(M D)$.
+
+        Args:
+            state: The Gaussian, with a ``mean`` and a ``cov``.
+            nodes: The inputs $z_m$, one row each.
+
+        Examples:
+            >>> import jax.numpy as jnp
+            >>> import kernellib as kl
+            >>> import lineax as lx
+            >>> from gaussx_infer import GaussianState
+            >>> state = GaussianState(
+            ...     jnp.zeros(1), lx.DiagonalLinearOperator(jnp.ones(1))
+            ... )
+            >>> psi1 = kl.RBF().psi1(state, jnp.zeros((1, 1)))
+            >>> bool(jnp.allclose(psi1, 1 / jnp.sqrt(2.0)))
+            True
+        """
+        return self._gaussian_mean(state.mean, state.cov, nodes)
+
+    def psi2(
+        self, state: GaussianInput, nodes: Float[Array, "M D"]
+    ) -> Float[Array, "M M"]:
+        r"""$\mathbb{E}[k(z_m, x) k(x, z_{m'})]$ for $x \sim \mathcal{N}(\mu, \Sigma)$.
+
+        $$
+        \Psi_{mm'} = \sigma^4 \det(I + 2 D^{-1} \Sigma)^{-1/2}
+        \exp\left(-\frac{1}{4} (z_m - z_{m'})^\top D^{-1} (z_m - z_{m'})
+        - (\bar z - \mu)^\top (D + 2 \Sigma)^{-1} (\bar z - \mu)\right)
+        $$
+
+        with $\bar z = (z_m + z_{m'}) / 2$ and $D = \mathrm{diag}(\ell^2)$.
+
+        Args:
+            state: The Gaussian, with a ``mean`` and a ``cov``.
+            nodes: The inputs $z_m$, one row each.
+
+        Examples:
+            >>> import jax.numpy as jnp
+            >>> import kernellib as kl
+            >>> import lineax as lx
+            >>> from gaussx_infer import GaussianState
+            >>> state = GaussianState(
+            ...     jnp.zeros(1), lx.DiagonalLinearOperator(jnp.ones(1))
+            ... )
+            >>> psi2 = kl.RBF().psi2(state, jnp.zeros((1, 1)))
+            >>> bool(jnp.allclose(psi2, 1 / jnp.sqrt(3.0)))
+            True
+        """
+        operator, log_ratio = _rbf_gaussian_term(self.lengthscale, state.cov, 2.0)
+        factor = gaussx_linalg.cholesky(operator)
+        diffs = einx.subtract("m d, d -> m d", nodes, state.mean)
+        # L Lᵀ = D + 2 Σ and w_m = L⁻¹ (z_m − μ): the mean term is |w_m + w_m'|² / 4
+        whitened = jax.vmap(lambda diff: gaussx_linalg.solve(factor, diff))(diffs)
+        spread = _pairwise_sq_dist(whitened, -whitened)
+        apart = _pairwise_sq_dist(nodes, nodes, self.lengthscale)
+        return self.variance**2 * jnp.exp(-0.5 * log_ratio - 0.25 * (apart + spread))
 
     def gaussian_initial_error(
         self, mean: Float[Array, " D"], cov: Float[Array, "D D"]
@@ -830,6 +927,23 @@ class Constant(AbstractPointwiseKernel):
     """
 
     variance: Float[Array, ""] = eqx.field(default=1.0, converter=jnp.asarray)
+
+    def psi0(self, state: GaussianInput) -> Float[Array, ""]:
+        r"""$\mathbb{E}[k(x, x)] = \sigma^2$ for an uncertain input; see `RBF.psi0`."""
+        return self.variance * jnp.ones((), state.mean.dtype)
+
+    def psi1(
+        self, state: GaussianInput, nodes: Float[Array, "M D"]
+    ) -> Float[Array, " M"]:
+        r"""$\mathbb{E}[k(x, z_m)] = \sigma^2$; see `RBF.psi1`."""
+        return self.variance * jnp.ones(nodes.shape[0], state.mean.dtype)
+
+    def psi2(
+        self, state: GaussianInput, nodes: Float[Array, "M D"]
+    ) -> Float[Array, "M M"]:
+        r"""$\mathbb{E}[k(z_m, x) k(x, z_{m'})] = \sigma^4$; see `RBF.psi2`."""
+        size = nodes.shape[0]
+        return self.variance**2 * jnp.ones((size, size), state.mean.dtype)
 
     def pairwise(
         self, x: Float[Array, " D"], y: Float[Array, " D"]

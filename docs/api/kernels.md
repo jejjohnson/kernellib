@@ -65,6 +65,18 @@ Bayesian quadrature (`integrix.expect.bayes_quad`) needs the kernel means $z_n =
 
 The box measure has unit mass, so its kernel means are averages, not volumes. The RBF forms factor over dimensions on a box and use $\det(I + D^{-1} \Sigma)$ with $D = \mathrm{diag}(\ell^2)$ for a Gaussian. Matérn's box forms are an exponential times a polynomial on an interval; in more dimensions the kernel is not a product over dimensions, so the methods raise `NotImplementedError` and integrix falls back to its numerical rule.
 
+### Averages at an uncertain input
+
+A float that drifts under the ice reports a place with an error, $x \sim \mathcal{N}(\mu, \Sigma)$. A GP needs three averages there, and so does the Bayesian GP-LVM, where the inputs are hidden:
+
+| Method | Average | Shape |
+|---|---|---|
+| `psi0(state)` | $\mathbb{E}[k(x, x)]$ | scalar |
+| `psi1(state, Z)` | $\mathbb{E}[k(x, z_m)]$ | `(M,)` |
+| `psi2(state, Z)` | $\mathbb{E}[k(z_m, x)\, k(x, z_{m'})]$ | `(M, M)` |
+
+`RBF`, `Linear` and `Constant` have them in closed form, in any number of dimensions. `state` is anything with a `mean` and a `cov` operator, such as `gaussx_infer.GaussianState`. `integrix.expect.compute_psi_statistics` finds the methods by name, and integrates the other kernels numerically.
+
 ## Inner product
 
 ::: kernellib.Linear

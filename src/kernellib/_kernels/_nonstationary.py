@@ -6,12 +6,13 @@ Linear and polynomial defaults match pyrox-gp; pyrox-gp has no tanh kernel.
 from __future__ import annotations
 
 import equinox as eqx
+import gaussx_linalg
 import jax
 import jax.numpy as jnp
 from jaxtyping import Array, Float, Int
 
 from kernellib._einx import einsum, reduce
-from kernellib._kernels._base import AbstractPointwiseKernel, GramParts
+from kernellib._kernels._base import AbstractPointwiseKernel, GaussianInput, GramParts
 from kernellib.functional import _nonstationary as _f
 
 
@@ -55,6 +56,33 @@ class Linear(AbstractPointwiseKernel):
 
     def diag(self, X: Float[Array, "N D"]) -> Float[Array, " N"]:
         return self.variance * reduce(X * X, "n d -> n", "sum") + self.bias
+
+    def psi0(self, state: GaussianInput) -> Float[Array, ""]:
+        r"""$\mathbb{E}[k(x, x)] = \sigma^2 (\mu^\top \mu + \mathrm{tr}\, \Sigma) + b$.
+
+        For an uncertain input; see `kernellib.RBF.psi0`.
+        """
+        second = jnp.dot(state.mean, state.mean) + gaussx_linalg.trace(state.cov)
+        return self.variance * second + self.bias
+
+    def psi1(
+        self, state: GaussianInput, nodes: Float[Array, "M D"]
+    ) -> Float[Array, " M"]:
+        r"""$\mathbb{E}[k(x, z_m)] = k(\mu, z_m)$; see `kernellib.RBF.psi1`."""
+        return self.variance * (nodes @ state.mean) + self.bias
+
+    def psi2(
+        self, state: GaussianInput, nodes: Float[Array, "M D"]
+    ) -> Float[Array, "M M"]:
+        r"""$\mathbb{E}[k(z_m, x) k(x, z_{m'})]
+        = k(z_m, \mu) k(\mu, z_{m'}) + \sigma^4 z_m^\top \Sigma z_{m'}$.
+
+        See `kernellib.RBF.psi2`.
+        """
+        first = self.psi1(state, nodes)
+        # Z Σ Zᵀ
+        moved = einsum(jax.vmap(state.cov.mv)(nodes), nodes, "m d, n d -> m n")
+        return jnp.outer(first, first) + self.variance**2 * moved
 
     def _gram_structure(self, X: Float[Array, "N D"]) -> GramParts:
         # sigma^2 X Xᵀ + b 11ᵀ: rank D + 1 (a zero bias is a zero-weight column).
