@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.0.30](https://github.com/jejjohnson/kernellib/compare/v0.0.29...v0.0.30) (2026-12-30)
+
+
+### Features
+
+* **kernels:** add a linear kernel on the sphere for emulators with many inputs ([#415](https://github.com/jejjohnson/kernellib/issues/415)) ([687cb67](https://github.com/jejjohnson/kernellib/commit/687cb67b161dc95bf6e7a2818af5509e27ba0053)), refs [#406](https://github.com/jejjohnson/kernellib/issues/406)
+* **kernels:** averages of rbf, linear and constant at an uncertain input ([#419](https://github.com/jejjohnson/kernellib/issues/419)) ([d11a867](https://github.com/jejjohnson/kernellib/commit/d11a86741b54d0e11a405c9dfa173a99e7e00308)), refs [#418](https://github.com/jejjohnson/kernellib/issues/418)
+
 ## [0.0.29](https://github.com/jejjohnson/kernellib/compare/v0.0.28...v0.0.29) (2026-12-29)
 
 
