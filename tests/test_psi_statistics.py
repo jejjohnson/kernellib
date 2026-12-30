@@ -49,12 +49,11 @@ def test_averages_equal_gauss_hermite(kernel, cov):
     weights = jnp.repeat(weights, 40) * jnp.tile(weights, 40) / (2 * jnp.pi)
     draws = MEAN + einsum(unit, jnp.linalg.cholesky(cov.as_matrix()), "n e, d e -> n d")
     cross = kernel(draws, NODES)
+    weighted = einx.multiply("n, n a -> n a", weights, cross)
     want = (
         weights @ kernel.diag(draws),
         weights @ cross,
-        einsum(
-            einx.multiply("n, n a -> n a", weights, cross), cross, "n a, n b -> a b"
-        ),
+        einsum(weighted, cross, "n a, n b -> a b"),
     )
     state = State(MEAN, cov)
     for got, expected in zip(_all(kernel, state), want, strict=True):
