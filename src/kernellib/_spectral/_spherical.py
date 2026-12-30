@@ -295,7 +295,9 @@ def _real_spherical_harmonics(
     def degree(carry, ell):
         prev, prev2 = carry  # qbar_{l-1}^m, qbar_{l-2}^m: (L+1, N)
         l2, m2 = ell**2, m**2
-        a = jnp.sqrt((4.0 * l2 - 1.0) / jnp.maximum(l2 - m2, 1.0))
+        # floored at 0: a NaN at l = 0, though not selected below, would reach the
+        # gradient in the points
+        a = jnp.sqrt(jnp.maximum(4.0 * l2 - 1.0, 0.0) / jnp.maximum(l2 - m2, 1.0))
         b = jnp.sqrt(
             jnp.maximum((ell - 1.0) ** 2 - m2, 0.0)
             / jnp.maximum(4.0 * (ell - 1.0) ** 2 - 1.0, 1.0)

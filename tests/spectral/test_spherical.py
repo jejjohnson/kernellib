@@ -243,3 +243,17 @@ def test_sphere_series_with_a_zero_spectrum_tail():
     assert bool(jnp.all(w[4:] == 0.0))
     assert float(jnp.max(jnp.abs(_gram(sh(X)) - k(X, X)))) < 1e-10
     assert jax.numpy.all(jnp.isfinite(sh(X)))
+
+
+def test_gradient_in_the_points_is_finite():
+    """The degree-0 step of the recursion put a NaN into every input gradient."""
+    X = fibonacci_lonlat(5)
+    unit = lonlat_to_unit(X)
+
+    def value(unit):
+        return jnp.sum(jnp.sin(_real_spherical_harmonics(unit, 3)))
+
+    tangent = jax.random.normal(jax.random.key(0), unit.shape)
+    # forward mode never meets the unselected branch
+    forward = jax.jvp(value, (unit,), (tangent,))[1]
+    assert jnp.allclose(jnp.vdot(jax.grad(value)(unit), tangent), forward)

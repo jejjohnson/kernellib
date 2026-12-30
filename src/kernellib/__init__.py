@@ -155,6 +155,7 @@ from kernellib._kernels import (
 )
 from kernellib._operators import (
     FastFoodParams,
+    GramOperator,
     ImplicitCrossKernelOperator,
     ImplicitKernelOperator,
     KernelOperator,
@@ -164,6 +165,7 @@ from kernellib._operators import (
     fastfood_frequencies,
     fastfood_operator,
     fastfood_params,
+    gram_plus_diagonal,
     hadamard_transform,
     implicit_cross_kernel,
     nystrom_operator,
@@ -171,6 +173,7 @@ from kernellib._operators import (
     to_cross_operator,
     to_functax_kernel,
     to_operator,
+    weighted_cross,
 )
 from kernellib._regression import (
     KRR,
@@ -301,6 +304,7 @@ __all__ = [
     "GeometricAnisotropy",
     "Gibbs",
     "Gneiting",
+    "GramOperator",
     "Graph",
     "GraphEigenFeatures",
     "GraphHeat",
@@ -420,6 +424,7 @@ __all__ = [
     "gabriel_graph",
     "gamma_to_lengthscale",
     "gradient",
+    "gram_plus_diagonal",
     "graph_from_adjacency",
     "graph_from_edges",
     "graph_from_neighbors",
@@ -473,4 +478,5 @@ __all__ = [
     "to_functax_kernel",
     "to_operator",
     "vector_inputs",
+    "weighted_cross",
 ]

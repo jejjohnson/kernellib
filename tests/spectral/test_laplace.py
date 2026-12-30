@@ -154,3 +154,24 @@ def test_config_errors():
     fitted = kl.LaplaceEigenfunctionFeatures(4).fit(kl.RBF(), _X())
     with pytest.raises(ValueError, match="2-dimensional"):
         fitted(_X(d=3))
+
+
+def test_integer_inputs_give_the_same_features():
+    """Days since a date: the frequencies must not be rounded to integers."""
+    days = jnp.arange(8)[:, None]
+    fitted = kl.LaplaceEigenfunctionFeatures(6).fit(kl.RBF(lengthscale=2.0), days * 1.0)
+    assert jnp.allclose(fitted(days), fitted(days * 1.0))
+
+
+def test_gradient_is_finite_where_the_density_underflows():
+    """A long length scale: S = 0 at high frequencies, and sqrt(S) has no slope."""
+    X = _X()
+
+    def value(lengthscale):
+        kernel = kl.RBF(lengthscale=lengthscale)
+        return jnp.sum(kl.LaplaceEigenfunctionFeatures(40).fit(kernel, X)(X) ** 2)
+
+    lengthscale = jnp.asarray(30.0)
+    fitted = kl.LaplaceEigenfunctionFeatures(40).fit(kl.RBF(lengthscale=lengthscale), X)
+    assert jnp.any(jnp.all(fitted(X) == 0.0, axis=0))
+    assert jnp.isfinite(jax.grad(value)(lengthscale))

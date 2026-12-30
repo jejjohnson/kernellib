@@ -159,8 +159,12 @@ class LaplaceEigenfunctionFeatures(AbstractFeatureMap):
                 f"inputs, got {X.shape[-1]}."
             )
         basis, _ = fourier_basis(X, self.n_per_dim, self.half_widths)
-        S = _density(self.kernel, self.frequencies.astype(X.dtype))
-        return basis * jnp.sqrt(S)
+        # integer inputs must not round the frequencies
+        S = _density(self.kernel, self.frequencies.astype(basis.dtype))
+        # S underflows to 0 at high frequencies, where √S has no finite gradient
+        positive = S > 0.0
+        amplitude = jnp.where(positive, jnp.sqrt(jnp.where(positive, S, 1.0)), 0.0)
+        return basis * amplitude
 
 
 def _density(kernel: AbstractKernel, omega: Float[Array, "M D"]) -> Float[Array, " M"]:

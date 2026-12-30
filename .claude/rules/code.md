@@ -13,7 +13,7 @@ paths:
 | 0 | `functional/` | Pure kernel functions on arrays; matrix-level `hsic`, `cka`, `mmd_squared`, `center_kernel`, graph spectra |
 | 0 | `_kernels/` | `AbstractKernel` ⊃ `AbstractPointwiseKernel` ⊃ `AbstractStationaryKernel`, concrete kernels, composition, feature / Nyström / derivative kernels |
 | 0 | `_derivatives/` | Derivative operators of callables: gradient, Jacobian, Hessian, Laplacian, divergence, curl; sensitivity maps (stochastic traces planned) |
-| 1 | `_operators/` | `KernelOperator`, `ImplicitKernelOperator`, `ImplicitCrossKernelOperator`, Nyström / RFF / FastFood low-rank operators; the `to_operator` / `to_cross_operator` bridge |
+| 1 | `_operators/` | `KernelOperator`, `ImplicitKernelOperator`, `ImplicitCrossKernelOperator`, `GramOperator`, Nyström / RFF / FastFood low-rank operators; the `to_operator` / `to_cross_operator` bridge |
 | 1 | `_spectral/` | Feature maps (RFF, ORF, FastFood, Nyström, Laplace eigenfunctions), `select_landmarks`, RFF prior draws |
 | 1 | `_heuristics.py` | Bandwidth heuristics |
 | 1 | `_graph/` | Graph types, neighbour search, builders, Laplacians, eigenpairs, graph kernels, GMRF structure |
@@ -32,6 +32,7 @@ paths:
 | Pairwise squared distances | the stationary kernel base (`functional/_distances._pairwise_sq_dist`, over `gaussx.stable_squared_distances`); never `‖x‖² + ‖y‖² − 2xᵀy` by hand, which loses close points in float32; for mixed precision, `functional.stable_rbf_kernel` / `gaussx.stable_squared_distances` |
 | `K + σ²I` then `jnp.linalg.solve` / `cholesky` | `to_operator(kernel, X, noise=σ²)` → `gaussx.solve` / `logdet` (PSD-tagged, structure-aware) |
 | A matrix-free kernel matvec | `to_operator(..., implicit=True)`, `ImplicitKernelOperator`, `batched_kernel_matvec` |
+| A kernel matrix with missing rows, or with a learned or per-row noise | `gram_plus_diagonal(kernel, X, d, mask=...)` |
 | Random Fourier / orthogonal / FastFood / Nyström features | `RandomFourierFeatures`, `OrthogonalRandomFeatures`, `FastFoodFeatures`, `NystromFeatures`, `LaplaceEigenfunctionFeatures` |
 | Choosing Nyström landmarks | `select_landmarks` (`rpcholesky` recommended) |
 | A bandwidth / lengthscale rule | `estimate_lengthscale`, `lengthscale_to_gamma`, `lengthscale_grid` |

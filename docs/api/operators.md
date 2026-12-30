@@ -11,23 +11,24 @@ Most code should not build these directly: `to_operator(kernel, X, ...)` and
 operator and set its tags. See the
 [matrix-free GP example](../matrix-free-gp/) for an end-to-end walkthrough.
 
-## Choosing between the three kernel operators
+## Choosing between the four kernel operators
 
-All three are **matrix-free and scan-based**: none of them ever materializes
+All four are **matrix-free and scan-based**: none of them ever materializes
 its kernel block. The word *implicit* in two of the names is therefore not the
 distinction it appears to be. What separates them is the **shape contract**,
 whether a **noise term is fused in**, and the **scan granularity**:
 
-| | `KernelOperator` | `ImplicitKernelOperator` | `ImplicitCrossKernelOperator` |
-|---|---|---|---|
-| **Shape** | Rectangular $(N, M)$ | Square $(N, N)$ | Rectangular $(N, M)$ |
-| **Points** | `X1`, `X2` (independent) | `X` (one set) | `X_data`, `X_inducing` |
-| **Noise term** | — | **fused** `+ noise_var * I` | — |
-| **Scan step** | one row of `X1` | one row of `X` | `batch_size` rows (default 1024) |
-| **Peak memory/step** | $O(M)$ | $O(N)$ | $O(\texttt{batch\_size} \times M)$ |
-| **Kernel signature** | `k(params, x, x')` (required) | `k(x, x')` or `k(params, x, x')` | `k(x, z)` or `k(params, x, z)` |
-| **`jax.custom_jvp`** | always | only with `params=` | only with `params=` |
-| **Built by** | — | `to_operator(..., implicit=True)` | `to_cross_operator(..., implicit=True)` |
+| | `KernelOperator` | `ImplicitKernelOperator` | `ImplicitCrossKernelOperator` | `GramOperator` |
+|---|---|---|---|---|
+| **Shape** | Rectangular $(N, M)$ | Square $(N, N)$ | Rectangular $(N, M)$ | Square $(N, N)$ |
+| **Points** | `X1`, `X2` (independent) | `X` (one set) | `X_data`, `X_inducing` | `X` (one set) |
+| **Noise term** | — | **fused** `+ noise_var * I` | — | **apart**, as a second operator |
+| **Missing rows** | — | — | — | `mask=` |
+| **Scan step** | one row of `X1` | one row of `X` | `batch_size` rows (default 1024) | `block_size` rows (default 256) |
+| **Peak memory/step** | $O(M)$ | $O(N)$ | $O(\texttt{batch\_size} \times M)$ | $O(\texttt{block\_size} \times N)$ |
+| **Kernel** | `k(params, x, x')` (required) | `k(x, x')` or `k(params, x, x')` | `k(x, z)` or `k(params, x, z)` | any kernel object, Gram-only too |
+| **Gradient** | `jax.custom_jvp` | `jax.custom_jvp` with `params=` | `jax.custom_jvp` with `params=` | each row recomputed (`jax.checkpoint`) |
+| **Built by** | — | `to_operator(..., implicit=True)` | `to_cross_operator(..., implicit=True)` | `gram_plus_diagonal(kernel, X, d)` |
 
 !!! warning "The custom JVP follows `params`, not the class"
     `KernelOperator` takes `params` as a required argument, so its matvec
@@ -55,6 +56,10 @@ Practical guidance:
   $\sigma^2 I$ never exist as separate operators. The noise must be a
   concrete value on this path; use `implicit=False` to trace or
   differentiate it.
+- Is the noise **learned**, or different for each reading, or do some readings
+  not exist? Use `gram_plus_diagonal(kernel, X, d, mask=...)`. It keeps $K$ and
+  $\mathrm{diag}(d)$ apart, so $d$ can be traced and gaussx's preconditioners can
+  read it from the system.
 - Need a **general kernel block** between two point sets from a raw callable?
   `KernelOperator`.
 - Need a **data-inducing block** and want to trade peak memory for throughput?
@@ -76,6 +81,12 @@ Practical guidance:
 ::: kernellib.ImplicitKernelOperator
 
 ::: kernellib.ImplicitCrossKernelOperator
+
+::: kernellib.GramOperator
+
+::: kernellib.gram_plus_diagonal
+
+::: kernellib.weighted_cross
 
 ::: kernellib.implicit_cross_kernel
 
